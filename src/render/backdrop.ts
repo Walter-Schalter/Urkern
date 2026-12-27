@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { NOISE } from './glsl';
+import { RAUSCH, TNOISE } from './rauschbild';
 import { stage } from '../core/data/stages';
 
 /** Jede Stufe ist ein eigener Ort. p = Bild (-1..1), w = Weltversatz (Parallaxe), T = Zeit */
@@ -46,7 +47,7 @@ const STYLES: string[] = [
 /** Wie hell ein Ort sein darf: Der Kern bleibt immer das Hellste im Bild */
 const HELL = [0.62, 0.62, 0.5, 0.62, 0.8, 1, 0.72, 1, 0.62, 0.5, 0.85, 0.72, 0.85, 0.72, 0.42, 0.42];
 const frag = (style: number): string => /* glsl */ `
-  precision highp float; varying vec2 vU; uniform float T,uA,uS,uZoom; uniform vec2 uW; uniform vec3 c0,c1,c2,c3; ${NOISE}
+  precision highp float; varying vec2 vU; uniform float T,uA,uS,uZoom; uniform vec2 uW; uniform vec3 c0,c1,c2,c3; ${NOISE} ${TNOISE}
   vec3 sky(vec2 p, vec2 w){ ${STYLES[style]} }
   void main(){ vec2 p=(vU*2.-1.)*vec2(uA,1.)*1.6*uZoom; vec3 c=sky(p,uW);
     c*=1.-.32*smoothstep(.7,2.1,length(p/uZoom)); c*=${HELL[style]!.toFixed(2)}*mix(${style === 7 ? '1.' : '.62'},1.,smoothstep(.15,1.05,length(p/uZoom-vec2(0.,.1)))); float mx=max(c.r,max(c.g,c.b)); c/=1.+.7*max(0.,mx-.5); c+=(h21(vU*917.+T)-.5)*.012; gl_FragColor=vec4(max(c,0.)*uS,1.); }`;
@@ -81,7 +82,7 @@ export class Backdrop {
     const s = stage(n); const c = s.sky.map((x) => new THREE.Color(x));
     const mat = new THREE.ShaderMaterial({
       depthTest: false, depthWrite: false, vertexShader: `varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: frag(s.style),
-      uniforms: { T: { value: 0 }, uA: { value: 1 }, uS: { value: 1 }, uZoom: { value: 1 }, uW: { value: new THREE.Vector2() }, c0: { value: c[0] }, c1: { value: c[1] }, c2: { value: c[2] }, c3: { value: c[3] } },
+      uniforms: { uN: RAUSCH, T: { value: 0 }, uA: { value: 1 }, uS: { value: 1 }, uZoom: { value: 1 }, uW: { value: new THREE.Vector2() }, c0: { value: c[0] }, c1: { value: c[1] }, c2: { value: c[2] }, c3: { value: c[3] } },
     });
     return { mat, stage: n, rt: new THREE.WebGLRenderTarget(Math.round(this.h * this.aspect), this.h, { depthBuffer: false, generateMipmaps: false }) };
   }

@@ -12,6 +12,7 @@ import { Post } from './post';
 import { Buehne } from './buehne';
 import { FelsMesh, felsStaub, ladeGestein } from './fels';
 import { Druckwelle, Sogscheibe } from './rausch';
+import { maleRausch } from './rauschbild';
 import { Umlauf } from './umlauf';
 import { Vorschau } from './vorschau';
 import { Urknall } from './urknall';
@@ -57,7 +58,7 @@ export class View {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.info.autoReset = false;
-    this.scene.add(this.scheibe, this.welle, this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.arc, this.parts, this.far, this.nah, this.blitze, this.umlauf); this.vorschau = new Vorschau(this.renderer);
+    maleRausch(this.renderer); this.scene.add(this.scheibe, this.welle, this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.arc, this.parts, this.far, this.nah, this.blitze, this.umlauf); this.vorschau = new Vorschau(this.renderer);
     this.coreGlow.renderOrder = -12; void ladeGestein(this.renderer);
     // Alle Muster einmal beim Start übersetzen, nie mitten im Spiel
     const warm = new THREE.Scene(); const g = itemGeo('metal'); for (const p of ALL_PATS) { const m = new ToonMesh(g, p, 1); m.count = 1; warm.add(m); }
