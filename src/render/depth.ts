@@ -30,31 +30,32 @@ export class Far extends THREE.Group {
   }
 }
 
-/** Ganz vorne: große unscharfe Brocken am Bildrand. Sie weichen dem Kern aus, damit nie etwas Wichtiges verdeckt ist. */
+/** Ganz vorne: große unscharfe Brocken als dunkle Silhouetten mit Lichtkante. Nur unten und an den Seiten, nie vor dem Kern oder der Anzeige, höchstens zwei. */
 export class Near extends THREE.InstancedMesh {
-  private p: THREE.InstancedBufferAttribute; private o = new THREE.Object3D();
-  private list = Array.from({ length: 9 }, (_, j) => ({ x: ((j * 0.618 + 0.21) % 1 - 0.5) * 2, y: ((j * 0.43 + 0.13) % 1 - 0.5) * 2, z: 11 + 1.6 * j, r: 1.1 + 0.3 * ((j * 4) % 9), s: (j * 0.37 + 0.11) % 1 }));
-  readonly u = { ca: { value: new THREE.Color() }, cb: { value: new THREE.Color() } };
+  private p: THREE.InstancedBufferAttribute; private o = new THREE.Object3D(); private an = new Float32Array(9);
+  private list = Array.from({ length: 9 }, (_, j) => ({ x: ((j * 0.618 + 0.21) % 1 - 0.5) * 2, y: ((j * 0.43 + 0.13) % 1 - 0.5) * 2, z: 11 + 1.6 * j, g: 0.3 + 0.035 * ((j * 4) % 9), r: 1, s: (j * 0.37 + 0.11) % 1 }));
+  readonly u: { ca: { value: THREE.Color }; cb: { value: THREE.Color } };
   constructor() {
     const u = { ca: { value: new THREE.Color() }, cb: { value: new THREE.Color() } };
     super(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({
       transparent: true, depthTest: false, depthWrite: false, uniforms: { ...U, ...u },
       vertexShader: `attribute vec2 iP; varying vec2 v; varying vec2 k; void main(){ v=position.xy; k=iP; gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.); }`,
-      fragmentShader: `uniform vec3 ca,cb,uRim,uDeep; varying vec2 v,k; ${NOISE} void main(){ float a=atan(v.y,v.x); vec2 q=vec2(cos(a),sin(a)); float R=.82+.26*(n2(q*1.5+k.x*20.)-.5)+.1*(n2(q*4.+k.x*50.)-.5); float d=length(v)/R;
-        float al=smoothstep(1.14,.8,d); vec3 n=normalize(vec3(v/R,sqrt(max(.05,1.-min(d*d,1.))))); float l=smoothstep(-.3,1.,dot(n,normalize(vec3(-.45,.65,.5))));
-        float w=f2(v*1.6+k.x*9.); vec3 c=mix(uDeep*.6+cb*.22,mix(cb,ca,smoothstep(.3,.7,w))*.85,l); c+=uRim*.3*smoothstep(.6,1.05,d)*(.15+l); gl_FragColor=vec4(c,al*k.y); }`,
+      fragmentShader: `uniform vec3 ca,cb,uRim,uDeep; varying vec2 v,k; ${NOISE} void main(){ if(k.y<.004) discard; float a=atan(v.y,v.x); vec2 q=vec2(cos(a),sin(a)); float R=.86+.3*(n2(q*1.4+k.x*20.)-.5)+.13*(n2(q*3.6+k.x*50.)-.5); float d=length(v)/R;
+        float al=smoothstep(1.12,.84,d); vec3 n=normalize(vec3(v/R,sqrt(max(.04,1.-min(d*d,1.))))); float l=max(0.,dot(n,normalize(vec3(-.55,.75,.12))));
+        float w=n2(v*2.2+k.x*9.); vec3 c=uDeep*.7+cb*(.2+.16*w)+ca*.2*l*l; c+=mix(uRim,ca,.35)*.7*pow(l,1.6)*smoothstep(.5,1.,d); gl_FragColor=vec4(c,al*k.y); }`,
     }), 9);
     this.u = u; this.p = new THREE.InstancedBufferAttribute(new Float32Array(18), 2); this.geometry.setAttribute('iP', this.p); this.frustumCulled = false; this.renderOrder = 60;
   }
   setStage(k: KindDef): void { this.u.ca.value.set(k.a); this.u.cb.value.set(k.b); }
-  update(cx: number, cy: number, dist: number, halfW: number, halfH: number, zoom: number): void {
-    const o = this.o;
+  update(cx: number, cy: number, dist: number, halfW: number, halfH: number, zoom: number, dt: number): void {
+    const o = this.o; let frei = 2;
     this.list.forEach((i, n) => {
-      const z = i.z * zoom, f = (dist * zoom - z) / (dist * zoom), w = halfW * f * zoom + i.r * 1.6, h = halfH * f * zoom * 1.15 + i.r * 1.6;
-      const x = wrap(i.x * w * 1.9 - cx, w), y = wrap(i.y * h * 1.9 - cy, h);
-      // Abstand zur Bildmitte in halben Bildbreiten; sichtbar nur, wenn auch der Rand den Kern frei lässt
-      const m = Math.hypot(x / f, y / f) / (halfW * zoom), a = Math.max(0, Math.min(1, (m - (i.r / f) / (halfW * zoom) * 1.1 - 0.3) / 0.22));
-      o.position.set(cx + x, cy + y, z); o.rotation.set(0, 0, i.s * 6); o.scale.setScalar(i.r * zoom); o.updateMatrix(); this.setMatrixAt(n, o.matrix); this.p.setXY(n, i.s, a * 0.94);
+      const z = i.z * zoom, f = (dist * zoom - z) / (dist * zoom); i.r = i.g * f * halfW; const w = halfW * f * zoom + i.r * 1.6, h = halfH * f * zoom * 1.15 + i.r * 1.6;
+      const x = wrap(i.x * w * 1.9 - cx, w), y = wrap(i.y * h * 1.9 - cy, h), X = x / f / (halfW * zoom), Y = y / f / (halfW * zoom), R = i.g * 1.08;
+      // Lage in halben Bildbreiten: Mitte frei, oberes Bild frei, wirklich im Bild
+      const da = Math.abs(X) - R < 1 && Math.abs(Y) * halfW < halfH + R * halfW, gut = da && frei > 0 && Math.hypot(X, Y - 0.15) - R > 0.42 && Y + R < 0.75 && Math.abs(X) > 0.62; if (gut) frei--;
+      this.an[n]! += ((gut ? 1 : 0) - this.an[n]!) * Math.min(1, dt * 5);
+      o.position.set(cx + x, cy + y, z); o.rotation.set(0, 0, 0); o.scale.setScalar(i.r * zoom); o.updateMatrix(); this.setMatrixAt(n, o.matrix); this.p.setXY(n, i.s, da ? this.an[n]! : 0);
     });
     this.instanceMatrix.needsUpdate = this.p.needsUpdate = true;
   }

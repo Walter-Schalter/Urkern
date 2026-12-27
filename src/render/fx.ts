@@ -53,7 +53,7 @@ export class Trails extends THREE.Mesh {
     g.setAttribute('position', pos); g.setAttribute('inf', inf); g.setAttribute('c', c); g.setIndex(ix);
     super(g, new THREE.ShaderMaterial({ ...additive, side: THREE.DoubleSide,
       vertexShader: `attribute vec2 inf; attribute vec3 c; varying vec2 v; varying vec3 k; void main(){ v=inf; k=c; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-      fragmentShader: `varying vec2 v; varying vec3 k; void main(){ float x=1.-v.x*v.x; float g=x*x; gl_FragColor=vec4((k*(g*.8+x*.25)+vec3(1.)*pow(x,8.)*.7*v.y)*v.y*1.25,1.); }` }));
+      fragmentShader: `varying vec2 v; varying vec3 k; void main(){ float x=1.-v.x*v.x; float g=x*x; gl_FragColor=vec4((k*(g*.8+x*.25)+vec3(1.)*pow(x,8.)*.55*v.y*v.y)*v.y*1.25,1.); }` }));
     this.pos = pos; this.inf = inf; this.col = c; this.frustumCulled = false; this.renderOrder = 2;
   }
   /** Stützpunkte in festem Takt, damit die Spur bei jeder Bildrate gleich lang ist; der Kopf folgt immer sofort */
@@ -66,21 +66,43 @@ export class Trails extends THREE.Mesh {
     if (!s) { if (this.map.size >= this.cap) return; s = this.free.pop() ?? { fest: false, h: new Float32Array(TN * 2), r: 0, c: new THREE.Color(), a: 0, seen: true, ziel: 0 }; for (let k = 0; k < TN; k++) { s.h[k * 2] = x; s.h[k * 2 + 1] = y; } s.a = 0; this.map.set(id, s); }
     s.seen = true; s.fest = fest; s.r = r; s.c.copy(c); s.ziel = a; this.put(s, x, y);
   }
+  private gx = new Float32Array(TN * 2);
   end(x: number, y: number, dt: number): void {
     let t = 0;
     for (const [id, s] of this.map) {
       if (s.seen) s.a += (s.ziel - s.a) * Math.min(1, dt * 14);
       else { s.a *= Math.exp(-dt * 7); const k = s.fest ? 0 : 1 - Math.min(1, dt * 5); this.put(s, s.fest ? s.h[0]! : s.h[0]! * k, s.fest ? s.h[1]! : s.h[1]! * k); if (s.a < 0.02) { this.map.delete(id); this.free.push(s); continue; } }
-      s.seen = false; const h = s.h, X = s.fest ? 0 : x, Y = s.fest ? 0 : y;
+      const kopf = s.seen ? 0.35 : 0.1, off = s.seen ? 0.3 : 0; // erloschene Spuren laufen an beiden Enden aus
+      s.seen = false; const r = s.h, h = this.gx; for (let k = 0; k < TN; k++) for (let m = 0; m < 2; m++) h[k * 2 + m] = k && k < TN - 1 ? (r[k * 2 - 2 + m]! + 2 * r[k * 2 + m]! + r[k * 2 + 2 + m]!) / 4 : r[k * 2 + m]!; // geglättet
+      const X = s.fest ? 0 : x, Y = s.fest ? 0 : y;
       for (let k = 0; k < TN; k++) {
-        const a = Math.max(0, k - 1) * 2, b = Math.min(TN - 1, k + 1) * 2, dx = h[a]! - h[b]!, dy = h[a + 1]! - h[b + 1]!, l = Math.hypot(dx, dy) || 1, q = k / (TN - 1), w = s.r * (1 - q) ** 0.8, o = (t * TN + k) * 2, px = h[k * 2]! + X, py = h[k * 2 + 1]! + Y;
+        const a = Math.max(0, k - 1) * 2, b = Math.min(TN - 1, k + 1) * 2, dx = h[a]! - h[b]!, dy = h[a + 1]! - h[b + 1]!, l = Math.hypot(dx, dy) || 1, q = k / (TN - 1), w = s.r * (1 - q) ** 0.8 * Math.min(1, 0.15 + k * 0.42), o = (t * TN + k) * 2, px = h[k * 2]! + X, py = h[k * 2 + 1]! + Y;
         this.pos.setXYZ(o, px - (dy / l) * w, py + (dx / l) * w, -0.05); this.pos.setXYZ(o + 1, px + (dy / l) * w, py - (dx / l) * w, -0.05);
-        const al = s.a * (1 - q) ** 1.15; this.inf.setXY(o, -1, al); this.inf.setXY(o + 1, 1, al); this.col.setXYZ(o, s.c.r, s.c.g, s.c.b); this.col.setXYZ(o + 1, s.c.r, s.c.g, s.c.b);
+        const al = s.a * (1 - q) ** 1.15 * Math.min(1, off + k * kopf) * Math.min(1, l * 9); this.inf.setXY(o, -1, al); this.inf.setXY(o + 1, 1, al); this.col.setXYZ(o, s.c.r, s.c.g, s.c.b); this.col.setXYZ(o + 1, s.c.r, s.c.g, s.c.b);
       }
       t++;
     }
     this.geometry.setDrawRange(0, t * (TN - 1) * 6); this.visible = t > 0;
     for (const a of [this.pos, this.inf, this.col]) { a.clearUpdateRanges(); a.addUpdateRange(0, t * TN * 2 * a.itemSize); a.needsUpdate = true; }
+  }
+}
+
+/** Gezackter Blitz am Treffpunkt: kurz, klar umrissen, in der Farbe des Dings */
+export class Blitze extends THREE.InstancedMesh {
+  private i = 0; private a: THREE.InstancedBufferAttribute; private b: THREE.InstancedBufferAttribute; private o = new THREE.Object3D();
+  constructor() {
+    super(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: U,
+      vertexShader: `attribute vec4 iA; attribute vec4 iB; uniform float uT; uniform vec3 uCore; varying vec2 v; varying vec4 k; varying float a; void main(){ v=position.xy; k=iA; a=(uT-iB.x)/iB.y; if(a<0.||a>=1.){ gl_Position=vec4(9.); return; } vec2 d=vec2(cos(iB.z),sin(iB.z)); mat2 m=mat2(d.x,d.y,-d.y,d.x); vec2 p=m*((position.xy+vec2(.42,0.))*vec2(1.,.8))*iB.w*(.55+.6*sqrt(a)); gl_Position=projectionMatrix*viewMatrix*vec4(vec3(uCore.xy+instanceMatrix[3].xy+p,.6),1.); }`,
+      fragmentShader: `varying vec2 v; varying vec4 k; varying float a; float h(float x){ return fract(sin(x*91.7+k.w*17.)*4375.5); }
+        void main(){ vec2 q=v+vec2(.42,0.); float an=atan(q.y,q.x)*1.9099+9.; float i=floor(an),f=abs(fract(an)-.5)*2.; float len=(.35+.65*h(i))*(q.x>0.?1.:.35); float R=mix(.22,len,pow(1.-f,1.7)); float d=length(q)/max(R,.01)*(1.+a*.5); float s=smoothstep(1.,.93,d); float in_=smoothstep(.62,.5,d)*step(a,.55);
+        vec3 c=mix(k.rgb*1.15,vec3(1.25,1.2,1.05),in_); gl_FragColor=vec4(c,s*smoothstep(1.,.45,a)); }` }), 6);
+    this.a = new THREE.InstancedBufferAttribute(new Float32Array(24), 4); this.b = new THREE.InstancedBufferAttribute(new Float32Array(24).fill(-99), 4);
+    this.geometry.setAttribute('iA', this.a); this.geometry.setAttribute('iB', this.b); this.frustumCulled = false; this.renderOrder = 29;
+  }
+  /** x, y relativ zum Kern */
+  zack(x: number, y: number, w: number, r: number, c: THREE.Color): void {
+    const i = this.i; this.i = (i + 1) % 6; this.o.position.set(x, y, 0); this.o.updateMatrix(); this.setMatrixAt(i, this.o.matrix);
+    this.a.setXYZW(i, c.r, c.g, c.b, Math.random()); this.b.setXYZW(i, U.uT.value, 0.17, w, r); this.a.needsUpdate = this.b.needsUpdate = this.instanceMatrix.needsUpdate = true;
   }
 }
 

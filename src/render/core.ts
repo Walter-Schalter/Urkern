@@ -17,10 +17,12 @@ const SURF: Record<Body, string> = {
   glut: `vec3 v=vor(p*2.+.2*f3(p*3.)); float cr=smoothstep(.13,.0,v.y); base=mix(cA*.6,cA*1.15,f3(p*4.)); float pu=.75+.25*sin(uT*2.2+v.z*20.); em=mix(cB,cC,cr*cr)*cr*1.6*pu;`,
 };
 
-/** Einschläge: glühender Fleck, der auskühlt, und eine Welle, die um den Kern läuft */
+/** Einschläge: verkohlter Krater, der in der Farbe des Dings nachglüht, und bei Großem eine Welle um den Kern. Weiß nur für einen Wimpernschlag. */
 export const HITS = `uniform vec4 uHit[5]; uniform vec4 uHitC[5];
-  vec3 hits(vec3 wn){ vec3 o=vec3(0.); for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>1.5) continue; float k=uHitC[i].w; float g=acos(clamp(dot(wn,uHit[i].xyz),-1.,1.)); vec3 c=uHitC[i].rgb;
-    float f=exp(-a*11.); o+=(mix(vec3(1.,.42,.1),c,.35)*exp(-a*3.2)*(.15+.85*k)+vec3(1.,.95,.85)*f*(.3+1.3*k))*exp(-g*g*(6.5/k)); o+=mix(c,vec3(1.),.3)*smoothstep(.16*k,.0,abs(g-a*2.7))*exp(-a*3.)*.8*k; } return o; }`;
+  vec3 hits(vec3 b, vec3 wn){ for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>1.6) continue; float k=uHitC[i].w; float g=acos(clamp(dot(wn,uHit[i].xyz),-1.,1.)); vec3 c=uHitC[i].rgb; float R=.1+.3*k; float j=R*(.82+.36*n3(wn*9.+float(i)*7.));
+    float in_=smoothstep(j,j*.55,g),cool=exp(-a*2.6); vec3 glut=mix(c*1.15,vec3(1.25,.42,.1),.45);
+    b=mix(b,b*.28,smoothstep(j*1.25,j*.8,g)*smoothstep(1.6,.6,a)*min(1.,k*1.6)); b+=glut*in_*cool*(.35+.9*k)*(.6+.8*n3(wn*16.-a)); b+=mix(c,glut,.4)*smoothstep(j*.28,.0,abs(g-j))*cool*(.3+.8*k);
+    b+=vec3(1.1,1.05,.95)*exp(-g*g*(26./(.2+k)))*exp(-a*26.)*(.5+k); b+=c*smoothstep(.13*k,.0,abs(g-a*2.6))*exp(-a*3.2)*step(.55,k)*.8; } return b; }`;
 export const DENT = `uniform vec4 uHit[5]; uniform vec4 uHitC[5]; uniform float uT;
   float dent(vec3 wn){ float o=0.; for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>1.) continue; float g=acos(clamp(dot(wn,uHit[i].xyz),-1.,1.)); o-=uHitC[i].w*.17*exp(-g*g*6.)*exp(-a*5.5)*cos(a*24.); } return o; }`;
 
@@ -35,7 +37,7 @@ export function bodyMaterial(kind: Body, a: string, b: string, c: string, atm = 
       vec3 L=normalize(vec3(-.5,.62,.6)),V=normalize(cameraPosition-vW); float d=dot(n,L);
       float band=smoothstep(-.3,.25,d)*.6+smoothstep(.35,.62,d)*.4; float fr=pow(1.-clamp(dot(n,V),0.,1.),2.2);
       vec3 c=mix(base*.3+uDeep*.6,base*1.08,mix(band,1.,selfl)); c+=smoothstep(.93,.98,dot(reflect(-L,n),V))*spec; c+=em; c+=cC*night*(1.-band)*.8;
-      c+=mix(cC,uRim,.4)*fr*atm*(1.+selfl*.5); c+=hits(normalize(vW-vC)); gl_FragColor=vec4(c,1.); }`,
+      c+=mix(cC,uRim,.4)*fr*atm*(1.+selfl*.5); c=hits(c,normalize(vW-vC)); gl_FragColor=vec4(c,1.); }`,
   });
 }
 
@@ -177,8 +179,8 @@ export class CoreView extends THREE.Group {
           // Nachtseite: leuchtende Wälder
           float lum=smoothstep(.7,.82,n3(p*19.))*smoothstep(.5,.6,n3(p*5.+2.))*l*(1.-ice)*step(e,.1); c+=mix(uRim,cA,.4)*lum*(1.-day)*1.5;
           // Luft wird zum Rand hin dichter
-          float fr=pow(1.-nv,2.1); c=mix(c,mix(uRim*vec3(.55,.85,1.25),vec3(.75,.95,1.1),day*.5)*(.2+.75*day),clamp(fr*.95,0.,.9));
-          c+=hits(normalize(vW-vC)); gl_FragColor=vec4(c,1.); }`,
+          float fr=pow(1.-nv,2.1); c=mix(c,mix(uRim*vec3(.55,.85,1.25),vec3(.75,.95,1.1),day*.5)*(.16+.5*day),clamp(fr*.9,0.,.85));
+          c=hits(c,normalize(vW-vC)); gl_FragColor=vec4(c,1.); }`,
     }));
     const wolken = new THREE.Mesh(new THREE.SphereGeometry(1.035, 72, 48), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: u,
@@ -190,12 +192,12 @@ export class CoreView extends THREE.Group {
     // Lufthülle: weicher Schein, auf der Sonnenseite heller
     const luft = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.ShaderMaterial({ ...additive, uniforms: u,
       vertexShader: `varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader: `uniform vec3 uRim; varying vec2 v; void main(){ float d=length(v); float g=exp(-max(d-.98,0.)*7.5)*smoothstep(1.8,1.2,d); float s=smoothstep(-1.1,1.,dot(v/d,normalize(vec2(-.5,.7)))); gl_FragColor=vec4(mix(vec3(.12,.45,1.),uRim,.45)*g*(.16+.62*s),1.); }` }));
+      fragmentShader: `uniform vec3 uRim; varying vec2 v; void main(){ float d=length(v); float g=exp(-max(d-.98,0.)*7.5)*smoothstep(1.8,1.2,d); float s=smoothstep(-1.1,1.,dot(v/d,normalize(vec2(-.5,.7)))); gl_FragColor=vec4(mix(vec3(.12,.45,1.),uRim,.45)*g*(.12+.42*s),1.); }` }));
     luft.position.z = -0.3; luft.renderOrder = -4; this.add(luft);
     this.ups.push((_t, dt, e) => { land.rotation.y += dt * (0.13 + e * 0.35); wolken.rotation.y += dt * (0.17 + e * 0.42); });
     // Zwei Monde mit richtiger Oberfläche
     const m = new ToonMesh(itemGeo('krater'), 'mond', 2); m.count = 2; this.shape.add(m); const o = new THREE.Object3D(), tilt = [new THREE.Quaternion().setFromEuler(new THREE.Euler(1.18, 0, 0.42, 'ZXY')), new THREE.Quaternion().setFromEuler(new THREE.Euler(1.32, 0, -0.5, 'ZXY'))];
-    this.ups.push((t) => { for (let i = 0; i < 2; i++) { const a = t * (i ? -0.95 : 0.6) + i * 2.4, r = i ? 1.36 : 1.62; o.position.set(Math.cos(a) * r, Math.sin(a) * r, 0).applyQuaternion(tilt[i]!); o.rotation.set(0.3, t * 0.4, 0); o.scale.setScalar(i ? 0.085 : 0.17); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.look(i, col(i ? '#ffd9b0' : '#f4ecff'), col(i ? '#8a5a4a' : '#7d76a8'), 0, 0.2 + i * 0.5, 1); } m.flush(); });
+    this.ups.push((t) => { for (let i = 0; i < 2; i++) { const a = t * (i ? -0.95 : 0.6) + i * 2.4, r = i ? 1.5 : 1.78; o.position.set(Math.cos(a) * r, Math.sin(a) * r, 0).applyQuaternion(tilt[i]!); o.rotation.set(0.3, t * 0.4, 0); o.scale.setScalar(i ? 0.085 : 0.17); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.look(i, col(i ? '#ffd9b0' : '#f4ecff'), col(i ? '#8a5a4a' : '#7d76a8'), 0, 0.2 + i * 0.5, 1); } m.flush(); });
   }
   b_riese(A: string, B: string, C: string): void {
     this.body(ico(18), 'gas', A, B, C, 0.75, 0.2);

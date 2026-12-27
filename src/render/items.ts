@@ -15,6 +15,7 @@ const KOMET: KindDef = { name: 'Komet', geo: 'crystal', pat: 'plasma', a: '#ffff
 const NEBEL: KindDef = { name: 'Nebel', geo: 'cloud', pat: 'wirbel', a: '#ffd0fa', b: '#7a4bff', glow: 0.9 };
 const KEIM: KindDef = { name: 'Welt', geo: 'ringed', pat: 'land', a: '#a8ffd0', b: '#2a7aff', glow: 0.6 };
 const TOR: KindDef = { name: 'Portal', geo: 'ring', pat: 'plasma', a: '#ffffff', b: '#c04aff', glow: 1 };
+const TEIL: KindDef = { name: 'Bruchstück', geo: 'rock', pat: 'facette', a: '#ffffff', b: '#888888', glow: 0 };
 const LINSE: KindDef = { name: 'Linse', geo: 'bubble', pat: 'wirbel', a: '#e0fff4', b: '#1fd8a0', glow: 0.8 };
 
 /** Zeichnet alle Dinge des Feldes: ein Zeichenaufruf je Sorte plus einer für das Leuchten */
@@ -28,6 +29,13 @@ export class ItemsView extends THREE.Group {
   private axis = new THREE.Vector3();
   constructor() { super(); this.glows.renderOrder = -6; this.add(this.glows, this.spuren); }
 
+  /** Bruchstücke nach dem Einschlag: kleine Stücke aus demselben Material */
+  private teile: { key: string; hue: number; x: number; y: number; vx: number; vy: number; r: number; s: number; t: number; d: number }[] = [];
+  splitter(i: Item, f: Field, n: number): void {
+    const a = Math.atan2(i.y - f.y, i.x - f.x), key = this.key(i);
+    for (let k = 0; k < n && this.teile.length < 60; k++) { const b = a + ((k + 0.5) / n - 0.5) * 2.5 + (Math.random() - 0.5) * 0.3, v = (3 + 1.6 * i.k) * (0.55 + 0.7 * Math.random()); this.teile.push({ key, hue: i.hue % 3, x: Math.cos(b) * f.r, y: Math.sin(b) * f.r, vx: Math.cos(b) * v, vy: Math.sin(b) * v, r: Math.min(0.24, i.r * (0.16 + 0.2 * Math.random())), s: Math.random(), t: 0, d: 0.5 + 0.35 * Math.random() }); }
+  }
+
   /** Dinge der alten Größenordnung: schrumpfen mit und fallen am Ende in den Kern */
   private past: THREE.Group | null = null; private px = 0; private py = 0;
   dropPast(): void { if (!this.past) return; for (const m of [...this.past.children]) (m as ToonMesh).free(); this.remove(this.past); this.past = null; }
@@ -37,7 +45,7 @@ export class ItemsView extends THREE.Group {
     const c = Math.cos(this.past.rotation.z), q = Math.sin(this.past.rotation.z); this.past.position.set(x - s * (c * this.px - q * this.py), y - s * (q * this.px + c * this.py), 0);
   }
   setStage(n: number, keep = false, x = 0, y = 0): void {
-    this.dropPast();
+    this.dropPast(); this.teile = [];
     if (keep) { this.past = new THREE.Group(); this.px = x; this.py = y; this.add(this.past); }
     for (const s of this.slots.values()) { this.remove(s.mesh); if (keep && s.n) this.past!.add(s.mesh); else s.mesh.free(); }
     this.slots.clear();
@@ -47,14 +55,14 @@ export class ItemsView extends THREE.Group {
     const lift = n > 0 && !st.krumen ? 0.24 : 0;
     const list: [string, KindDef, number, number][] = [
       ['0', crumb, 90, lift], ['1', st.kinds[0], 80, 0], ['2', st.kinds[1], 50, 0], ['3', st.kinds[2], 36, 0], ['4', st.giant, 14, 0],
-      ['funkel', FUNKEL, 24, 0], ['komet', KOMET, 40, 0], ['perle', PERLE, 40, 0], ['nebel', NEBEL, 6, 0], ['welt', KEIM, 4, 0], ['portal', TOR, 2, 0], ['linse', LINSE, 2, 0],
+      ['funkel', FUNKEL, 24, 0], ['komet', KOMET, 40, 0], ['perle', PERLE, 40, 0], ['nebel', NEBEL, 6, 0], ['welt', KEIM, 4, 0], ['portal', TOR, 2, 0], ['linse', LINSE, 2, 0], ['teil', TEIL, 60, 0],
     ];
     this.auch.clear();
     for (const [key, k, cap] of [...list]) if (k.auch) { this.auch.add(key); list.push([key + 'b', k.auch, cap, 0]); }
     for (const [key, k, cap, up] of list) {
-      const mesh = new ToonMesh(itemGeo(k.geo, key[0] === '0' || key[0] === '1'), k.pat, cap); mesh.visible = false; this.add(mesh);
-      const v = [0, 0.045, -0.05];
-      this.slots.set(key, { mesh, glow: k.glow, n: 0, a: v.map((h) => shift(k.a, h, up, up)), b: v.map((h) => shift(k.b, h * 1.4, up, up)) });
+      const mesh = new ToonMesh(itemGeo(k.geo, key[0] === '0' || key[0] === '1' || key === 'teil'), k.pat, cap); mesh.visible = false; this.add(mesh);
+      const v = [0, 0.07, -0.085], li = [0, -0.07, 0.03];
+      this.slots.set(key, { mesh, glow: k.glow, n: 0, a: v.map((h, j) => shift(k.a, h, up, up + li[j]!)), b: v.map((h, j) => shift(k.b, h * 1.4, up, up + li[j]!)) });
     }
   }
   /** Farbkettenstufe: drei klar trennbare Farben */
@@ -97,6 +105,12 @@ export class ItemsView extends THREE.Group {
       if (c > 0) this.spuren.mark(i.id, i.x - f.x, i.y - f.y, r * 0.8, this.halo.copy(B).lerp(A, 0.5), Math.min(1, c * 4) * (0.8 + 0.08 * i.k));
       else if (i.sp === 'funkel' || i.sp === 'komet') this.spuren.mark(i.id, i.x, i.y, r * 0.8, this.halo.copy(B).lerp(A, 0.5), 0.7, true);
       if (eat) this.glows.put(i.x, i.y, z - 0.05, r * (i.sp ? 4.2 : 2.3) * (1 + c * 0.5), this.halo.copy(B).lerp(A, 0.45), (i.sp ? 0.75 : (0.26 + 0.2 * s.glow) * this.schein) * (1 + c));
+    }
+    this.teile = this.teile.filter((p) => (p.t += dt) < p.d);
+    for (const p of this.teile) {
+      // fliegen weg, werden langsamer und stürzen wieder in den Kern
+      const c = this.slots.get(p.key), s = this.slots.get('teil'); if (!s || !c || s.n >= s.mesh.cap) continue; const q = p.t / p.d; p.vx += (-p.x * 9 * q - p.vx * 2.2) * dt; p.vy += (-p.y * 9 * q - p.vy * 2.2) * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      o.position.set(f.x + p.x, f.y + p.y, 0.5); o.rotation.set(p.s * 9 + p.t * 9, p.s * 5 + p.t * 7, 0); o.scale.set(p.r * (1 - q * q), p.r * (0.55 + 0.4 * p.s) * (1 - q * q), p.r * 0.7 * (1 - q * q)); o.updateMatrix(); s.mesh.setMatrixAt(s.n, o.matrix); s.mesh.look(s.n++, c.a[p.hue]!, c.b[p.hue]!, 0.75 * (1 - q) ** 2, p.s, 1);
     }
     this.glows.end();
     for (const s of this.slots.values()) { s.mesh.count = s.n; s.mesh.visible = s.n > 0; if (s.n) s.mesh.flush(); }

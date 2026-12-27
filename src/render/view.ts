@@ -3,7 +3,7 @@ import { stage } from '../core/data/stages';
 import { Field, FieldEvent, FieldParams } from '../core/field';
 import { Backdrop, Stars } from './backdrop';
 import { CoreView, PX } from './core';
-import { Particles, Rings, RingArc, Vortex } from './fx';
+import { Blitze, Particles, Rings, RingArc, Vortex } from './fx';
 import { Far, Near } from './depth';
 import { itemGeo } from './geo';
 import { ItemsView } from './items';
@@ -12,8 +12,8 @@ import { Post } from './post';
 
 export type Quality = 'niedrig' | 'mittel' | 'hoch' | 'akku';
 const Q: Record<Quality, { dpr: number; sky: number; every: number; parts: number; bloom: number }> = {
-  niedrig: { dpr: 1, sky: 300, every: 4, parts: 0.45, bloom: 0 }, akku: { dpr: 1, sky: 300, every: 3, parts: 0.4, bloom: 0 },
-  mittel: { dpr: 1.6, sky: 480, every: 3, parts: 0.8, bloom: 2 }, hoch: { dpr: 2.25, sky: 720, every: 2, parts: 1.2, bloom: 4 },
+  niedrig: { dpr: 1.2, sky: 300, every: 4, parts: 0.45, bloom: 0 }, akku: { dpr: 1, sky: 300, every: 3, parts: 0.4, bloom: 0 },
+  mittel: { dpr: 1.8, sky: 480, every: 3, parts: 0.8, bloom: 2 }, hoch: { dpr: 2.25, sky: 720, every: 2, parts: 1.2, bloom: 4 },
 };
 const FOV = 30;
 
@@ -23,7 +23,7 @@ export class View {
   readonly cam = new THREE.PerspectiveCamera(FOV, 0.5, 0.5, 400);
   readonly back = new Backdrop(); readonly stars = new Stars();
   readonly items = new ItemsView(); readonly parts = new Particles(); readonly rings = new Rings(); readonly vortex = new Vortex(); readonly arc = new RingArc();
-  readonly coreGlow = new Glows(3); readonly far = new Far(); readonly nah = new Near(); private post: Post | null = null; private hitN = 0;
+  readonly coreGlow = new Glows(3); readonly far = new Far(); readonly nah = new Near(); readonly blitze = new Blitze(); private post: Post | null = null; private hitN = 0;
   core!: CoreView; private oldCore: CoreView | null = null;
   quality: Quality = 'mittel';
   shakeOn = true; flashOn = true;
@@ -44,7 +44,7 @@ export class View {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.info.autoReset = false;
-    this.scene.add(this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.arc, this.parts, this.far, this.nah);
+    this.scene.add(this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.arc, this.parts, this.far, this.nah, this.blitze);
     this.coreGlow.renderOrder = -12;
     // Alle Muster einmal beim Start übersetzen, nie mitten im Spiel
     const warm = new THREE.Scene(); const g = itemGeo('metal'); for (const p of ALL_PATS) { const m = new ToonMesh(g, p, 1); m.count = 1; warm.add(m); }
@@ -105,12 +105,12 @@ export class View {
       const k = Math.round((3 + big * 5 + energy * 3) * n);
       const a = Math.atan2(e.it.y - f.y, e.it.x - f.x);
       for (let i = 0; i < k; i++) { const b = a + (Math.random() - 0.5) * 2.4, s = (2 + big * 1.5) * (0.4 + Math.random()); this.parts.emit(f.x + Math.cos(b) * f.r, f.y + Math.sin(b) * f.r, 0.2, Math.cos(b) * s + f.vx * 0.5, Math.sin(b) * s + f.vy * 0.5, Math.random(), 0.35 + 0.3 * Math.random() + big * 0.06, 0.13 + 0.05 * big, i % 3 ? c : this.cC, 0.55); }
-      // Einschlag auf der Oberfläche: Glutfleck, Welle, Blitz und Funken zur Seite
-      const w = 0.28 + 0.2 * big, h = this.hitN++ % 5, cx = f.x + Math.cos(a) * f.r, cy = f.y + Math.sin(a) * f.r; U.uHit.value[h]!.set(Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0.52, this.t); U.uHitC.value[h]!.set(c.r, c.g, c.b, Math.min(1.1, w));
-      this.parts.emit(cx, cy, 0.3, f.vx, f.vy, 0, 0.16 + 0.05 * big, 1.1 + 0.9 * big, col('#fff6e0'));
-      for (let i = 0, l = Math.round((4 + big * 6) * n); i < l; i++) { const q = i % 2 ? 1 : -1, s = (3.5 + 3 * big) * (0.4 + Math.random()), b = a + q * (1.25 - Math.random() * 0.75); this.parts.emit(cx, cy, 0.3, Math.cos(b) * s + f.vx, Math.sin(b) * s + f.vy, Math.random() * 2, 0.22 + 0.3 * Math.random(), 0.09 + 0.05 * big, i % 3 ? c : col('#ffffff')); }
+      // Einschlag, nach Größe gestaffelt: Kleines gibt Funken, Mittleres Blitz und Bruchstücke, Großes dazu eine Welle
+      const h = this.hitN++ % 5, cx = f.x + Math.cos(a) * f.r, cy = f.y + Math.sin(a) * f.r; U.uHit.value[h]!.set(Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0.52, this.t); U.uHitC.value[h]!.set(c.r, c.g, c.b, Math.min(1, 0.12 + 0.24 * big));
+      if (big >= 1.5) { this.blitze.zack(Math.cos(a) * f.r * 0.96, Math.sin(a) * f.r * 0.96, a, 0.35 + 0.42 * big, c); this.items.splitter(e.it, f, Math.round((3 + 2.2 * big) * Math.max(0.6, n))); }
+      for (let i = 0, l = Math.round((3 + big * 4) * n); i < l; i++) { const q = i % 2 ? 1 : -1, s = (3.5 + 3 * big) * (0.4 + Math.random()), b = a + q * (1.25 - Math.random() * 0.75); this.parts.emit(cx, cy, 0.3, Math.cos(b) * s + f.vx, Math.sin(b) * s + f.vy, Math.random() * 2, 0.22 + 0.3 * Math.random(), 0.09 + 0.05 * big, c); }
       this.core.hit = Math.min(1, this.core.hit + 0.12 + 0.2 * big); this.kick(1.1 + big * 1.1); const bu = 0.35 + 0.3 * big; this.bvx += Math.cos(a) * bu * 9; this.bvy += Math.sin(a) * bu * 9;
-      if (big >= 1.8) this.rings.ping(f.x, f.y, f.r * 0.9, f.r * (1.3 + 0.22 * big), 0.4 + 0.05 * big, c, 0.03 + 0.012 * big, true);
+      if (big >= 2.8) this.rings.ping(f.x, f.y, f.r * 0.9, f.r * (1.3 + 0.22 * big), 0.4 + 0.05 * big, c, 0.03 + 0.012 * big, true);
       if (big >= 3) this.addShake(0.1);
     } else if (e.t === 'bounce' || e.t === 'crack') {
       const x = f.x + e.nx * f.r, y = f.y + e.ny * f.r;
@@ -147,7 +147,7 @@ export class View {
     // Kern: Federn, Dehnung, Leuchten
     this.pv += (-this.pulse * 260 - this.pv * 13) * dt; this.pulse += this.pv * dt; this.pulse = Math.max(-0.3, Math.min(0.45, this.pulse));
     const sp = Math.hypot(f.vx, f.vy), wx = Math.cos(2 * Math.atan2(f.vy, f.vx)) * Math.min(0.09, sp * 0.007), wy = Math.sin(2 * Math.atan2(f.vy, f.vx)) * Math.min(0.09, sp * 0.007);
-    const bl = Math.hypot(this.bx, this.by) * 0.22, ba = 2 * Math.atan2(this.by, this.bx), sx = wx + Math.cos(ba) * bl, sy = wy + Math.sin(ba) * bl, a = Math.atan2(sy, sx) / 2, st = 1 + Math.min(0.1, Math.hypot(sx, sy));
+    const bl = Math.hypot(this.bx, this.by) * 0.22, ba = 2 * Math.atan2(this.by, this.bx), sx = wx + Math.cos(ba) * bl, sy = wy + Math.sin(ba) * bl, a = Math.atan2(sy, sx) / 2, st = 1 + Math.min(0.052, Math.hypot(sx, sy));
     this.bvx += (-this.bx * 240 - this.bvx * 14) * dt; this.bvy += (-this.by * 240 - this.bvy * 14) * dt; this.bx = Math.max(-1, Math.min(1, this.bx + this.bvx * dt)); this.by = Math.max(-1, Math.min(1, this.by + this.bvy * dt));
     this.fx0 = f.x; this.fy0 = f.y;
     const breathe = 1 + 0.02 * Math.sin(t * 1.8);
@@ -177,7 +177,7 @@ export class View {
     this.cam.position.set(this.look.x + sh * Math.sin(t * 61), this.look.y + sh * Math.cos(t * 53), this.dist * z * (1 + energy * 0.025));
     this.cam.rotation.set(0, 0, sh * 0.03 * Math.sin(t * 47)); this.cam.near = Math.max(0.05, this.dist * z * 0.3); this.cam.far = this.dist * z + 60; this.cam.updateProjectionMatrix();
     const su = this.stars.u; su.T!.value = t; (su.w!.value as THREE.Vector2).set(f.x, f.y); su.z!.value = 1 / Math.max(0.35, z);
-    this.far.update(this.cam.position.x, this.cam.position.y, this.dist * z, this.halfW, this.halfH, t); this.nah.update(this.cam.position.x, this.cam.position.y, this.dist, this.halfW, this.halfH, z);
+    this.far.update(this.cam.position.x, this.cam.position.y, this.dist * z, this.halfW, this.halfH, t); this.nah.update(this.cam.position.x, this.cam.position.y, this.dist, this.halfW, this.halfH, z, dt);
     // Der Kern selbst zieht bei Tempo eine breite Spur
     this.items.update(f, t, z, dt); if (sp > 2.5) this.items.spuren.mark(-1, f.x, f.y, f.r * 0.85, this.cB, Math.min(0.6, (sp - 2.5) * 0.14), true);
     this.items.spuren.end(f.x, f.y, dt); this.parts.px = PX.value * 0.9 * z; this.parts.flush();
