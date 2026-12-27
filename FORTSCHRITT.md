@@ -11,7 +11,33 @@
 - Grafikrunde abgeschlossen (2 Prüfrunden): neuer Look auf allen Stufen, Regeln in `STIL.md`, Vergleich in `screenshots/alle-stufen-vorher.png` und `-nachher.png`. Die Prüfung fand zwei echte Fehler, beide behoben: Schub und Eruption zählten zuletzt Gegessenes doppelt (jetzt mit Test), „Blitze aus“ wirkte nicht auf die Spielgrafik. Die drei schwächsten Stellen sind verbessert: Treffer auf leuchtenden Kernen, größere Beute in den späten Stufen, erkennbare Formen im Vordergrund
 - Phase 3, Teil 1: System für Welten mit fünf Beispielwelten. Nebel und Weltkeime zum Einfangen, Größen, 12 Mutationen mit eigenem Stoff, Funken und Klang, Fund-Animationen, Schnellöffnen, Umlauf, Beste einsetzen, Lieblinge, Verkaufen, Krachen, Album mit Dauerbonus, Chancen zum Nachlesen, Pechschutz, Skillzweige Umlauf und Glück, dritter Weg „Sammler“ (jetzt 56 Knoten)
 
+- Phase 3 hat ihr Prüftor bestanden (zwei Runden, zehn echte Fehler behoben)
 - Phase 3, Teil 2: 240 Welten aus 22 Familien, davon 22 geheim, von fünf Unteragenten gebaut, in Übersichtsbildern angesehen. Zu Ähnliches wurde ersetzt (6) oder gestrichen (2). Die Familien tauchen zwischen Kiesel und Sonnensystem nach und nach auf. Schnellöffnen hält nur noch bei Seltenem, die Fundliste scrollt
+- Phase 4: Urknall mit Vorschau, Mitnahme von Welten, Film (Kollaps, Stille, Knall) und Klang; Sternenhimmel mit 83 Sternen in 9 Sternbildern, 64 davon ändern Regeln; Automatik nur nach Einschalten; Stufen bis Sonnensystem und weiter neu geeicht; Simulation über 90 Tage mit harten Zielen
+
+## Simulation, Stand Phase 4 (`npm run sim`, 90 Tage, alle Ziele eingehalten)
+
+| | Fast nur AFK | 1 Stunde pro Tag | Sehr intensiv |
+|---|---|---|---|
+| Gesteinsplanet (Tag) | 2,5 | 0,5 | 0,04 |
+| Riesenplanet | 4 | 1,5 | 0,4 |
+| Stern | 9 | 4,5 | 1,3 |
+| Sonnensystem | 22 | 14 | 4 |
+| Sternhaufen | 39 | 24 | 7 |
+| Nebel | 69 | 41 | 13 |
+| Galaxie | später | 73 | 24 |
+| Galaxienhaufen | später | später | 34 |
+| Multigalaxie | später | später | 58 |
+| Erster Urknall nach aktivem Spiel | 27 min | 1 h | 1 h 17 min |
+| Urknalle in 90 Tagen | 241 | 456 | 2015 |
+| Aktive Zeit je Run (Mitte) | 4 min | 10 min | 21 min |
+| Längste aktive Kaufpause | 2 min | 4 min | 4 min |
+| Längste aktive Zeit ohne Neues | 6 min | 29 min | 56 min |
+| Längste Zeit ohne wirklich Neues | 0,5 Tage | 0,7 Tage | 0,4 Tage |
+
+„Wirklich Neues“ zählt neue Stufen, neue Sterne, neue Welten und jeden Urknall. Ohne die Urknalle wären die Lücken in späten Wochen größer, Ereignisse, Bewohner, Geheimnisse und Erfolge aus Phase 5 sollen sie füllen. Die Spieler der Simulation zünden bei ×2,5 oder wenn vier Minuten lang nichts zu kaufen war.
+
+Geändert an einem Test: Der Vergleich der Wege über ganze Tage rechnet jetzt ohne Urknall und ohne zufällige Funde, weil deren Schwankung größer war als der Unterschied der Wege. Die Bedingung selbst (Jäger vorn bei langem Spielen, Träumer vorn bei AFK) ist gleich geblieben.
 
 ## Simulation, Stand Phase 3
 Erster Run, durchgehend aktiv (Minuten bis zur Stufe):
@@ -52,10 +78,8 @@ Drei Tage ohne Urknall:
 Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,8- bis 1,25-fach, mit den Testaufbauten auf den Stufen 2, 5, 7, 8 und 9 gemessen 0,81- bis 1,22-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist, und eine eben erst betretene Stufe zieht nicht durch Abwesenheit vorbei. Beide Wege im Skilltree lohnen sich, geprüft über ganze Tage: der Jäger bei langem Spielen am Stück, der Träumer, wenn das Spiel meist zu ist (auch bei 1 Stunde pro Tag).
 
 ## Offen
-1. Prüftor Phase 3: Runde 1 fand acht echte Fehler, alle behoben (Doppeltipp verkaufte Geschütztes, Sammlung endete bei 200, Schnellöffnen hielt zu oft, Hinweise im Album unsichtbar, Doppeltipp übersprang Funde, Gleiches ließ sich nicht krachen, Krachen war nicht zu sehen, entfernte Welten machten die Sammlung leer). Runde 2: bestanden, dazu zwei kleine Fehler behoben (Hinweis im Album lag am Rand außer Sicht, Krachen aus der Liste ließ die Welt kurz schrumpfen)
-   Für Phase 4 mitnehmen: Das Album füllt sich zu schnell (nach 2 Tagen fast alle offenen Welten). Familien über mehr Stufen verteilen und Nebelmenge in Ruhe senken, zusammen mit der 90-Tage-Simulation
-   Für Phase 5 vorgemerkt: geheime Mutationen und `GEHEIM-NICHT-LESEN.md`
-2. Phasen 4 bis 7 laut `BAUPLAN.md`
+1. Prüftor Phase 4 (frischer Unteragent), danach Phase 5. Dafür vorgemerkt: geheime Mutationen, `GEHEIM-NICHT-LESEN.md`, weitere Sterne für Ereignisse und Bewohner
+2. Phasen 5 bis 7 laut `BAUPLAN.md`
 
 Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Fehlern.
 

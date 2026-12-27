@@ -23,7 +23,7 @@ tools/         Bot, Screenshots, Icon-Erzeugung
 
 - Grundwert eines eingesaugten Dings: `v(M) = (1+M)^α`. Masse/s = `v · Kraft`, Materie/s = `v · Kraft · Materiekraft · (1 + Weltensumme)`.
 - Normaler Baum: Kosten geometrisch, zusammen ergeben sie `Kraft ~ Materie^β`. Mit `A = 1-α-β` gilt: Fortschritt `x = M^A` wächst **linear mit der Zeit** und proportional zur dauerhaften Kraft. Es gibt also nirgends eine Wand, nur ein Abflachen, das der nächste Urknall auflöst.
-- Urknall: Verglichen wird die Masse des Runs mit der Masse, die für die bisherige Stärke normal wäre (`src/core/urknall.ts`). Je weiter man darüber liegt, desto höher der dauerhafte Faktor, höchstens etwa ×4 je Urknall. Die Länge eines Runs eicht sich selbst nach. Möglich ab ×1,35, empfohlen ab ×2,5. So ist jeder Urknall spürbar, beliebig oft, und Spammen lohnt nicht.
+- Urknall: Verglichen wird die Masse des Runs mit der Masse, die für die bisherige Stärke normal wäre (`src/core/urknall.ts`). Je weiter man darüber liegt, desto höher der dauerhafte Faktor, höchstens etwa ×4 je Urknall. Die Länge eines Runs eicht sich selbst nach. Möglich ab ×1,3, empfohlen ab ×2,5. So ist jeder Urknall spürbar, beliebig oft, und Spammen lohnt nicht.
 - Stufenschwellen liegen auf `x` und werden aus der Simulation gesetzt (Zielzeiten des Bauplans).
 - AFK bringt ein Drittel der aktiven Rate, ohne Obergrenze. Ohne Käufe wächst man dabei langsamer als aktiv, dadurch entsteht der Abstand zwischen den Spielertypen.
 - Welten bringen einen Anteil der eigenen Kraft als Materie/s und veralten dadurch nie.

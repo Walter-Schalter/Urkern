@@ -281,7 +281,7 @@ export class App {
     const g = this.game, f = this.field, open = current() !== null || !this.started; if (!open && this.keime > 0) { this.keime--; this.keimGefangen(); }
     if (this.warte >= 0 && !this.view.zooming) this.ascend(this.warte, true, true);
     if (g.progress() > 0.6) this.view.prepare(g.s.stage + 1);
-    this.view.covered = open; this.film?.(dt); this.hud.versteck(this.view.buehne.an || this.view.urknall.an); if (this.umlaufS !== g.stand && !this.view.buehne.an && !this.view.urknall.an) this.umlaufNeu();
+    this.view.covered = open; this.view.verdeckt = !!current()?.root.classList.contains('voll'); this.film?.(dt); this.hud.versteck(this.view.buehne.an || this.view.urknall.an); if (this.umlaufS !== g.stand && !this.view.buehne.an && !this.view.urknall.an) this.umlaufNeu();
     const p = g.fieldParams(); this.slow = Math.max(0, this.slow - dt);
     const ts = this.stop > 0 ? 0.12 : this.slow > 0 ? 0.3 : 1; this.stop = Math.max(0, this.stop - dt);
     const inp = open ? { on: false, dx: 0, dy: 0 } : this.input;

@@ -8,6 +8,8 @@ import { sheet } from './sheet';
 import { TreeMap, TreeNode } from './tree';
 import { autoFelder } from './urknall';
 
+/** ein Zeichen je Sternbild für Sterne, die eine Regel ändern */
+const ZEICHEN = ['stern', 'zahnrad', 'kette', 'serie', 'welt', 'nebel', 'afk', 'urkraft', 'stern2'];
 /** feiner Sternenstaub hinter den Sternbildern */
 const staub = (g: SVGElement): void => { for (let i = 0; i < 170; i++) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'), z = (k: number): number => (Math.sin(i * 127.1 * k + k * 31.7) * 43758.5453) % 1; c.setAttribute('cx', (z(1) * 1150).toFixed(0)); c.setAttribute('cy', (z(2) * 1150).toFixed(0)); c.setAttribute('r', (1 + Math.abs(z(3)) * 2.4).toFixed(1)); c.setAttribute('fill', i % 5 ? '#ffffff' : BILDER[i % 9]!.col); c.setAttribute('opacity', (0.12 + Math.abs(z(4)) * 0.4).toFixed(2)); g.append(c); } };
 /** Der Sternenhimmel: bleibt für immer, gekauft mit Urkraft */
@@ -23,7 +25,7 @@ export function openSterne(app: App): void {
   sh.body.append(zweige, map.root, card);
   const nodes = (): TreeNode[] => STERNE.map((k) => {
     const st = g.sternState(k), l = g.hat(k.id), bald = st === 'zu' && k.req.some((r) => g.sternState(STERN[r]!) !== 'zu');
-    return { id: k.id, x: k.x, y: k.y, col: BILDER[k.bild]!.col, r: k.id === 'a0' ? 32 : k.regel ? 27 : k.max === 0 ? 27 : 21, req: k.req, icon: st === 'zu' && !bald ? 'frage' : k.regel ? 'stern2' : fxIcon(k.fx), label: st === 'zu' && !bald ? '' : k.name, sub: st === 'zu' ? '' : st === 'voll' ? '✓' : l ? String(l) : '', state: bald ? 'gesperrt' : st, frac: k.max ? l / k.max : l ? 1 : 0 };
+    return { id: k.id, x: k.x, y: k.y, col: BILDER[k.bild]!.col, r: k.id === 'a0' ? 32 : k.regel ? 27 : k.max === 0 ? 27 : 21, req: k.req, icon: st === 'zu' && !bald ? 'frage' : k.regel ? ZEICHEN[k.bild]! : fxIcon(k.fx), label: st === 'zu' && !bald ? '' : k.name, sub: st === 'zu' ? '' : st === 'voll' ? '✓' : l ? String(l) : '', state: bald ? 'gesperrt' : st, frac: k.max ? l / k.max : l ? 1 : 0 };
   });
   const upd = (neu = false): void => {
     txt(cash, fmt(g.s.urkraft) + ' Urkraft'); if (!sel) sel = g.naechsterStern() ?? STERNE[0]!; const k = sel, l = g.hat(k.id), st = g.sternState(k), next = k.max && l >= k.max ? 0 : l + 1; map.sel = k.id; map.update(nodes());

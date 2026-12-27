@@ -154,7 +154,7 @@ export const STAGES: StageDef[] = [
     rules: ['eruption'], neu: 'Eruption', neuText: 'Deine Serie lädt dich auf. Leuchtet der Knopf rechts, lass es strahlen. Er wartet auf dich.', key: 7, scale: 0,
   },
   {
-    id: 10, name: 'Sonnensystem', art: 'ein', lg: 88, sky: ['#050818', '#1a2468', '#5a6cf0', '#ffe2a0'], style: 10,
+    id: 10, name: 'Sonnensystem', art: 'ein', lg: 92, sky: ['#050818', '#1a2468', '#5a6cf0', '#ffe2a0'], style: 10,
     core: 'system', coreA: '#ffe28a', coreB: '#ff9440', coreC: '#7fd0ff',
     kinds: [
       z(k('Weißer Zwerg', 'star', 'stern', '#f0f6ff', '#7aa8ff', 0), k('Neutronenstern', 'puls', 'strahl', '#a8f0ff', '#3a5af0', 0)),

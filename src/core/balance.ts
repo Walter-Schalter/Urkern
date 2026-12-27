@@ -15,7 +15,7 @@ export const BAL = {
   /** Nebel je Sekunde: aktiv etwa alle 55 s, in Ruhe etwa alle 15 min; Weltkeime aktiv alle 4 min */
   nebelAktiv: 1 / 60, nebelRuhe: 1 / 900, keim: 1 / 240,
   /** Urknall, siehe urknall.ts. stunde und max = dauerhafter Gewinn (log10) nach einem üblichen Run (lauf Sekunden) und höchstens; a, b, jung, reif = erwartete Masse */
-  urknall: { a: 14.7, b: 2.5, jung: 7.5, reif: 0.28, steil: 0.3, stunde: 0.31, max: 0.6, zeit: 5.1, lauf: 1700, nach: 0.5, lohn: 0.9, wuchs: 1.2, widerhall: 0.04, /** ab diesem Faktor möglich, ab diesem empfohlen */ moeglich: 1.35, rat: 2.5, plaetze: 3 },
+  urknall: { a: 14.7, b: 2.5, jung: 7.5, reif: 0.28, steil: 0.3, stunde: 0.31, max: 0.6, zeit: 5.1, lauf: 1600, nach: 0.5, lohn: 0.9, wuchs: 1.2, widerhall: 0.04, /** ab diesem Faktor möglich, ab diesem empfohlen */ moeglich: 1.3, rat: 2.5, plaetze: 3 },
   /** Verkaufswert in Sekunden der Ruhe-Rate */
   verkauf: 9,
 };

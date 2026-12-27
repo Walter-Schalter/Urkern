@@ -40,7 +40,7 @@ export function openUrknall(app: App): void {
   const extra = [g.hat('h3') ? 'Ein anderer Weg als zuletzt gibt ein Viertel mehr Urkraft.' : '', g.hat('h4') ? 'Ein neuer Größenrekord gibt die Hälfte mehr Urkraft.' : ''].filter(Boolean), auto = autoFelder(app);
   los.onclick = () => { if (!g.urBereit() || performance.now() - auf < 700) return; const mit = [...wahl]; sh.close(); app.knall(mit); };
   sh.body.append(h('div.inhalt', null, h('div.knallk', null, faktor, unter, bar, kraft, warum),
-    h('div.dreier', null, zeile('Du bekommst', 'dauerhafte Stärke', 'Urkraft für Sterne'), zeile('Das bleibt', 'Sterne und Urkraft', 'Album und Nebel', 'gewählte Welten', 'erreichte Stufen'), zeile('Beginnt neu', 'Masse und Materie', 'Skilltree und Weg', 'übrige Welten')),
+    h('div.dreier', null, zeile('Neu dazu', 'dauerhafte Stärke', 'Urkraft für Sterne'), zeile('Das bleibt', 'Sterne und Urkraft', 'Album und Nebel', 'gewählte Welten', 'erreichte Stufen'), zeile('Beginnt neu', 'Masse und Materie', 'Skilltree und Weg', 'übrige Welten')),
     ...extra.map((x) => h('p.leise', null, x)),
     s.welten.length ? h('div.karteb', null, h('div.kopfz', null, h('b', null, 'Kommen mit'), platz), git) : '',
     auto.length ? h('div.karteb', null, h('b', null, 'Läuft von allein'), ...auto) : '', s.urknalle ? h('p.leise', null, `Bisher ${s.urknalle === 1 ? 'ein Urknall' : s.urknalle + ' Urknalle'}, zusammen ${fmtMult(10 ** Math.min(300, s.dauer))} stärker.`) : ''), los);

@@ -46,7 +46,7 @@ export class View {
   private trail = 0; private phase = 0;
   halfW = 5; halfH = 10;
   /** Bild wird von Menüs verdeckt: sparsam zeichnen */
-  covered = false;
+  covered = false; /** ein Menü verdeckt fast alles: dann reicht jedes sechste Bild, das schont den Akku */ verdeckt = false; private bildN = 0;
 
   constructor(readonly canvas: HTMLCanvasElement) {
     THREE.ColorManagement.enabled = false;
@@ -201,6 +201,7 @@ export class View {
     // Der Kern selbst zieht bei Tempo eine breite Spur
     this.items.update(f, t, z, dt); if (sp > 2.5) this.items.spuren.mark(-1, f.x, f.y, f.r * 0.85, this.cB, Math.min(0.6, (sp - 2.5) * 0.14), true);
     this.items.spuren.end(f.x, f.y, dt); this.parts.px = PX.value * 0.9 * z; this.parts.flush();
+    if (this.verdeckt && k >= 1 && this.bildN++ % 6) return;
     this.renderer.info.reset();
     this.back.render(this.renderer, t, dt, f.x, f.y, this.covered ? 12 : q.every);
     if (q.bloom && this.post) {
