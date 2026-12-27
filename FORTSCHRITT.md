@@ -14,19 +14,19 @@ Erster Run, durchgehend aktiv (Minuten bis zur Stufe):
 
 | Molekül | Staubkorn | Kiesel | Meteorit | Asteroid | Mond | Gesteinsplanet | Käufe in 90 min | längste Kaufpause | längste Zeit ohne Neues |
 |---|---|---|---|---|---|---|---|---|---|
-| 3 | 8 | 15 | 24 | 35 | 48 | 65 | 127 | 1 min 32 s | 11 min |
+| 3 | 8 | 15 | 24 | 35 | 48 | 64 | 133 | 1 min 22 s | 9 min |
 
 Drei Tage ohne Urknall:
 
 | Spielertyp | Mond nach | Riesenplanet nach | längste aktive Kaufpause Tag 1 | Tag 1 bis 3 | längste aktive Zeit ohne Neues |
 |---|---|---|---|---|---|
-| Fast nur AFK | 1 Tag 12 h | 2 Tage | 1 min 40 s | 5 min | 6 min |
-| 1 Stunde pro Tag | 5 h 40 min | 13 h 3 min | 1 min 38 s | 15 min | 1 h 2 min |
-| Sehr intensiv | 48 min | 4 h 14 min | 15 min | 81 min | 17 h 37 min |
+| Fast nur AFK | 2 Tage | nicht in 3 Tagen | 1 min 48 s | 3 min | 5 min |
+| 1 Stunde pro Tag | 5 h 44 min | 13 h 1 min | 1 min 42 s | 18 min | 1 h 4 min |
+| Sehr intensiv | 48 min | 4 h 3 min | 14 min | 96 min | 18 h 17 min |
 
 **Noch nicht erfüllt:** Die 5-Minuten-Grenze für Käufe hält nur im ersten Run (90 Minuten geprüft). Wer einen Run über viele Stunden streckt, landet darüber, bei sehr intensivem Spiel schon am ersten Tag. Lösen soll das der Urknall in Phase 4. Ab dann prüft die Simulation die Grenze über alle 90 Tage und bricht sonst mit Fehler ab.
 
-Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,8- bis 1,25-fach, mit den Testaufbauten gemessen 0,81- bis 1,20-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist, und eine eben erst betretene Stufe zieht nicht durch Abwesenheit vorbei. Beide Wege im Skilltree lohnen sich: der Jäger beim aktiven Spielen, der Träumer in Ruhe.
+Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,8- bis 1,25-fach, mit den Testaufbauten gemessen 0,81- bis 1,20-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist, und eine eben erst betretene Stufe zieht nicht durch Abwesenheit vorbei. Beide Wege im Skilltree lohnen sich, geprüft über ganze Tage: der Jäger bei langem Spielen am Stück, der Träumer, wenn das Spiel meist zu ist (auch bei 1 Stunde pro Tag).
 
 ## Offen
 1. Prüftor Phase 2 abschließen

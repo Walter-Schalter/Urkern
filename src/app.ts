@@ -151,7 +151,7 @@ export class App {
   private welcome(rep: OfflineReport): void {
     const { sec, matter, fromStage: from, toStage: to } = rep;
     if (to > from) this.showStage(from);
-    const wait = this.game.progress() > 0.95;
+    const stau = this.game.s.stau.gt(this.game.s.mass.mul(0.02)), wait = stau && this.game.progress() > 0.95;
     if (matter.lte(D0)) { if (to > from) this.showStage(to); return; }
     const sh = sheet(this.ui, 'rueckkehr', 'Schön, dass du da bist', { onClose: () => { if (to > from) this.ascend(this.game.s.stage, true); } });
     const zahl = h('div.gross', null, '+0'), t0 = performance.now();
@@ -160,7 +160,7 @@ export class App {
     this.sound.buy(true);
     sh.body.append(h('div.mitte.heim', null, h('span.leise', null, `Du warst ${fmtTime(sec)} weg. Dein Kern ist weitergetrieben.`), h('div.heimkern', null, zahl, h('span', null, 'Materie eingesammelt')),
       rep.toP > rep.fromP + 0.01 || to > from ? h('div.wuchs', null, h('div.zeile', null, h('b', null, stage(to).name), h('span', null, 'Dein Kern ist gewachsen')), balken) : null,
-      wait ? h('span', { style: 'color:var(--a)' }, `${stage(this.game.s.stage + 1).name} ist zum Greifen nah. Der Aufstieg hat auf dich gewartet.`) : null,
+      wait ? h('span', { style: 'color:var(--a)' }, `${stage(this.game.s.stage + 1).name} ist zum Greifen nah. Der Aufstieg hat auf dich gewartet.`) : stau ? h('span', { style: 'color:var(--a)' }, 'Dein Kern hat viel Masse angestaut. Sie fließt ein, sobald du weiterspielst.') : null,
       to > from ? h('span', { style: 'color:var(--a)' }, `Und du bist gewachsen: ${stage(to).name}`) : null), h('button.knopf.stark', { style: 'width:100%', onclick: () => sh.close() }, 'Weiter wachsen')); zaehl();
   }
 
@@ -183,6 +183,7 @@ export class App {
       else if (e.t === 'crack') { this.sound.bounce(3, true); this.vibe(18); }
       else if (e.t === 'break') { this.sound.shatter(); this.vibe([20, 30, 30]); }
       else if (e.t === 'dash') this.sound.dash();
+      else if (e.t === 'flut') { this.sound.dash(); this.vibe(14); }
       else if (e.t === 'eruption') { this.sound.eruption(); this.vibe([30, 40, 60]); }
     }
     this.react(g.drain());

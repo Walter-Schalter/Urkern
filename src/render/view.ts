@@ -87,6 +87,8 @@ export class View {
   fx(e: FieldEvent, f: Field, energy: number): void {
     const n = Q[this.quality].parts;
     if (e.t === 'perle') { if (e.n <= 0) { const c = this.items.color(e.it); this.parts.burst(f.x, f.y, Math.round(46 * n), 6, 0.28, 0.9, c, this.cC); for (let i = 0; i < 2; i++) this.rings.ping(f.x, f.y, f.r, 3.4 + i * 1.6, 0.6 + 0.2 * i, c, 0.13, true); this.kick(4); this.addShake(0.15); } return; }
+    if (e.t === 'flut') { for (let i = 0; i < 3; i++) this.rings.ping(f.x, f.y, f.r + 7 + i * 1.4, f.r, 0.9 + i * 0.16, this.cC, 0.12, true); return; }
+    if (e.t === 'schnuppe') { this.parts.burst(e.it.x, e.it.y, 12, 4.5, 0.2, 0.6, col('#fff2b8'), this.cC); return; }
     if (e.t === 'puls') { this.rings.ping(f.x, f.y, f.r, f.r + 3.6, 0.55, this.cC, 0.09, true); return; }
     if (e.t === 'catch') { const c = this.items.color(e.it); this.parts.emit(e.it.x, e.it.y, 0, 0, 0, 0, 0.35, e.it.r * 2.2, c, 0.6); }
     else if (e.t === 'absorb') {

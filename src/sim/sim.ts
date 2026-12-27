@@ -6,7 +6,7 @@ import { SKILL } from '../core/data/skills';
 export interface Player { name: string; day: [number, number][]; weg: 'w1' | 'w2' }
 export const PLAYERS: Player[] = [
   { name: 'Fast nur AFK', day: [[8, 4], [20, 6]], weg: 'w2' },
-  { name: '1 Stunde pro Tag', day: [[7.5, 10], [13, 15], [20, 35]], weg: 'w1' },
+  { name: '1 Stunde pro Tag', day: [[7.5, 10], [13, 15], [20, 35]], weg: 'w2' },
   { name: 'Sehr intensiv', day: [[8, 90], [12, 90], [16, 120], [20, 180]], weg: 'w1' },
 ];
 export interface Log {

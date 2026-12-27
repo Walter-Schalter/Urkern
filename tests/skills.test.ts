@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../src/core/data/skills';
 import { Game } from '../src/core/game';
-import { d } from '../src/core/num';
+import { d, lg } from '../src/core/num';
 import { Field } from '../src/core/field';
 import { Rng } from '../src/core/rng';
 import { newState } from '../src/core/state';
 import { measure } from '../src/sim/fieldbot';
-import { firstRun } from '../src/sim/sim';
+import { firstRun, PLAYERS, Sim } from '../src/sim/sim';
 import { stage } from '../src/core/data/stages';
 import { advice } from '../src/core/goal';
 
@@ -28,7 +28,7 @@ describe('Simulation und Spiel rechnen gleich', () => {
   };
   const make = (skills: Record<string, number>, st: number, at = 0.4): Game => { const g = new Game(newState(0, 1)); g.s.stage = st; g.s.mass = d(10).pow(stage(st).lg + at * (stage(st + 1).lg - stage(st).lg)); g.s.skills = { ...skills }; g.refresh(); return g; };
   for (const [name, sk] of Object.entries(builds)) it('echtes Feld gegen Formel: ' + name, () => {
-    for (const st of [2, 5]) for (const at of [0.08, 0.4, 0.85]) { let r = 0; for (const seed of [1, 2]) r += measure(make(sk, st, at), 120, seed) / make(sk, st, at).activeUnits() / 2; expect(r, `Stufe ${st} bei ${at}`).toBeGreaterThan(0.8); expect(r, `Stufe ${st} bei ${at}`).toBeLessThan(1.25); }
+    for (const st of [2, 5, 7]) for (const at of [0.08, 0.4, 0.85]) { let r = 0; for (const seed of [1, 2]) r += measure(make(sk, st, at), 120, seed) / make(sk, st, at).activeUnits() / 2; expect(r, `Stufe ${st} bei ${at}`).toBeGreaterThan(0.8); expect(r, `Stufe ${st} bei ${at}`).toBeLessThan(1.25); }
   }, 30000);
   it('beide Wege lohnen sich: Jäger aktiv, Träumer in Ruhe', () => {
     for (const [a, b] of [[0, 0], [4, 3], [8, 10]] as const) {
@@ -36,6 +36,11 @@ describe('Simulation und Spiel rechnen gleich', () => {
       const j = w('w1'), t = w('w2'); for (const i of [0, 1]) expect(j[i]! / t[i]!).toBeGreaterThan(1.08); for (const i of [2, 3]) expect(t[i]! / j[i]!).toBeGreaterThan(1.08);
     }
   });
+  it('über ganze Tage: Träumer für AFK, Jäger für langes Spielen', () => {
+    const ertrag = (p: number, weg: 'w1' | 'w2', days: number): number => { const s = new Sim(); s.days({ ...PLAYERS[p]!, weg }, days, 4); return lg(s.g.s.runMatter); };
+    for (const days of [2, 5]) { expect(ertrag(0, 'w2', days), `AFK ${days} Tage`).toBeGreaterThan(ertrag(0, 'w1', days)); expect(ertrag(2, 'w1', days), `intensiv ${days} Tage`).toBeGreaterThan(ertrag(2, 'w2', days)); }
+    const am_stueck = (weg: 'w1' | 'w2'): number => { const s = new Sim(); s.weg = weg; s.play(3 * 3600, 4); return lg(s.g.s.runMatter); }; expect(am_stueck('w1')).toBeGreaterThan(am_stueck('w2'));
+  }, 30000);
   it('aktiv ist mit jedem Aufbau und Weg grob dreimal so schnell wie AFK', () => {
     const ratio = (sk: Record<string, number>): number => { const g = make(sk, 6); return (g.activeUnits() + g.passiveUnits()) / g.passiveUnits(); };
     expect(ratio({})).toBeCloseTo(3, 5); const ruhe = { r1: 10, r2: 10, r4: 10 };

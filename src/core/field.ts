@@ -32,6 +32,8 @@ export type FieldEvent =
   | { t: 'break'; it: Item }
   | { t: 'perle'; it: Item; n: number }
   | { t: 'puls' }
+  | { t: 'flut' }
+  | { t: 'schnuppe'; it: Item }
   | { t: 'dash' } | { t: 'eruption'; power: number }
   | { t: 'birth'; x: number; y: number }
   | { t: 'chain'; hue: number; n: number; x: number; y: number }
@@ -50,13 +52,15 @@ export interface FieldParams {
   far: number;
   /** Perlenschnüre: ganze Kette einsammeln gibt Bonus */
   perlen: boolean;
+  /** Gezeiten ziehen regelmäßig alles heran; in der Lufthülle verglüht beim Schub Gefangenes zu Sternschnuppen */
+  flut: boolean; luft: boolean;
   /** Schubdauer, Chance auf Kettenreaktion, Sekunden zwischen Sogpulsen (0 = aus) */
   dashTime: number; wave: number; pulse: number;
 }
 export const baseParams = (): FieldParams => ({
   reach: 1, speed: 1, serieMax: 1, serieHold: 1, growth: 0, spawn: 1, funkel: 0, nebel: 0, welt: 0,
   dash: false, crack: false, ring: false, eruption: false, helpers: 0, chain: false, births: false,
-  current: false, lens: false, portal: false, far: 1, perlen: false, dashTime: 1, wave: 0, pulse: 0,
+  current: false, lens: false, portal: false, far: 1, perlen: false, flut: false, luft: false, dashTime: 1, wave: 0, pulse: 0,
 });
 
 export interface FieldInput { on: boolean; dx: number; dy: number }
@@ -79,7 +83,7 @@ export class Field {
   heat = 0; sinceEat = 9; serieN = 0;
   /** 0..1: wie aktiv gerade gespielt wird */
   swing = 0;
-  dashT = 0; dashCd = 0;
+  dashT = -1; dashCd = 0;
   charge = 0;
   ringA = 0;
   chainHue = -1; chainN = 0;
@@ -88,7 +92,7 @@ export class Field {
   helpers: { x: number; y: number; a: number; cd: number }[] = [];
   private nextId = 1;
   private wander = 0;
-  private pulseT = 0; private birthT = 0; private strandT = 6; private strandId = 1;
+  private luft = false; private flutT = 0; private pulseT = 0; private birthT = 0; private strandT = 6; private strandId = 1;
   /** offene Schnüre: Nummer → übrige Perlen */
   strands = new Map<number, number>();
   constructor(public rng: Rng) {}
@@ -198,6 +202,7 @@ export class Field {
     // Wirbel passend zur Relativbewegung, damit es natürlich kippt
     const cross = Math.cos(i.ang) * (i.vy - this.vy) - Math.sin(i.ang) * (i.vx - this.vx);
     if (Math.abs(cross) > 0.4) i.spin = Math.sign(cross);
+    if (this.luft && this.dashT > -0.25 && i.sp === '') { i.units *= 1.6; this.events.push({ t: 'schnuppe', it: i }); }
     this.events.push({ t: 'catch', it: i });
   }
 
@@ -237,7 +242,11 @@ export class Field {
   step(dt: number, input: FieldInput, p: FieldParams): FieldEvent[] {
     this.events = [];
     dt = Math.min(dt, 0.05);
-    this.time += dt;
+    this.time += dt; this.luft = p.luft;
+    if (p.flut && input.on && (this.flutT += dt) > 16) {
+      this.flutT = 0; this.events.push({ t: 'flut' });
+      for (const i of this.items) if (i.caught === 0 && i.sp === '' && canEat(this.r, i.r)) { const dx = this.x - i.x, dy = this.y - i.y, d = Math.hypot(dx, dy) || 1, v = 2.2 + 0.25 * d; i.vx = (dx / d) * v; i.vy = (dy / d) * v; }
+    }
     const g = this.rng;
     const tr = coreRadius(p.growth);
     this.r += (tr - this.r) * Math.min(1, dt * 3);
@@ -266,7 +275,7 @@ export class Field {
       resp = 1.2;
     }
     this.dashCd = Math.max(0, this.dashCd - dt);
-    if (this.dashT > 0) { this.dashT -= dt; resp = 1.5; }
+    if (this.dashT > 0) resp = 1.5; this.dashT = Math.max(-1, this.dashT - dt);
     if (p.current) {
       // Spiralarm-Strömung trägt in Bewegungsrichtung
       const a = Math.sin(this.x * 0.12 + this.y * 0.07) * 2.4 + this.time * 0.02;

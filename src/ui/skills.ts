@@ -38,7 +38,7 @@ export function openSkills(app: App): void {
   sh.body.append(zweige, map.root, card);
   const nodes = (): TreeNode[] => SKILLS.filter((k) => visible(k, app)).map((k) => {
     const st = g.skillState(k), l = g.level(k.id);
-    return { id: k.id, x: k.x, y: k.y, col: k.id === 'ur' ? '#ffffff' : BRANCHES[k.br]!.col, r: k.id === 'ur' ? 34 : k.weg ? 32 : k.max === 0 ? 28 : 24, req: k.req, icon: st === 'stufe' || st === 'weg' ? 'schloss' : OWN[k.id] ?? fxIcon(k.fx), label: st === 'zu' ? '' : k.name, sub: st === 'zu' ? '' : st === 'voll' ? '✓' : l ? String(l) : st === 'stufe' ? '…' : '',
+    return { id: k.id, x: k.x, y: k.y, col: k.id === 'ur' ? '#ffffff' : BRANCHES[k.br]!.col, r: k.id === 'ur' ? 34 : k.weg ? 32 : k.max === 0 ? 28 : 24, req: k.req, icon: st === 'zu' ? 'frage' : st === 'stufe' || st === 'weg' ? 'schloss' : OWN[k.id] ?? fxIcon(k.fx), label: st === 'zu' ? '' : k.name, sub: st === 'zu' ? '' : st === 'voll' ? '✓' : l ? String(l) : st === 'stufe' ? '…' : '',
       state: st === 'stufe' || st === 'weg' ? 'gesperrt' : st, frac: k.max ? l / k.max : Math.min(1, (l % JUMP) / JUMP + (l ? 0.001 : 0)) };
   });
   const upd = (): void => {
@@ -46,7 +46,7 @@ export function openSkills(app: App): void {
     if (!sel) sel = g.cheapest() ?? SKILL.ur!; const k = sel, l = g.level(k.id), st = g.skillState(k); map.sel = k.id;
     txt(name, k.name); txt(info, k.max ? `Rang ${l} von ${k.max}` : `Rang ${l}`);
     const e = Object.entries(k.fx) as [FxKey, number][]; const next = k.max && l >= k.max ? null : l + 1;
-    eff.replaceChildren(h(k.weg ? 'p.wichtig' : 'p', null, k.text), ...e.map(([a, v]) => h('div', null, h('span', null, l ? fxText(a, v, l, k.max === 0) : 'neu'), next ? ' → ' : '', next ? h('b', null, fxText(a, v, next, k.max === 0)) : null)), sure === k.id ? h('b', null, 'Der andere Weg ruht dann, bis ein neuer Run beginnt.') : k.max === 0 && (l + 1) % JUMP === 0 ? h('div', { style: 'color:var(--a)' }, 'Nächster Rang: großer Sprung') : '');
+    eff.replaceChildren(h('p', null, k.text), ...e.map(([a, v]) => h('div', null, h('span', null, l ? fxText(a, v, l, k.max === 0) : 'neu'), next ? ' → ' : '', next ? h('b', null, fxText(a, v, next, k.max === 0)) : null)), sure === k.id ? h('b', null, 'Der andere Weg ruht dann, bis ein neuer Run beginnt.') : k.max === 0 && (l + 1) % JUMP === 0 ? h('div', { style: 'color:var(--a)' }, 'Nächster Rang: großer Sprung') : '');
     buy.disabled = st !== 'kaufbar'; txt(buy, st === 'voll' ? 'Fertig' : st === 'stufe' ? `Ab ${stage(k.stage).name}` : st === 'weg' ? 'Anderer Weg gewählt' : k.weg && sure === k.id ? 'Diesen Weg gehen' : fmt(g.skillCost(k)));
     cls(all, 'weg', g.s.run.n < 2); all.disabled = !SKILLS.some((x) => !(x.weg && !g.level(x.id)) && g.skillState(x) === 'kaufbar');
   };

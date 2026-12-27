@@ -9,6 +9,7 @@ export const goalText = (g: Game): string => 'Ziel: ' + stage(g.s.stage + 1).nam
 export function advice(g: Game): Advice {
   if (g.s.stage < 1) return { text: '', panel: '' };
   const c = g.cheapest();
+  if (c?.weg && g.level(c.id) === 0 && g.skillState(c) === 'kaufbar') return { text: 'Du kannst deinen Weg wählen', panel: 'skills', now: true };
   if (c && g.skillState(c) === 'kaufbar') return { text: `${c.name} ist bezahlbar`, panel: 'skills', now: true };
   if (c) {
     const need = g.skillCost(c).sub(g.s.matter), rate = g.matterPerSec();

@@ -66,12 +66,12 @@ describe('AFK', () => {
     let t = 0; while (g.s.stage === 3) { g.gain(g.activeUnits() * 0.5, true); g.tick(0.5, 1); t += 0.5; } expect(t).toBeGreaterThan(130);
   });
   it('steigt nie hinter einem offenen Menü auf und holt es danach nach', () => {
-    const g = new Game(newState(0, 1)); for (let i = 0; i < 300; i++) { g.gain(g.activeUnits(), true); g.tick(1, 1); } g.offline(9 * 3600); const n = g.s.stage, all = g.s.mass.add(g.s.stau);
+    const g = new Game(newState(0, 1)); for (let i = 0; i < 380; i++) { g.gain(g.activeUnits(), true); g.tick(1, 1); } g.offline(9 * 3600); const n = g.s.stage, all = g.s.mass.add(g.s.stau);
     g.hold = true; for (let i = 0; i < 600; i++) g.tick(1, 0); expect(g.s.stage).toBe(n); expect(g.s.mass.add(g.s.stau).gt(all)).toBe(true);
     g.hold = false; let t = 0; while (g.s.stage === n && t < 60) { g.tick(0.5, 0); t += 0.5; } expect(g.s.stage).toBe(n + 1); expect(t).toBeLessThan(15);
   });
   it('schenkt durch Neuladen keinen Fortschritt', () => {
-    const g = new Game(newState(0, 1)); for (let i = 0; i < 300; i++) { g.gain(g.activeUnits(), true); g.tick(1, 1); } g.offline(72 * 3600); while (g.s.stage < 3) g.tick(1, 0);
+    const g = new Game(newState(0, 1)); for (let i = 0; i < 300; i++) { g.gain(g.activeUnits(), true); g.tick(1, 1); } g.offline(72 * 3600); while (g.s.stage < 3) g.tick(1, 0); g.tick(1, 0);
     let s = serialize(g.s); const p = g.progress(); for (let i = 0; i < 60; i++) { const q = new Game(deserialize(s)); q.tick(0.016, 0); s = serialize(q.s); } expect(new Game(deserialize(s)).progress() - p).toBeLessThan(0.02);
   });
   it('stimmt geschlossen und offen überein', () => {

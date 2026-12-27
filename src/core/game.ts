@@ -15,10 +15,10 @@ export interface OfflineReport { sec: number; matter: D; mass: D; fromStage: num
 
 /** Vergoldetes zählt so oft */
 export const GOLD = 5;
-/** So viele Sekunden dauert eine noch nie erlebte Stufe mindestens. Überschuss staut sich und geht nicht verloren. */
-export const STAU_SEC = 180;
-/** Nachfluss je Sekunde ohne Finger; aktives Einsaugen zieht den Rest nach, bis STAU_SEC erreicht ist */
-const FLOW_IDLE = 1 / 360;
+/** So viele Sekunden muss man eine noch nie erlebte Stufe mindestens spielen. Überschuss staut sich und geht nicht verloren. */
+export const reifSec = (n: number): number => Math.min(420, 150 + 30 * n);
+/** So weit darf der Balken schon beim Betreten springen */
+const VORSPRUNG = 0.08;
 /** Alle Spielregeln über dem Zustand. Kennt weder Uhr noch Grafik. */
 export class Game {
   rng: Rng;
@@ -52,6 +52,7 @@ export class Game {
     if (n >= 2) u += F.funkel * (1 + t.funkel) * (1 + t.funkelWert);
     if (n >= 3) u += F.perle * (1 + F.perleSchatz * (1 + t.perlenWert));
     if (n >= 5) u += F.bruch * Math.sqrt(sweep) * (1 + t.brocken);
+    if (n >= 6) u += F.flut * Math.sqrt(sweep);
     return BAL.activeUnits * serie * u * (1 + t.echo);
   }
   activeUnits(): number { return this.expected() * (1 + this.st.aktiv); }
@@ -79,6 +80,7 @@ export class Game {
     // Mehr Können zieht mehr heran: Das Feld wird dichter, statt leergefegt zu wirken
     // Der kleine Kern am Stufenanfang bekommt mehr Dinge um sich, damit jede Stufe gleich lebendig beginnt
     p.spawn = (BAL.field.klein - BAL.field.gross * p.growth) * (1 + 0.22 * ((1 + t.reach) ** 0.45 * (1 + t.speed) * (1 + 2.5 * t.kette) - 1));
+    p.flut = st >= 6; p.luft = st >= 7;
     p.dash = st >= 4;
     p.crack = st >= 5;
     p.perlen = st >= 3;
@@ -99,7 +101,7 @@ export class Game {
   /** Einheiten einnehmen: Masse und Materie. active = selbst eingesaugt, das zieht Angestautes nach */
   gain(units: number, active = false): { mass: D; matter: D } {
     const mass = this.unitMass().mul(units);
-    if (active) this.flow = Math.min(0.12, this.flow + (units / this.activeUnits()) * (1 / STAU_SEC - FLOW_IDLE));
+    if (active) this.reifen((0.5 * units) / this.activeUnits());
     const matter = mass.mul(this.matterPerMass());
     this.addMass(mass); this.addMatter(matter);
     return { mass, matter };
@@ -160,19 +162,20 @@ export class Game {
   /** Was der Kern ohne Finger selbst einsaugt, gehört zur AFK-Rate und kommt nicht obendrauf */
   private idleDebt = 0;
 
-  /** Anteil der Stufe, der gerade noch sofort einfließen darf (nur in nie erlebten Stufen) */
-  private flow = 0;
   /** true, solange ein Menü den Kern verdeckt: Dann wartet jeder Aufstieg, bis man hinsieht */
   hold = false;
-  private span(): D { const n = this.s.stage; return pow10(stage(n + 1).lg).sub(n ? pow10(stage(n).lg) : D0); }
-  addMass(m: D, free = false): void {
+  /** Gespielte Zeit in der neuesten Stufe. Ohne Finger zählt sie halb, Einsaugen gibt die andere Hälfte dazu. */
+  private reifen(sec: number): void { if (!this.hold && this.s.stage >= this.s.bestStage) this.s.stufeT += sec; }
+  /** Bis zu dieser Masse darf der Kern gerade wachsen: in der neuesten Stufe nur so weit, wie sie gespielt wurde */
+  private grenze(wait: boolean): D {
+    const s = this.s, at = (n: number, p: number): D => pow10(stage(n).lg + p * (stage(n + 1).lg - stage(n).lg));
+    const p = s.stufeT / reifSec(s.bestStage) + VORSPRUNG;
+    return at(s.bestStage, wait ? Math.min(p, 0.99) : p >= 1 ? 1.001 : p);
+  }
+  addMass(m: D): void {
     const s = this.s;
-    if (!free && m.gt(0) && (this.hold || s.stage >= s.bestStage)) {
-      let take = m;
-      if (s.stage >= s.bestStage) { const span = this.span(); take = Decimal.min(m, span.mul(this.flow)); this.flow = Math.max(0, this.flow - take.div(span).toNumber()); }
-      if (this.hold) take = Decimal.min(take, pow10(stage(s.stage + 1).lg - 0.004).sub(s.mass).max(0));
-      s.stau = s.stau.add(m.sub(take)); m = take;
-    }
+    let max = this.grenze(this.hold); if (this.hold && s.stage < s.bestStage) max = Decimal.min(max, pow10(stage(s.stage + 1).lg - 0.004));
+    const take = Decimal.min(m, max.sub(s.mass).max(0)); if (take.lt(m)) s.stau = s.stau.add(m.sub(take)); m = take;
     const r0 = this.rank(), st0 = s.stage;
     s.mass = s.mass.add(m);
     if (s.mass.gt(s.bestMass)) s.bestMass = s.mass;
@@ -193,9 +196,8 @@ export class Game {
     if (swing > 0.3) { s.tActive += dt; s.run.active += dt; }
     const pas = this.passiveUnits() * dt; this.idleDebt = Math.min(this.idleDebt, this.passiveUnits() * 60);
     const pay = Math.min(pas, this.idleDebt); this.idleDebt -= pay; if (pas > pay) this.gain(pas - pay);
-    this.flow = Math.min(0.12, this.flow + dt * FLOW_IDLE);
-    if (!this.hold) s.stufeT += dt;
-    if (!this.hold && s.stau.gt(0)) { const m = s.stau; s.stau = D0; this.addMass(m, s.stage < s.bestStage); if (s.stau.lt(s.mass.mul(1e-9))) s.stau = D0; }
+    this.reifen(dt / 2);
+    if (!this.hold && s.stau.gt(0)) { const m = s.stau; s.stau = D0; this.addMass(m); if (s.stau.lt(s.mass.mul(1e-9))) s.stau = D0; }
   }
 
   /** Vergangene Zeit bei geschlossenem Spiel nachrechnen */
@@ -204,13 +206,13 @@ export class Game {
     const rep: OfflineReport = { sec, matter: D0, mass: D0, fromStage: s.stage, toStage: s.stage, fromP: this.progress(), toP: this.progress() };
     if (!(sec > 0) || !isFinite(sec)) return rep;
     const m0 = s.runMatter, a0 = s.mass;
-    // In einer eben erst betretenen neuen Stufe füllt sich der Balken nur so weit, wie sie schon gespielt wurde
-    const lo = s.bestStage ? pow10(stage(s.bestStage).lg) : D0, reif = lo.add(pow10(stage(s.bestStage + 1).lg).sub(lo).mul(Math.min(1, s.stufeT / STAU_SEC)));
+    // Der nächste nie erlebte Aufstieg wartet auf den Spieler, bekannte Stufen laufen durch
+    const max = this.grenze(true);
     const n = Math.min(400, Math.max(1, Math.ceil(sec / 30)));
     for (let i = 0; i < n; i++) { 
       // Materie voll, Masse nur bis kurz vor eine noch nie erlebte Stufe: Der Aufstieg wartet auf den Spieler
       this.swing = 0; const mass = this.unitMass().mul(this.passiveUnits() * (sec / n)); this.addMatter(mass.mul(this.matterPerMass()));
-      const room = Decimal.min(pow10(stage(s.bestStage + 1).lg - 0.004), reif).sub(s.mass).max(0), take = Decimal.min(mass, room); this.addMass(take, true); s.stau = s.stau.add(mass.sub(take));
+      const take = Decimal.min(mass, max.sub(s.mass).max(0)); this.addMass(take); s.stau = s.stau.add(mass.sub(take));
     }
     s.tTotal += sec; s.run.t += sec;
     rep.matter = Decimal.max(D0, s.runMatter.sub(m0)); rep.mass = Decimal.max(D0, s.mass.sub(a0)); rep.toStage = s.stage; rep.toP = this.progress();

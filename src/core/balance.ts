@@ -9,5 +9,5 @@ export const BAL = {
   /** aktive Einheiten/s eines ordentlichen Spielers bei Grundwerten (Serie voll) */
   activeUnits: 0.73,
   /** Anteile der Extras am Einsaugen, relativ zum Grundstrom (gemessen) */
-  field: { kette: 2.1, puls: 0.03, fern: 0.1, funkel: 0.032, perle: 0.03, perleSchatz: 1.6, bruch: 0.2, klein: 1.4, gross: 0.8 },
+  field: { kette: 2.1, puls: 0.03, fern: 0.1, funkel: 0.032, perle: 0.03, perleSchatz: 1.6, bruch: 0.2, flut: 0.26, klein: 1.4, gross: 0.8 },
 };

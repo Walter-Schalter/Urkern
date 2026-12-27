@@ -105,7 +105,9 @@ Phasen 1–7 wie im Bauplan Abschnitt 10, Prüftor Abschnitt 11 nach jeder Phase
 - Taktquellen: klein = Einsaugen, Serie, Splitter; mittel = Skill, Nebel, Welt, Erfolg; groß = Stufe oder Rang, Ereignis, Stern, seltener Fund; täglich = Sternknoten, Familie, Bewohnerstufe, Stufe, Geheimnis.
 - Offenes Spiel ohne Finger und geschlossenes Spiel haben dieselbe Rate (ein Drittel). Der Kern treibt dabei sichtbar von selbst und saugt Kleines ein.
 - AFK-Stufenaufstiege werden nach der Rückkehr-Zusammenfassung als Zoom nacherlebt.
-- Nie erlebte Stufen überspringt AFK nicht: Die Masse bleibt kurz vor der Schwelle, der Rest staut sich (`stau`) und fließt beim Spielen ein. Eine neue Stufe dauert so mindestens 3 Minuten, verloren geht nichts. Beim Urknall zählt Angestautes mit.
+- Nie erlebte Stufen überspringt AFK nicht: Die Masse bleibt kurz vor der Schwelle, der Rest staut sich (`stau`) und fließt beim Spielen ein. Der Balken einer neuen Stufe füllt sich nur so weit, wie sie gespielt wurde (je nach Stufe mindestens etwa 3 bis 6 Minuten), verloren geht nichts. Beim Urknall zählt Angestautes mit.
+
+- Mond (Gezeiten) und Gesteinsplanet (Lufthülle) haben eigene Feldregeln. Ereignisse und Bewohner kommen dort in Phase 5 dazu und werden erst dann angekündigt.
 
 **Urknall**
 - Behalten: Sterne, Urkraft, Album, Erfolge, Geheimnisse, Bewohner, Lieblingswelten (3 Plätze, später mehr). Neu: Masse, Materie, Skilltree, übrige Welten, ungeöffnete Nebel. Vorschau zeigt Bekommen/Bleibt/Weg. Automatik nur nach eigenem Einschalten. Test sichert die Liste.
