@@ -8,7 +8,7 @@ import { newState, State } from './core/state';
 import { stage } from './core/data/stages';
 import { persist, readSlot, takeLock, waitLock, writeCopy, writeImportCopy, writeMain } from './platform/storage';
 import { Quality, View } from './render/view';
-import { h } from './ui/dom';
+import { h, txt } from './ui/dom';
 import { Hud } from './ui/hud';
 import { copies, openSettings } from './ui/settings';
 import { openSkills } from './ui/skills';
@@ -150,10 +150,15 @@ export class App {
   }
   private welcome(sec: number, matter: D, from: number, to: number): void {
     if (to > from) this.showStage(from);
+    const wait = this.game.s.stau.gt(0);
     if (matter.lte(D0)) { if (to > from) this.showStage(to); return; }
     const sh = sheet(this.ui, 'rueckkehr', 'Schön, dass du da bist', { onClose: () => { if (to > from) this.ascend(this.game.s.stage, true); } });
-    sh.body.append(h('div.mitte', { style: 'display:grid;gap:8px;padding:6px 0 18px' }, h('span.leise', null, `Du warst ${fmtTime(sec)} weg. Dein Kern ist weitergetrieben.`), h('div.gross', null, '+' + fmt(matter)), h('span', null, 'Materie eingesammelt'),
-      to > from ? h('span', { style: 'color:var(--a)' }, `Und du bist gewachsen: ${stage(to).name}`) : null), h('button.knopf.stark', { style: 'width:100%', onclick: () => sh.close() }, 'Weiter wachsen'));
+    const zahl = h('div.gross', null, '+0'), t0 = performance.now();
+    const zaehl = (): void => { const k = Math.min(1, (performance.now() - t0) / 1100), e = 1 - (1 - k) ** 3; txt(zahl, '+' + fmt(matter.mul(e))); if (k < 1 && zahl.isConnected) requestAnimationFrame(zaehl); };
+    this.sound.buy(true);
+    sh.body.append(h('div.mitte.heim', null, h('span.leise', null, `Du warst ${fmtTime(sec)} weg. Dein Kern ist weitergetrieben.`), h('div.heimkern', null, zahl, h('span', null, 'Materie eingesammelt')),
+      wait ? h('span', { style: 'color:var(--a)' }, `${stage(this.game.s.stage + 1).name} ist zum Greifen nah. Der Aufstieg hat auf dich gewartet.`) : null,
+      to > from ? h('span', { style: 'color:var(--a)' }, `Und du bist gewachsen: ${stage(to).name}`) : null), h('button.knopf.stark', { style: 'width:100%', onclick: () => sh.close() }, 'Weiter wachsen')); zaehl();
   }
 
   // ---- Reaktionen
@@ -164,7 +169,7 @@ export class App {
       this.view.fx(e, f, this.energy);
       if (e.t === 'absorb') {
         const st = g.s.stats; st.eaten++; st.bestSerie = Math.max(st.bestSerie, f.serieN); if (e.it.sp === 'funkel') st.funkel++;
-        const got = g.eat(e.units, e.it.sp || (e.it.data === 9 ? 'bruch' : ''), e.schatz), big = e.it.k + (e.it.sp ? 2 : 0);
+        const got = g.eat(e.units, e.it.sp || (e.it.data === 9 ? 'bruch' : ''), e.schatz, f.swing < 0.3), big = e.it.k + (e.it.sp ? 2 : 0);
         const [sx, sy] = this.view.screen(e.it.x, e.it.y);
         this.sound.absorb(f.serieN, f.heat, e.it.k, sx / innerWidth * 1.4 - 0.7, e.it.sp === 'funkel');
         if (got.gold) { this.view.goldFx(f); this.sound.absorb(f.serieN, f.heat, 1, 0, true); this.hud.gain(sx, sy - 60, '+' + fmt(got.matter), 1.2); }
@@ -204,6 +209,7 @@ export class App {
     let dt = (ts - this.last) / 1000; this.last = ts;
     if (dt <= 0) return;
     if (dt > 2) { this.comeBack(); dt = 0.016; }
+    if (!this.rescue) this.game.s.seen = this.now(); // auch ohne Speichern: gespielte Zeit ist keine Abwesenheit
     this.measure(dt); dt = Math.min(dt, 0.1);
     this.step(dt);
   };

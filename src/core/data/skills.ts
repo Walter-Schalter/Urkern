@@ -8,7 +8,7 @@ export const MUL = new Set<FxKey>(['kraft', 'materie', 'welt', 'nebel', 'glueck'
 export const FX_NAME: Record<FxKey, string> = {
   kraft: 'Kraft', materie: 'Materie', aktiv: 'Einsaugen', afk: 'Ruhe-Ertrag', welt: 'Welten-Ertrag', nebel: 'Nebel', glueck: 'Glück', groesse: 'Größen-Glück', mutation: 'Mutations-Glück',
   funkelWert: 'Splitter-Wert', perlenWert: 'Perlen-Schatz', brocken: 'Bruchstücke', verkauf: 'Verkaufswert', krachen: 'Krach-Wachstum', ereignis: 'Ereignisse', leben: 'Bewohner-Tempo', urkraft: 'Urkraft',
-  reach: 'Reichweite', speed: 'Tempo', serie: 'Serien-Bonus', halten: 'Serien-Dauer', fern: 'Fernsog', funkel: 'Splitter-Häufigkeit', echo: 'Echo-Chance', kette: 'Wellen-Chance', gold: 'Gold-Chance',
+  reach: 'Sogring', speed: 'Tempo', serie: 'Serien-Bonus', halten: 'Serien-Dauer', fern: 'Fernsog', funkel: 'Splitter-Häufigkeit', echo: 'Echo-Chance', kette: 'Wellen-Chance', gold: 'Gold-Chance',
   puls: 'Sogpuls', plaetze: 'Umlaufplätze', schub: 'Schub-Dauer', spar: 'Kraft je Stelle deiner Materie', stolz: 'Kraft je Welt',
 };
 
@@ -70,20 +70,20 @@ const B: Row[][] = [
     ['m8', 'Umwandlung', 'Kraft und Materie zugleich.', 5, 0, 'm6', { kraft: 1.08, materie: 1.07 }, 6.6, 0.03, 0, 6],
   ],
   [ // Ruhe
-    ['r1', 'Sanftes Treiben', 'Auch ohne Finger kommt mehr herein.', 1, 0, 'ur', { afk: 0.015 }, 1.58, 0.7, 10, 1],
-    ['r2', 'Traumsog', 'Im Schlaf wächst es sich gut.', 2, -1, 'r1', { afk: 0.015, materie: 1.04 }, 2.81, 0.78, 10, 2],
+    ['r1', 'Sanftes Treiben', 'Auch ohne Finger kommt mehr herein.', 1, 0, 'ur', { afk: 0.01 }, 1.58, 0.7, 10, 1],
+    ['r2', 'Traumsog', 'Im Schlaf wächst es sich gut.', 2, -1, 'r1', { materie: 1.05 }, 2.81, 0.78, 10, 2],
     ['r3', 'Innere Ruhe', 'Stille stärkt den Kern.', 2, 1, 'r1', { kraft: 1.1 }, 3.3, 0.04, 0, 2],
-    ['r4', 'Nachtwind', 'Weltenstaub weht von allein heran.', 3, 0, 'r1', { afk: 0.02, kraft: 1.04 }, 4.97, 0.86, 10, 4],
+    ['r4', 'Nachtwind', 'Sternenstaub weht von allein heran.', 3, 0, 'r1', { afk: 0.01, kraft: 1.05 }, 4.97, 0.86, 10, 4],
     ['r5', 'Tiefschlaf', 'Lange Pausen lohnen sich.', 4, 0, 'r4', { materie: 1.12 }, 7.0, 0.025, 0, 6],
   ],
   [], [],
 ];
 const WEGE: Skill[] = [
-  { id: 'w1', name: 'Weg des Jägers', text: 'Aktives Einsaugen wird viel stärker.', br: 1, x: 0, y: 0, req: ['e4'], fx: { aktiv: 0.5 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
+  { id: 'w1', name: 'Weg des Jägers', text: 'Für fleißige Finger: Einsaugen bringt viel mehr. Pro Run geht nur ein Weg.', br: 1, x: 0, y: 0, req: ['e4'], fx: { aktiv: 0.25, kraft: 1.2 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
   { id: 'w1a', name: 'Raubtier', text: 'Tempo und Serie des Jägers.', br: 1, x: 0, y: 0, req: ['w1'], fx: { serie: 0.12, speed: 0.03 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
   { id: 'w1b', name: 'Jagdfieber', text: 'Die Jagd wird immer besser.', br: 1, x: 0, y: 0, req: ['w1a'], fx: { kraft: 1.1 }, lg: 6.8, g: 0.03, max: 0, stage: 6 },
-  { id: 'w2', name: 'Weg des Träumers', text: 'Ruhe bringt viel mehr, auch wenn das Spiel zu ist.', br: 3, x: 0, y: 0, req: ['r2'], fx: { afk: 0.5 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
-  { id: 'w2a', name: 'Klarer Traum', text: 'Träume werden greifbar.', br: 3, x: 0, y: 0, req: ['w2'], fx: { afk: 0.03 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
+  { id: 'w2', name: 'Weg des Träumers', text: 'Für ruhige Tage: mehr Ertrag, auch wenn das Spiel zu ist. Pro Run geht nur ein Weg.', br: 3, x: 0, y: 0, req: ['r2'], fx: { afk: 0.15, materie: 1.3 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
+  { id: 'w2a', name: 'Klarer Traum', text: 'Träume werden greifbar.', br: 3, x: 0, y: 0, req: ['w2'], fx: { materie: 1.05 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
   { id: 'w2b', name: 'Traumreich', text: 'Im Traum wächst auch die Kraft.', br: 3, x: 0, y: 0, req: ['w2a'], fx: { materie: 1.12 }, lg: 6.8, g: 0.03, max: 0, stage: 6 },
 ];
 /** Zweige strahlenförmig um den Urfunken */

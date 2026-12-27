@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { SKILLS } from '../src/core/data/skills';
 import { Game } from '../src/core/game';
 import { d } from '../src/core/num';
+import { Field } from '../src/core/field';
+import { Rng } from '../src/core/rng';
 import { newState } from '../src/core/state';
 import { measure } from '../src/sim/fieldbot';
 import { firstRun } from '../src/sim/sim';
@@ -28,10 +30,21 @@ describe('Simulation und Spiel rechnen gleich', () => {
   for (const [name, sk] of Object.entries(builds)) it('echtes Feld gegen Formel: ' + name, () => {
     for (const st of [2, 5]) { let r = 0; for (const seed of [1, 2]) r += measure(make(sk, st), 120, seed) / make(sk, st).activeUnits() / 2; expect(r).toBeGreaterThan(0.8); expect(r).toBeLessThan(1.3); }
   });
-  it('aktiv bleibt mit jedem Aufbau etwa dreimal so schnell wie AFK', () => {
+  it('aktiv ist mit jedem Aufbau und Weg grob dreimal so schnell wie AFK', () => {
     const ratio = (sk: Record<string, number>): number => { const g = make(sk, 6); return (g.activeUnits() + g.passiveUnits()) / g.passiveUnits(); };
-    expect(ratio({})).toBeCloseTo(3, 5); expect(ratio(builds.voll!)).toBeLessThan(4.2);
-    const ruhe = { r1: 10, r2: 10, r4: 10 }; expect(ratio(ruhe)).toBeGreaterThan(2.2); expect(ratio({ ...ruhe, w2: 1, w2a: 8 })).toBeGreaterThan(1.7);
+    expect(ratio({})).toBeCloseTo(3, 5); const ruhe = { r1: 10, r2: 10, r4: 10 };
+    for (const sk of [...Object.values(builds), ruhe, { ...ruhe, w2: 1, w2a: 8, w2b: 5 }, { ...builds.voll, ...ruhe }, { w1: 1, w1a: 8 }]) { expect(ratio(sk)).toBeGreaterThan(2.4); expect(ratio(sk)).toBeLessThan(3.6); }
+  });
+  it('offen ohne Finger bringt gleich viel wie geschlossen', () => {
+    for (const sk of [builds.leer!, builds.sog!, builds.wellen!, builds.voll!]) {
+      const g = make(sk, 5), f = new Field(new Rng(4)), p = g.fieldParams(); f.populate(p); let got = 0; const sec = 240;
+      const start = g.s.mass, m0 = g.s.runMatter; let soll = 0;
+      for (let k = 0; k < sec * 30; k++) {
+        for (const e of f.step(1 / 30, { on: false, dx: 0, dy: 0 }, p)) if (e.t === 'absorb') g.eat(e.units, e.it.sp || (e.it.data === 9 ? 'bruch' : ''), e.schatz, true);
+        soll += g.unitMass().mul(g.passiveUnits() / 30).mul(g.matterPerMass()).toNumber(); g.tick(1 / 30, 0); g.s.mass = start; g.s.stage = 5;
+      }
+      got = g.s.runMatter.sub(m0).toNumber(); expect(got / soll).toBeGreaterThan(0.95); expect(got / soll).toBeLessThan(1.15);
+    }
   });
 });
 describe('Tempo im ersten Run', () => {

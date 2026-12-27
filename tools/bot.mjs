@@ -33,6 +33,9 @@ async function spiel() {
   ok('Zittriger Tipp wählt den Knoten', (await p.locator('.kn.sel').count()) === 1 && (await p.locator('.auswahl b').first().textContent()) !== name0, name0);
   for (let j = 0; j < 4; j++) { await tp('touchStart', 300, 300); for (let i = 1; i < 8; i++) await tp('touchMove', 300 - i * 38, 300); await tp('touchEnd'); }
   await p.locator('.mittig').tap(); await p.waitForTimeout(120); const back = await p.locator('.kn.voll .k').first().boundingBox(); ok('Karte findet zurück', back && back.x > 0 && back.x < 393);
+
+  const kn = () => p.locator('.kn.voll .k').first().boundingBox(), w0 = (await kn()).width, two = (type, d) => cdpT.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: 196 - d, y: 330, id: 0 }, { x: 196 + d, y: 330, id: 1 }] });
+  await two('touchStart', 40); for (let d = 45; d < 90; d += 5) await two('touchMove', d); await two('touchEnd'); await p.waitForTimeout(100); ok('Zwei Finger zoomen den Baum', (await kn()).width > w0 * 1.2); await p.locator('.mittig').tap();
   for (let i = 0; i < 3; i++) { await p.locator('.auswahl .stark').tap(); await p.waitForTimeout(150); }
   const l1 = await p.evaluate(() => ({ n: window.__urkern.game.s.stats.skills, k: window.__urkern.game.kraftLg() })); ok('Skills kaufen', l1.n > l0 && l1.k > 0, `${l0} → ${l1.n}`); await p.locator('.blatt .x').tap(); await p.waitForTimeout(400);
   // Neu laden mitten im Spiel

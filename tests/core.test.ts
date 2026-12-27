@@ -32,11 +32,21 @@ describe('Spielstand', () => {
   it('ergänzt fehlende Felder', () => { const s = newState(1, 1) as unknown as Record<string, unknown>; delete s.stats; expect(deserialize(serialize(s as never)).stats.eaten).toBe(0); });
   it('lädt Stände aus jeder früheren Version', () => {
     const files = readdirSync('tests/fixtures').filter((f) => f.endsWith('.txt')); expect(files.length).toBeGreaterThan(0);
-    for (const f of files) { const s = deserialize(readFileSync('tests/fixtures/' + f, 'utf8')); expect(s.stats.eaten).toBe(321); expect(s.matter.toNumber()).toBe(4567.5); expect(s.stage).toBe(2); }
+    for (const f of files) { const s = deserialize(readFileSync('tests/fixtures/' + f, 'utf8')); expect(s.stats.eaten).toBe(321); expect(s.matter.toNumber()).toBe(4567.5); expect(s.stage).toBe(2); expect(s.skills).toEqual(f === 'v1.txt' ? {} : { ur: 1, s1: 3 }); expect(s.stau.toNumber()).toBe(f === 'v1.txt' ? 0 : 1234); }
   });
   it('verkraftet falsche Uhren', () => { expect(elapsed(5000, 1000)).toBe(0); expect(elapsed(NaN, 1)).toBe(0); expect(elapsed(0, 10_000)).toBe(10); });
 });
 describe('AFK', () => {
+  it('überspringt keine noch nie erlebte Stufe und verliert nichts', () => {
+    for (const [min, h] of [[1, 1], [3, 8], [10, 8], [10, 24 * 30]] as const) {
+      const g = new Game(newState(0, 1)); for (let i = 0; i < min * 60; i++) { g.gain(g.activeUnits()); g.tick(1, 1); }
+      const from = g.s.bestStage, m = g.s.mass, rep = g.offline(h * 3600); expect(g.s.bestStage).toBe(from); expect(rep.matter.gt(0)).toBe(true);
+      const all = g.s.mass.add(g.s.stau).sub(m); expect(all.div(rep.matter).toNumber()).toBeCloseTo(1, 5);
+      // Danach fließt es ein: jede Stufe einzeln, keine schneller als etwa zwei Minuten
+      g.drain(); let last = 0, n = 0; for (let t = 0; t < 1200 && g.s.stau.gt(0); t++) { g.tick(1, 0); for (const e of g.drain()) if (e.t === 'stage') { expect(e.to - e.from).toBe(1); if (n++) expect(t - last).toBeGreaterThan(140); last = t; } }
+      if (h >= 8) expect(n).toBeGreaterThan(0);
+    }
+  });
   it('bringt ein Drittel der aktiven Rate, ohne Obergrenze', () => {
     const run = (sw: boolean): number => { const g = new Game(newState(0, 1)); for (let i = 0; i < 600; i++) { if (sw) g.gain(g.activeUnits()); g.tick(1, sw ? 1 : 0); } return g.s.mass.toNumber(); };
     // Masse wächst überlinear, daher über die Rate vergleichen

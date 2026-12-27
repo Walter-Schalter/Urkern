@@ -104,12 +104,13 @@ textarea { width: 100%; height: 92px; border-radius: 14px; background: #0006; co
 .kopfz { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .kopfz b { font-size: 18px; } .kopfz span { color: var(--leise); font-size: 13px; }
 .wirkung { font-size: 14px; min-height: 62px; } .wirkung p { margin: 0 0 3px; color: var(--leise); } .wirkung b { color: var(--a); }
 .geld { margin-left: auto; font-variant-numeric: tabular-nums; } .weg { display: none; }
-button.rat { position: absolute; left: 50%; bottom: calc(106px + var(--sb)); transform: translateX(-50%); font-size: 14px; white-space: nowrap; padding: 10px 17px; border-radius: 20px; background: var(--glas); border: 1.5px solid #ffffff1a; opacity: 0; visibility: hidden; transition: opacity .3s; }
-button.rat.an { opacity: 1; visibility: visible; } button.rat.gut { color: var(--a); border-color: var(--rand); }
+.rat { position: absolute; left: 50%; bottom: calc(110px + var(--sb)); transform: translateX(-50%); font-size: 14px; white-space: nowrap; padding: 8px 15px; border-radius: 20px; background: var(--glas); opacity: 0; transition: opacity .8s; }
+.rat.an { opacity: 1; } .rat.gut { color: var(--a); } .rat.an.leis { opacity: .55; background: none; text-shadow: 0 1px 6px #000; } .ruhe .rat { display: none; }
 .kn .sym { fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .kn .marke { fill: #060a16; stroke: var(--c); stroke-width: 1.5; } .kn.ohne .marke { display: none; } .kn.zu .sym { display: none; }
 .kn .welle { fill: none; stroke: var(--c); stroke-width: 5; opacity: 0; pointer-events: none; } .kn .welle.an { animation: welle .6s ease-out; }
 @keyframes welle { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); stroke-width: 1; } }
 .netz line.fluss { stroke: #fff; stroke-width: 6; stroke-dasharray: 16 200; animation: fluss .45s ease-out; } @keyframes fluss { from { stroke-dashoffset: 16; } to { stroke-dashoffset: -130; } }
-.netz .zweig { font: 900 25px system-ui, Roboto, sans-serif; text-anchor: middle; opacity: .8; }
-.mittig { position: absolute; right: 14px; bottom: 8px; width: 48px; height: 48px; border-radius: 50%; background: #1a2036; border: 1.5px solid #ffffff33; display: grid; place-items: center; }
+.zweige { display: flex; gap: 7px; } .zweige button { flex: 1; min-height: 44px; border-radius: 15px; font-size: 14px; font-weight: 800; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1.5px solid color-mix(in srgb, var(--c) 32%, transparent); }
+.zweige .mittig { flex: 0 0 48px; display: grid; place-items: center; }
+.heim { display: grid; gap: 14px; padding: 6px 0 20px; } .heimkern { display: grid; place-content: center; width: 212px; height: 212px; margin: 4px auto; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--b) 55%, transparent), color-mix(in srgb, var(--b) 12%, transparent) 62%, transparent 70%); animation: atmen 2.4s ease-in-out infinite; } .heimkern .gross { font-size: 36px; text-shadow: 0 2px 14px #000a; }

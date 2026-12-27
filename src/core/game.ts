@@ -13,9 +13,11 @@ export type GameEvent =
 
 export interface OfflineReport { sec: number; matter: D; mass: D; fromStage: number; toStage: number }
 
-/** Alle Spielregeln über dem Zustand. Kennt weder Uhr noch Grafik. */
 /** Vergoldetes zählt so oft */
 export const GOLD = 5;
+/** So viele Sekunden dauert eine noch nie erlebte Stufe mindestens. Überschuss staut sich und geht nicht verloren. */
+export const STAU_SEC = 180;
+/** Alle Spielregeln über dem Zustand. Kennt weder Uhr noch Grafik. */
 export class Game {
   rng: Rng;
   events: GameEvent[] = [];
@@ -34,7 +36,7 @@ export class Game {
   matterLg(): number { return this.st.materieLg; }
   afkMult(): number { return 1 + this.st.afk; }
   /** Masse je Einheit */
-  unitMass(): D { return this.s.mass.add(1).pow(BAL.alpha).mul(pow10(this.kraftLg())).mul(BAL.base); }
+  unitMass(mass = this.s.mass): D { return mass.add(1).pow(BAL.alpha).mul(pow10(this.kraftLg())).mul(BAL.base); }
   matterPerMass(): D { return pow10(this.matterLg()); }
   /**
    * Erwartete Einheiten/s eines ordentlichen Spielers. Dieselbe Formel nutzt die Simulation;
@@ -43,14 +45,14 @@ export class Game {
   expected(): number {
     const t = this.st, n = this.s.stage, F = BAL.field;
     const serie = (1 + 0.97 * (1 + t.serie)) / 1.97, sweep = Math.pow(1 + t.reach, 0.45) * (1 + t.speed);
-    let u = sweep * (1 + F.kette * t.kette + F.puls * t.puls + F.fern * t.fern);
+    let u = sweep * (1 + F.kette * t.kette + F.puls * t.puls + F.fern * t.fern) * (1 + (GOLD - 1) * t.gold);
     if (n >= 2) u += F.funkel * (1 + t.funkel) * (1 + t.funkelWert);
     if (n >= 3) u += F.perle * (1 + F.perleSchatz * (1 + t.perlenWert));
     if (n >= 5) u += F.bruch * Math.sqrt(sweep) * (1 + t.brocken);
-    return BAL.activeUnits * serie * u * (1 + t.echo) * (1 + (GOLD - 1) * t.gold);
+    return BAL.activeUnits * serie * u * (1 + t.echo);
   }
   activeUnits(): number { return this.expected() * (1 + this.st.aktiv); }
-  /** Ohne Finger und geschlossen: fest gekoppelt, damit aktiv immer etwa dreimal so schnell bleibt */
+  /** Ohne Finger und geschlossen: fest gekoppelt, damit aktiv je nach Weg 2,4- bis 3,6-mal so schnell ist */
   passiveUnits(): number { return this.expected() * BAL.passive * this.afkMult(); }
   matterPerSec(): D { return this.unitMass().mul(this.matterPerMass()).mul(this.passiveUnits() + this.swing * this.activeUnits()); }
 
@@ -96,11 +98,12 @@ export class Game {
     return { mass, matter };
   }
   /** Ein eingesaugtes Ding verbuchen: Zufallseffekte je Ding */
-  eat(units: number, sp: string, bonusUnits = 0): { matter: D; echo: boolean; gold: boolean } {
+  eat(units: number, sp: string, bonusUnits = 0, idle = false): { matter: D; echo: boolean; gold: boolean } {
     const t = this.st, r = this.rng;
     const echo = t.echo > 0 && r.chance(t.echo), gold = sp === '' && t.gold > 0 && r.chance(t.gold);
     let u = units * (1 + (sp === 'funkel' ? t.funkelWert : sp === 'bruch' ? t.brocken : 0)) + bonusUnits * (1 + t.perlenWert);
     u *= (1 + t.aktiv) * (echo ? 2 : 1) * (gold ? GOLD : 1);
+    if (idle) this.idleDebt += u;
     return { matter: this.gain(u).matter, echo, gold };
   }
 
@@ -147,8 +150,18 @@ export class Game {
     const s = this.s;
     s.matter = s.matter.add(m); s.runMatter = s.runMatter.add(m); s.allMatter = s.allMatter.add(m);
   }
-  addMass(m: D): void {
+  /** Was der Kern ohne Finger selbst einsaugt, gehört zur AFK-Rate und kommt nicht obendrauf */
+  private idleDebt = 0;
+
+  /** Anteil der Stufe, der gerade noch sofort einfließen darf (nur in nie erlebten Stufen) */
+  private flow = 0.12;
+  private span(): D { const n = this.s.stage; return pow10(stage(n + 1).lg).sub(n ? pow10(stage(n).lg) : D0); }
+  addMass(m: D, free = false): void {
     const s = this.s;
+    if (!free && s.stage >= s.bestStage && m.gt(0)) {
+      const span = this.span(), take = Decimal.min(m, span.mul(this.flow));
+      this.flow = Math.max(0, this.flow - take.div(span).toNumber()); s.stau = s.stau.add(m.sub(take)); m = take;
+    }
     const r0 = this.rank(), st0 = s.stage;
     s.mass = s.mass.add(m);
     if (s.mass.gt(s.bestMass)) s.bestMass = s.mass;
@@ -167,7 +180,10 @@ export class Game {
     this.swing = swing;
     s.tTotal += dt; s.run.t += dt;
     if (swing > 0.3) { s.tActive += dt; s.run.active += dt; }
-    this.gain(this.passiveUnits() * dt);
+    const pas = this.passiveUnits() * dt; this.idleDebt = Math.min(this.idleDebt, this.passiveUnits() * 60);
+    const pay = Math.min(pas, this.idleDebt); this.idleDebt -= pay; if (pas > pay) this.gain(pas - pay);
+    this.flow = Math.min(0.12, this.flow + dt / STAU_SEC);
+    if (s.stau.gt(0)) { const m = s.stau; s.stau = D0; this.addMass(m, s.stage < s.bestStage); if (s.stau.lt(s.mass.mul(1e-9))) s.stau = D0; }
   }
 
   /** Vergangene Zeit bei geschlossenem Spiel nachrechnen */
@@ -177,7 +193,11 @@ export class Game {
     if (!(sec > 0) || !isFinite(sec)) return rep;
     const m0 = s.runMatter, a0 = s.mass;
     const n = Math.min(400, Math.max(1, Math.ceil(sec / 30)));
-    for (let i = 0; i < n; i++) { this.swing = 0; this.gain(this.passiveUnits() * (sec / n)); }
+    for (let i = 0; i < n; i++) { 
+      // Materie voll, Masse nur bis kurz vor eine noch nie erlebte Stufe: Der Aufstieg wartet auf den Spieler
+      this.swing = 0; const mass = this.unitMass(s.mass.add(s.stau)).mul(this.passiveUnits() * (sec / n)); this.addMatter(mass.mul(this.matterPerMass()));
+      const room = pow10(stage(s.bestStage + 1).lg - 0.004).sub(s.mass).max(0), take = Decimal.min(mass, room); this.addMass(take, true); s.stau = s.stau.add(mass.sub(take));
+    }
     s.tTotal += sec; s.run.t += sec;
     rep.matter = Decimal.max(D0, s.runMatter.sub(m0)); rep.mass = Decimal.max(D0, s.mass.sub(a0)); rep.toStage = s.stage;
     return rep;

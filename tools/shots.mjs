@@ -20,6 +20,10 @@ if (what === 'skills') {
   await page.evaluate(() => { const u = window.__urkern, D = u.game.s.mass.constructor; u.game.s.mass = D.pow(10, 5.1); u.game.s.stage = u.game.s.bestStage = 4; u.game.s.stats.eaten = 50; u.showStage(4); u.game.s.matter = new D(3e4); u.game.buyAll(); u.game.s.matter = new D(9000); u.game.s.stats.skills = 30; for (let i = 0; i < 12; i++) u.step(1 / 30); });
   await page.waitForTimeout(700); await page.screenshot({ path: '.shots/fuss.png' }); await page.locator('.rund').first().tap(); await page.waitForTimeout(900); await page.screenshot({ path: '.shots/skills.png' });
 }
+if (what === 'rueckkehr') {
+  await page.evaluate(() => { const u = window.__urkern, D = u.game.s.mass.constructor; u.game.s.mass = D.pow(10, 5.1); u.game.s.stage = u.game.s.bestStage = 4; u.game.s.stats.eaten = 50; u.showStage(4); u.game.s.seen = Date.now() - 7.4 * 3600e3; u.comeBack(); });
+  await page.waitForTimeout(1900); await page.screenshot({ path: '.shots/rueckkehr.png' });
+}
 if (what === 'zoom') {
   await page.evaluate(() => { const u = window.__urkern; u.frame = () => {}; u.game.s.stats.eaten = 50; const D = u.game.s.mass.constructor; u.game.s.mass = D.pow(10, u.stageLg(1) - 0.01); for (let i = 0; i < 20; i++) { u.input = { on: true, dx: 1, dy: 0.3 }; u.step(1 / 30); } });
   for (let i = 0; i < 8; i++) { await page.evaluate(() => { const u = window.__urkern; for (let k = 0; k < 8; k++) u.step(1 / 30); }); await page.screenshot({ path: `.shots/zoom-${i}.png` }); }

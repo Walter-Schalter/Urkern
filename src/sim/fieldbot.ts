@@ -1,5 +1,5 @@
 import { botInput, Field } from '../core/field';
-import type { Game } from '../core/game';
+import { GOLD, type Game } from '../core/game';
 import { Rng } from '../core/rng';
 
 /** Spielt das echte Feld mit den Werten des Spiels und misst Einheiten/s nach allen Skill-Effekten */
@@ -8,7 +8,7 @@ export function measure(g: Game, sec: number, seed = 5): number {
   f.populate(p); f.heat = 40;
   for (let k = 0; k < sec * 40; k++) {
     if (k % 10 === 0) inp = botInput(f, p);
-    for (const e of f.step(1 / 40, inp, p)) if (e.t === 'absorb') units += e.units * (1 + (e.it.sp === 'funkel' ? t.funkelWert : e.it.data === 9 && e.it.sp === '' ? t.brocken : 0)) + e.schatz * (1 + t.perlenWert);
+    for (const e of f.step(1 / 40, inp, p)) if (e.t === 'absorb') units += e.units * (1 + (e.it.sp === 'funkel' ? t.funkelWert : e.it.data === 9 && e.it.sp === '' ? t.brocken : 0)) * (e.it.sp === '' && e.it.data !== 9 ? 1 + (GOLD - 1) * t.gold : 1) + e.schatz * (1 + t.perlenWert);
   }
-  return (units / sec) * (1 + t.aktiv) * (1 + t.echo) * (1 + 4 * t.gold);
+  return (units / sec) * (1 + t.aktiv) * (1 + t.echo);
 }

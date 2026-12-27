@@ -12,21 +12,21 @@
 ## Simulation, Stand Phase 2
 Erster Run, durchgehend aktiv (Minuten bis zur Stufe):
 
-| Molekül | Staubkorn | Kiesel | Meteorit | Asteroid | Mond | Gesteinsplanet | Käufe in 90 min | längste Kaufpause |
-|---|---|---|---|---|---|---|---|---|
-| 3 | 8 | 15 | 24 | 35 | 48 | 64 | 122 | 1 min 40 s |
+| Molekül | Staubkorn | Kiesel | Meteorit | Asteroid | Mond | Gesteinsplanet | Käufe in 90 min | längste Kaufpause | längste Zeit ohne Neues |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 | 8 | 15 | 24 | 35 | 48 | 65 | 123 | 1 min 40 s | 16 min |
 
-Drei Tage ohne Urknall (gesamte Zeit bis zur Stufe):
+Drei Tage ohne Urknall:
 
-| Spielertyp | Mond | Riesenplanet | längste aktive Kaufpause |
-|---|---|---|---|
-| Fast nur AFK | 20 h | 1 Tag 8 h | 3 min |
-| 1 Stunde pro Tag | 13 h | 20 h | 26 min |
-| Sehr intensiv | 8 h 26 min | 12 h | 66 min |
+| Spielertyp | Mond nach | Riesenplanet nach | längste aktive Kaufpause Tag 1 | Tag 1 bis 3 |
+|---|---|---|---|---|
+| Fast nur AFK | 1 Tag | 1 Tag 12 h | 2 min | 4 min |
+| 1 Stunde pro Tag | 5 h 39 min | 1 Tag | 2 min | 18 min |
+| Sehr intensiv | 48 min | 4 h 23 min | 14 min | 81 min |
 
-Die langen Kaufpausen am zweiten und dritten Tag sind erwartet: Hier fehlt noch der Urknall, der genau dafür da ist. Ab Phase 4 gilt die 5-Minuten-Grenze für die ganzen 90 Tage und führt sonst zum Fehler.
+**Noch nicht erfüllt:** Die 5-Minuten-Grenze für Käufe hält nur im ersten Run (90 Minuten geprüft). Wer einen Run über viele Stunden streckt, landet darüber, bei sehr intensivem Spiel schon am ersten Tag. Lösen soll das der Urknall in Phase 4. Ab dann prüft die Simulation die Grenze über alle 90 Tage und bricht sonst mit Fehler ab.
 
-Die Formel der Simulation wird im Test gegen das echte Spielfeld gemessen, auch mit gekauften Skills (Abweichung 0,8- bis 1,3-fach).
+Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld auch mit gekauften Skills (0,8- bis 1,3-fach). Aktiv ist je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen.
 
 ## Offen
 1. Prüftor Phase 2 abschließen

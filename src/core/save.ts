@@ -15,7 +15,10 @@ export function serialize(s: State): string {
 
 type Json = Record<string, unknown>;
 /** Migrationen: Index = Ausgangsversion */
-const MIGRATIONS: Record<number, (s: Json) => void> = {};
+const MIGRATIONS: Record<number, (s: Json) => void> = {
+  // 1 → 2: Skilltree und angestaute Masse
+  1: (s) => { s.skills = {}; s.stau = d(0); (s.stats as Json | undefined ?? {}).skills = 0; },
+};
 
 export function deserialize(text: string): State {
   const t = text.trim();

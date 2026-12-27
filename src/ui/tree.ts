@@ -1,4 +1,4 @@
-import { add, h, icon, iconPath } from './dom';
+import { add, h, iconPath } from './dom';
 
 export interface TreeNode { id: string; x: number; y: number; col: string; r: number; req: string[]; label: string; state: 'voll' | 'kaufbar' | 'teuer' | 'gesperrt' | 'zu'; sub: string; frac: number; icon: string }
 const NS = 'http://www.w3.org/2000/svg';
@@ -12,7 +12,7 @@ export class TreeMap {
   private wires: { a: string; b: string; e: SVGElement }[] = [];
   private tx = 0; private ty = 0; private k = 1; private ptrs = new Map<number, { x: number; y: number; sx: number; sy: number }>(); private moved = 0; private pinch = 0;
   constructor(private pick: (id: string) => void, private min = 0.35, private deco?: (g: SVGElement) => void) {
-    this.svg.append(this.g); this.g.append(this.lines, this.dots); this.root.append(this.svg, h('button.mittig', { 'aria-label': 'Baum zentrieren', onpointerdown: (e: Event) => e.stopPropagation(), onclick: () => this.fit() }, icon('mitte'))); this.deco?.(this.lines);
+    this.svg.append(this.g); this.g.append(this.lines, this.dots); this.root.append(this.svg); this.deco?.(this.lines);
     const r = this.root;
     r.addEventListener('pointerdown', (e) => { this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }); if (this.ptrs.size === 1) this.moved = 0; this.pinch = 0; });
     r.addEventListener('pointermove', (e) => {
@@ -40,6 +40,7 @@ export class TreeMap {
     let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const n of this.nodes.values()) if (n.state !== 'zu' && n.state !== 'gesperrt') { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
     if (x0 > x1) return; const b = this.root.getBoundingClientRect(), k = Math.max(0.64, Math.min(1, b.width / (x1 - x0 + 130), b.height / (y1 - y0 + 130))); this.center((x0 + x1) / 2, (y0 + y1) / 2, k);
   }
+  focus(ids: string[]): void { const l = ids.map((i) => this.nodes.get(i)).filter((n) => !!n && n.state !== 'zu') as TreeNode[]; if (l.length) this.center(l.reduce((a, n) => a + n.x, 0) / l.length, l.reduce((a, n) => a + n.y, 0) / l.length, 0.9); }
   /** Kauf: Licht läuft die Verbindung entlang und der Knoten schlägt eine Welle */
   bought(id: string): void {
     const e = this.els.get(id); if (!e) return; e.welle.setAttribute('class', 'welle'); void (e.g as SVGGraphicsElement).getBoundingClientRect(); e.welle.setAttribute('class', 'welle an');
