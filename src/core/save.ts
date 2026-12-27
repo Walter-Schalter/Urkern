@@ -1,0 +1,78 @@
+import { Decimal, d } from './num';
+import { newState, SAVE_VERSION, State } from './state';
+import { hash } from './rng';
+
+export class SaveError extends Error {}
+
+/** Aus Decimal wird "#1.5e12"; Text, der selbst mit # beginnt, kommt nicht vor. */
+export function serialize(s: State): string {
+  const body = JSON.stringify(s, function (key, val) {
+    const raw = (this as Record<string, unknown>)[key];
+    return raw instanceof Decimal ? '#' + raw.toString() : val;
+  });
+  return `URKERN1.${hash(body).toString(36)}.${body}`;
+}
+
+type Json = Record<string, unknown>;
+/** Migrationen: Index = Ausgangsversion */
+const MIGRATIONS: Record<number, (s: Json) => void> = {};
+
+export function deserialize(text: string): State {
+  const t = text.trim();
+  const m = /^URKERN1\.([0-9a-z]+)\.([\s\S]*)$/.exec(t);
+  if (!m) throw new SaveError('Das ist kein Urkern-Spielstand.');
+  if (hash(m[2]!).toString(36) !== m[1]) throw new SaveError('Der Spielstand ist beschädigt.');
+  let o: Json;
+  try {
+    o = JSON.parse(m[2]!, (_k, v) => (typeof v === 'string' && v[0] === '#' && /^#[-\d.]/.test(v) ? d(v.slice(1)) : v)) as Json;
+  } catch { throw new SaveError('Der Spielstand ist nicht lesbar.'); }
+  let v = Number(o.v);
+  if (!(v >= 1)) throw new SaveError('Der Spielstand hat keine gültige Version.');
+  if (v > SAVE_VERSION) throw new SaveError('Der Spielstand stammt aus einer neueren Spielversion.');
+  while (v < SAVE_VERSION) { MIGRATIONS[v]?.(o); v++; o.v = v; }
+  const st = fill(o, newState(Number(o.created) || 0, Number(o.rng) || 1) as unknown as Json) as unknown as State;
+  validate(st);
+  return st;
+}
+
+/** Fehlende Felder aus dem Neuzustand ergänzen, falsche Typen ersetzen */
+function fill(have: Json, def: Json): Json {
+  const out: Json = { ...have };
+  for (const k of Object.keys(def)) {
+    const a = have[k], b = def[k];
+    if (a === undefined || a === null) out[k] = b;
+    else if (b instanceof Decimal) out[k] = a instanceof Decimal ? a : typeof a === 'number' ? d(a) : b;
+    else if (Array.isArray(b)) out[k] = Array.isArray(a) ? a : b;
+    else if (typeof b === 'object' && b !== null) out[k] = typeof a === 'object' && !(a instanceof Decimal) && !Array.isArray(a) ? fill(a as Json, b as Json) : b;
+    else if (typeof b !== typeof a) out[k] = b;
+  }
+  return out;
+}
+
+function validate(s: State): void {
+  const walk = (o: unknown, path: string): void => {
+    if (o instanceof Decimal) { if (!isFinite(o.mantissa) || !isFinite(o.exponent)) throw new SaveError('Ungültige Zahl im Spielstand: ' + path); return; }
+    if (typeof o === 'number' && !isFinite(o)) throw new SaveError('Ungültige Zahl im Spielstand: ' + path);
+    if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) walk(v, path + '.' + k);
+  };
+  walk(s, 'stand');
+}
+
+/** Base64 (UTF-8) zum Kopieren als Text */
+export function toText(save: string): string {
+  const b = new TextEncoder().encode(save);
+  let s = '';
+  for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192));
+  return 'UK:' + btoa(s);
+}
+export function fromText(t: string): string {
+  const x = t.trim().replace(/\s+/g, '');
+  if (!x.startsWith('UK:')) return t;
+  try { return new TextDecoder().decode(Uint8Array.from(atob(x.slice(3)), (c) => c.charCodeAt(0))); } catch { throw new SaveError('Der Text ist unvollständig.'); }
+}
+
+/** Zeit seit dem letzten Stand. Uhr rückwärts: 0, der Aufrufer setzt den Zeitstempel neu. */
+export const elapsed = (seen: number, now: number): number => {
+  const e = (now - seen) / 1000;
+  return isFinite(e) && e > 0 ? Math.min(e, 3 * 366 * 86400) : 0;
+};

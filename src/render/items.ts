@@ -1,0 +1,86 @@
+import * as THREE from 'three';
+import { stage } from '../core/data/stages';
+import type { KindDef } from '../core/data/stages';
+import { canEat, Field, Item } from '../core/field';
+import { itemGeo } from './geo';
+import { col, Glows, ToonMesh } from './mat';
+
+interface Slot { mesh: ToonMesh; a: THREE.Color[]; b: THREE.Color[]; glow: number; n: number }
+const shift = (c: string, h: number, s: number, l: number): THREE.Color => col(c).offsetHSL(h, s, l);
+
+const FUNKEL: KindDef = { name: 'Funkelsplitter', geo: 'crystal', pat: 'facette', a: '#fffbd0', b: '#ffb52a', glow: 1 };
+const KOMET: KindDef = { name: 'Komet', geo: 'crystal', pat: 'plasma', a: '#ffffff', b: '#5ac8ff', glow: 1 };
+const NEBEL: KindDef = { name: 'Nebel', geo: 'cloud', pat: 'wirbel', a: '#ffd0fa', b: '#7a4bff', glow: 0.9 };
+const KEIM: KindDef = { name: 'Welt', geo: 'ringed', pat: 'land', a: '#a8ffd0', b: '#2a7aff', glow: 0.6 };
+const TOR: KindDef = { name: 'Portal', geo: 'ring', pat: 'plasma', a: '#ffffff', b: '#c04aff', glow: 1 };
+const LINSE: KindDef = { name: 'Linse', geo: 'bubble', pat: 'wirbel', a: '#e0fff4', b: '#1fd8a0', glow: 0.8 };
+
+/** Zeichnet alle Dinge des Feldes: ein Zeichenaufruf je Sorte plus einer für das Leuchten */
+export class ItemsView extends THREE.Group {
+  private slots = new Map<string, Slot>();
+  readonly glows = new Glows(230);
+  private halo = new THREE.Color();
+  private o = new THREE.Object3D(); private q1 = new THREE.Quaternion(); private m1 = new THREE.Matrix4(); private m2 = new THREE.Matrix4();
+  private axis = new THREE.Vector3();
+  constructor() { super(); this.glows.renderOrder = -6; this.add(this.glows); }
+
+  setStage(n: number): void {
+    for (const s of this.slots.values()) { this.remove(s.mesh); s.mesh.free(); }
+    this.slots.clear();
+    const st = stage(n);
+    const crumbSrc = n > 0 ? stage(n - 1).giant : st.kinds[0];
+    const crumb: KindDef = n > 0 ? { ...crumbSrc, glow: 0.55 } : { ...crumbSrc };
+    const lift = n > 0 ? 0.24 : 0;
+    const list: [string, KindDef, number, number][] = [
+      ['0', crumb, 90, lift], ['1', st.kinds[0], 80, 0], ['2', st.kinds[1], 50, 0], ['3', st.kinds[2], 36, 0], ['4', st.giant, 14, 0],
+      ['funkel', FUNKEL, 24, 0], ['komet', KOMET, 40, 0], ['nebel', NEBEL, 6, 0], ['welt', KEIM, 4, 0], ['portal', TOR, 2, 0], ['linse', LINSE, 2, 0],
+    ];
+    for (const [key, k, cap, up] of list) {
+      const mesh = new ToonMesh(itemGeo(k.geo), k.pat, cap); mesh.visible = false; this.add(mesh);
+      const v = [0, 0.045, -0.05];
+      this.slots.set(key, { mesh, glow: k.glow, n: 0, a: v.map((h) => shift(k.a, h, up, up)), b: v.map((h) => shift(k.b, h * 1.4, up, up)) });
+    }
+  }
+  /** Farbkettenstufe: drei klar trennbare Farben */
+  chainColors(on: boolean): void {
+    if (!on) return;
+    const C = [['#8ae6ff', '#1f6cff'], ['#ffe98a', '#ff9a1f'], ['#ff9ad8', '#e0288a']];
+    for (const k of ['0', '1', '2', '3']) { const s = this.slots.get(k)!; s.a = C.map((x) => col(x[0]!)); s.b = C.map((x) => col(x[1]!)); }
+  }
+  key(i: Item): string { return i.sp === '' ? String(i.k) : i.sp === 'gold' ? 'funkel' : i.sp === 'stern' ? '1' : this.slots.has(i.sp) ? i.sp : '1'; }
+  color(i: Item): THREE.Color { const s = this.slots.get(this.key(i))!; return s.a[i.hue % 3]!; }
+
+  update(f: Field, t: number, zoom: number): void {
+    for (const s of this.slots.values()) s.n = 0;
+    this.glows.begin();
+    const o = this.o;
+    for (const i of f.items) {
+      const s = this.slots.get(this.key(i));
+      if (!s || s.n >= s.mesh.cap) continue;
+      const eat = i.sp !== '' || canEat(f.r, i.r);
+      const c = i.caught > 0 ? Math.min(1, i.caught) : 0;
+      const born = Math.min(1, i.age * 2.5 + (zoom < 1 ? 1 : 0));
+      // Schrumpfen erst ganz am Ende, vorher deutliche Dehnung in Zugrichtung
+      const near = i.caught > 0 ? Math.min(1, i.dist / (f.r * 1.25)) : 1;
+      let r = i.r * born * (i.caught > 0 ? 0.35 + 0.65 * near : 1);
+      if (i.wob > 0.01) r *= 1 + 0.1 * i.wob * Math.sin(i.age * 34);
+      if (i.sp === 'funkel') r *= 1 + 0.18 * Math.sin(t * 9 + i.seed * 9);
+      const sp = Math.hypot(i.vx, i.vy);
+      const st = 1 + Math.min(1.5, (i.caught > 0 ? 0.09 * sp : 0.012 * sp)) + (c > 0 && c < 0.16 ? 0.12 * Math.sin(t * 70) : 0);
+      const a = Math.atan2(i.vy, i.vx);
+      const z = i.k === 4 && i.sp === '' ? -i.r * 0.5 : (i.seed - 0.5) * 0.5;
+      // Welt = T(pos) · R(a) · S(Dehnung) · R(-a) · Eigendrehung · r
+      o.position.set(i.x, i.y, z); o.rotation.set(0, 0, a); o.scale.set(st, 1 / Math.sqrt(st), 1 / Math.sqrt(st)); o.updateMatrix();
+      this.axis.set(Math.sin(i.seed * 30), Math.cos(i.seed * 17), 0.55).normalize();
+      this.q1.setFromAxisAngle(this.axis, i.rot + i.seed * 6);
+      this.m1.makeRotationZ(-a); this.m2.compose(new THREE.Vector3(), this.q1, this.axis.set(r, r, r));
+      o.matrix.multiply(this.m1).multiply(this.m2);
+      s.mesh.setMatrixAt(s.n, o.matrix);
+      const A = s.a[i.hue % 3]!, B = s.b[i.hue % 3]!;
+      s.mesh.look(s.n++, A, B, s.glow + c * 0.5 + (i.data === 2 ? 0.6 : 0), i.seed, eat ? 1 : 0, c * c * 0.35 + i.wob * 0.12);
+      if (eat) this.glows.put(i.x, i.y, z - 0.05, r * (i.sp ? 4.2 : 2.3) * (1 + c * 0.5), this.halo.copy(B).lerp(A, 0.45), (i.sp ? 0.75 : 0.26 + 0.2 * s.glow) * (1 + c));
+    }
+    this.glows.end();
+    for (const s of this.slots.values()) { s.mesh.count = s.n; s.mesh.visible = s.n > 0; if (s.n) s.mesh.flush(); }
+  }
+}

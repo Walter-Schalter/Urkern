@@ -1,0 +1,153 @@
+import * as THREE from 'three';
+import { stage } from '../core/data/stages';
+import { Field, FieldEvent, FieldParams } from '../core/field';
+import { Backdrop, Stars } from './backdrop';
+import { CoreView, PX } from './core';
+import { Particles, Rings, Vortex } from './fx';
+import { ItemsView } from './items';
+import { col, Glows, U } from './mat';
+
+export type Quality = 'niedrig' | 'mittel' | 'hoch' | 'akku';
+const Q: Record<Quality, { dpr: number; sky: number; every: number; parts: number }> = {
+  niedrig: { dpr: 1, sky: 300, every: 4, parts: 0.45 }, akku: { dpr: 1, sky: 300, every: 3, parts: 0.4 },
+  mittel: { dpr: 1.6, sky: 480, every: 3, parts: 0.8 }, hoch: { dpr: 2.25, sky: 720, every: 2, parts: 1.2 },
+};
+const FOV = 30;
+
+export class View {
+  readonly renderer: THREE.WebGLRenderer;
+  readonly scene = new THREE.Scene();
+  readonly cam = new THREE.PerspectiveCamera(FOV, 0.5, 0.5, 400);
+  readonly back = new Backdrop(); readonly stars = new Stars();
+  readonly items = new ItemsView(); readonly parts = new Particles(); readonly rings = new Rings(); readonly vortex = new Vortex();
+  readonly coreGlow = new Glows(3);
+  core!: CoreView; private oldCore: CoreView | null = null;
+  quality: Quality = 'mittel';
+  shakeOn = true; flashOn = true;
+  /** Kamerafaktor beim Stufenaufstieg, 1 = normal */
+  zoom = 1; private zoomT = 1; private zoomDur = 1; private zoomFrom = 1;
+  private shake = 0; private pulse = 0; private pv = 0; private look = new THREE.Vector2(); private dist = 40;
+  private stageN = -1; private t = 0; private lead = new THREE.Vector2();
+  private cA = new THREE.Color(); private cB = new THREE.Color(); private cC = new THREE.Color(); private accent = new THREE.Color();
+  private trail = 0; private phase = 0;
+  halfW = 5; halfH = 10;
+  /** Bild wird von Menüs verdeckt: sparsam zeichnen */
+  covered = false;
+
+  constructor(readonly canvas: HTMLCanvasElement) {
+    THREE.ColorManagement.enabled = false;
+    this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
+    this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+    this.renderer.info.autoReset = false;
+    this.scene.add(this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.parts);
+    this.coreGlow.renderOrder = -12;
+  }
+  setQuality(q: Quality): void { this.quality = q; this.resize(); }
+  resize(): void {
+    const w = this.canvas.clientWidth || innerWidth, h = this.canvas.clientHeight || innerHeight, q = Q[this.quality];
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio || 1, q.dpr)); this.renderer.setSize(w, h, false);
+    const asp = w / h; this.cam.aspect = asp;
+    const tan = Math.tan((FOV * Math.PI) / 360);
+    this.halfW = asp < 0.75 ? 5 : Math.min(13, 6.7 * asp); this.halfH = this.halfW / asp;
+    this.dist = this.halfH / tan; this.cam.updateProjectionMatrix();
+    this.back.size(Math.min(asp, 2.2), q.sky);
+    PX.value = this.renderer.getPixelRatio() * h / (2 * tan);
+    this.parts.px = PX.value * 0.9; this.stars.u.asp!.value = asp; this.stars.u.px!.value = this.renderer.getPixelRatio();
+  }
+  setStage(n: number, zoom: boolean, dur = 2.1): void {
+    if (n === this.stageN && this.core) return;
+    const s = stage(n);
+    if (this.oldCore) { this.scene.remove(this.oldCore); this.oldCore.free(); this.oldCore = null; }
+    if (this.core) { if (zoom) this.oldCore = this.core; else { this.scene.remove(this.core); this.core.free(); } }
+    this.core = new CoreView(n); this.scene.add(this.core);
+    this.back.set(n, zoom); this.items.setStage(n); this.items.chainColors(s.rules.includes('kette'));
+    this.cA.set(s.coreA); this.cB.set(s.coreB); this.cC.set(s.coreC); this.accent.set(s.sky[3]);
+    U.uRim.value.set(s.sky[2]).lerp(col('#ffffff'), 0.25); U.uDeep.value.set(s.sky[0]); U.uCoreCol.value.set(s.coreA).lerp(this.cB, 0.4);
+    this.stars.u.col!.value.set(s.sky[3]).lerp(col('#ffffff'), 0.4);
+    this.vortex.u.c!.value.copy(this.cC); this.vortex.u.c2!.value.copy(this.cB);
+    this.stageN = n;
+    if (zoom) { this.zoomFrom = 0.13; this.zoom = 0.13; this.zoomT = 0; this.zoomDur = dur; this.addShake(0.5); }
+  }
+  get zooming(): boolean { return this.zoomT < 1; }
+  addShake(a: number): void { if (this.shakeOn) this.shake = Math.min(1, this.shake + a); }
+  kick(a: number): void { this.pv += a; }
+
+  fx(e: FieldEvent, f: Field, energy: number): void {
+    const n = Q[this.quality].parts;
+    if (e.t === 'catch') { const c = this.items.color(e.it); this.parts.emit(e.it.x, e.it.y, 0, 0, 0, 0, 0.35, e.it.r * 2.2, c, 0.6); }
+    else if (e.t === 'absorb') {
+      const c = this.items.color(e.it), big = e.it.k + (e.it.sp ? 1.5 : 0);
+      const k = Math.round((3 + big * 5 + energy * 3) * n);
+      const a = Math.atan2(e.it.y - f.y, e.it.x - f.x);
+      for (let i = 0; i < k; i++) { const b = a + (Math.random() - 0.5) * 2.4, s = (2 + big * 1.5) * (0.4 + Math.random()); this.parts.emit(f.x + Math.cos(b) * f.r, f.y + Math.sin(b) * f.r, 0.2, Math.cos(b) * s + f.vx * 0.5, Math.sin(b) * s + f.vy * 0.5, Math.random(), 0.35 + 0.3 * Math.random() + big * 0.06, 0.13 + 0.05 * big, i % 3 ? c : this.cC, 0.55); }
+      this.core.hit = Math.min(1, this.core.hit + 0.25 + 0.2 * big); this.kick(0.9 + big * 0.9);
+      if (big >= 1.8) this.rings.ping(f.x, f.y, f.r * 0.8, f.r * (1.7 + 0.5 * big), 0.45 + 0.06 * big, c, 0.1 + 0.02 * big, true);
+      if (big >= 3) this.addShake(0.1);
+    } else if (e.t === 'bounce' || e.t === 'crack') {
+      const x = f.x + e.nx * f.r, y = f.y + e.ny * f.r;
+      this.rings.ping(x, y, 0.1, e.t === 'crack' ? 1.4 : 0.9, 0.4, this.accent, 0.12);
+      this.parts.burst(x, y, Math.round((e.t === 'crack' ? 14 : 6) * n), 2.6, 0.13, 0.5, this.accent, this.items.color(e.it)); this.pv -= 1.4;
+      if (e.t === 'crack') this.addShake(0.14);
+    } else if (e.t === 'break') {
+      const c = this.items.color(e.it); this.parts.burst(e.it.x, e.it.y, Math.round(42 * n), 5.5, 0.26, 0.9, c, this.accent);
+      this.rings.ping(e.it.x, e.it.y, e.it.r * 0.5, e.it.r * 2.6, 0.6, this.accent, 0.16); this.addShake(0.3);
+    } else if (e.t === 'dash') { this.rings.ping(f.x, f.y, f.r, f.r * 3, 0.45, this.cC, 0.1); this.parts.burst(f.x, f.y, Math.round(18 * n), 3, 0.2, 0.6, this.cC, this.cB); }
+    else if (e.t === 'eruption') { for (let i = 0; i < 3; i++) this.rings.ping(f.x, f.y, f.r, 5 + i * 2.5, 0.8 + i * 0.25, i % 2 ? this.cA : this.cB, 0.18, true); this.parts.burst(f.x, f.y, Math.round(90 * n), 11, 0.4, 1.1, this.cA, this.cB); this.addShake(0.5); this.kick(6); }
+    else if (e.t === 'birth') { this.rings.ping(e.x, e.y, 0.1, 1.8, 0.7, this.cC, 0.2); this.parts.burst(e.x, e.y, Math.round(24 * n), 2.4, 0.3, 0.9, this.cA, this.cC); }
+    else if (e.t === 'chain') { this.rings.ping(f.x, f.y, f.r, 5, 0.7, this.items.color({ sp: '', k: 1, hue: e.hue } as never), 0.12, true); }
+    else if (e.t === 'lens' || e.t === 'portal') { this.rings.ping(e.it.x, e.it.y, 0.4, 4, 0.8, this.accent, 0.2); this.parts.burst(e.it.x, e.it.y, Math.round(40 * n), 5, 0.3, 0.9, this.accent, this.cB); }
+  }
+  /** Lichtwelle beim Rang oder Aufstieg */
+  celebrate(f: Field, big: number): void {
+    const n = Q[this.quality].parts;
+    for (let i = 0; i < 1 + big * 2; i++) this.rings.ping(f.x, f.y, f.r * 0.6, 3 + big * 3 + i * 1.6, 0.8 + i * 0.22, i % 2 ? this.cC : this.accent, 0.1 + 0.04 * big, true);
+    this.parts.burst(f.x, f.y, Math.round((30 + 80 * big) * n), 5 + 5 * big, 0.3 + 0.12 * big, 1 + 0.5 * big, this.cC, this.cA);
+    this.kick(4 + 4 * big); if (big >= 1) this.addShake(0.4);
+  }
+
+  render(f: Field, p: FieldParams, dt: number, energy: number): void {
+    this.t += dt; const t = this.t; U.uT.value = t;
+    f.halfW = this.halfW; f.halfH = this.halfH;
+    if (this.zoomT < 1) {
+      this.zoomT = Math.min(1, this.zoomT + dt / this.zoomDur);
+      const k = this.zoomT, e = k * k * (3 - 2 * k), ee = e * 0.6 + (1 - Math.pow(1 - e, 3)) * 0.4;
+      this.zoom = Math.exp(Math.log(this.zoomFrom) * (1 - ee));
+      if (this.zoomT >= 1) this.zoom = 1;
+    }
+    // Kern: Federn, Dehnung, Leuchten
+    this.pv += (-this.pulse * 260 - this.pv * 13) * dt; this.pulse += this.pv * dt; this.pulse = Math.max(-0.3, Math.min(0.45, this.pulse));
+    const sp = Math.hypot(f.vx, f.vy), a = Math.atan2(f.vy, f.vx), st = 1 + Math.min(0.3, sp * 0.016);
+    const breathe = 1 + 0.02 * Math.sin(t * 1.8);
+    const k = this.zoomT;
+    const grow = k < 1 ? 0.27 + (1 - 0.27) * Math.min(1, k * 1.25) ** 1.5 : 1; // startet so groß, wie er eben noch war
+    const cr = f.r * (1 + this.pulse) * breathe;
+    const place = (c: CoreView, s: number): void => { c.position.set(f.x, f.y, 0); c.rotation.z = a; c.scale.set(s * st, s / Math.sqrt(st), s / Math.sqrt(st)); c.shape.rotation.z = -a + (c.shape.userData.z ?? 0); };
+    place(this.core, cr * grow * (k < 1 ? Math.min(1, k * 2.2) : 1)); this.core.update(t, dt, energy);
+    if (this.oldCore) { const q = Math.max(0, 1 - k * 1.8); if (q <= 0) { this.scene.remove(this.oldCore); this.oldCore.free(); this.oldCore = null; } else { place(this.oldCore, cr * grow * q); this.oldCore.hit = 1; this.oldCore.update(t, dt, 1); } }
+    U.uCore.value.set(f.x, f.y, 0.4); U.uCorePow.value = 0.7 + energy * 0.7 + this.core.hit * 0.4;
+    this.coreGlow.begin();
+    this.coreGlow.put(f.x, f.y, -0.6, cr * grow * (3.6 + energy * 1.6), this.cB, 0.55 + 0.35 * energy + this.pulse);
+    this.coreGlow.put(f.x, f.y, -0.5, cr * grow * 2.1, this.cC, 0.45 + 0.3 * this.core.hit);
+    this.coreGlow.end();
+    const R = f.reachR(p); this.vortex.position.set(f.x, f.y, -0.3); this.vortex.scale.setScalar(R * grow);
+    this.phase += dt * (0.9 + energy * 3.2 + f.swing); this.vortex.u.p!.value += (Math.min(1, 0.25 + f.swing * 0.35 + energy * 0.5) - this.vortex.u.p!.value) * Math.min(1, dt * 5); this.vortex.u.ph!.value = this.phase; this.vortex.u.core!.value = f.r / R;
+    // Spur
+    this.trail += dt * (6 + sp * 5) * Q[this.quality].parts;
+    while (this.trail > 1) { this.trail -= 1; const b = Math.random() * 6.28; this.parts.emit(f.x + Math.cos(b) * f.r * 0.6 * grow, f.y + Math.sin(b) * f.r * 0.6 * grow, -0.2, -f.vx * 0.12 + (Math.random() - 0.5) * 0.7, -f.vy * 0.12 + (Math.random() - 0.5) * 0.7, 0, 0.6 + Math.random() * 0.7, (0.12 + 0.12 * Math.random()) * (0.6 + sp * 0.12) * grow, Math.random() < 0.5 ? this.cB : this.cC); }
+    // Kamera: weich, mit leichtem Vorausblick; Kern etwas über der Mitte, damit der Daumen Platz hat
+    this.lead.x += (f.vx * 0.16 - this.lead.x) * Math.min(1, dt * 2.2); this.lead.y += (f.vy * 0.16 - this.lead.y) * Math.min(1, dt * 2.2);
+    this.shake = Math.max(0, this.shake - dt * 1.9);
+    const sh = this.shake * this.shake * 0.55 * this.zoom, z = this.zoom;
+    this.look.set(f.x + this.lead.x * z, f.y + (this.lead.y - this.halfH * 0.07) * z);
+    this.cam.position.set(this.look.x + sh * Math.sin(t * 61), this.look.y + sh * Math.cos(t * 53), this.dist * z * (1 + energy * 0.025));
+    this.cam.rotation.set(0, 0, sh * 0.03 * Math.sin(t * 47)); this.cam.near = Math.max(0.05, this.dist * z * 0.3); this.cam.far = this.dist * z + 60; this.cam.updateProjectionMatrix();
+    const su = this.stars.u; su.T!.value = t; (su.w!.value as THREE.Vector2).set(f.x, f.y); su.z!.value = 1 / Math.max(0.35, z);
+    this.items.update(f, t, z); this.parts.flush();
+    this.renderer.info.reset();
+    const q = Q[this.quality];
+    this.back.render(this.renderer, t, dt, f.x, f.y, this.covered ? 12 : q.every);
+    this.renderer.render(this.scene, this.cam);
+  }
+  /** Weltpunkt → Bildschirm */
+  screen(x: number, y: number): [number, number] { const v = new THREE.Vector3(x, y, 0).project(this.cam); return [(v.x * 0.5 + 0.5) * this.canvas.clientWidth, (-v.y * 0.5 + 0.5) * this.canvas.clientHeight]; }
+}

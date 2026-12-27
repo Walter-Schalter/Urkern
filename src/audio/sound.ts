@@ -1,0 +1,119 @@
+import { stage } from '../core/data/stages';
+
+const SCALES = [[0, 2, 4, 7, 9], [0, 3, 5, 7, 10], [0, 2, 5, 7, 9]];
+/** Akkordfolgen in Halbtönen zum Grundton */
+const CHORDS = [[[0, 4, 7, 11], [-3, 0, 4, 7], [-7, -3, 0, 4], [-5, -1, 2, 7]], [[0, 3, 7, 10], [-4, 0, 3, 7], [-7, -4, 0, 3], [-2, 2, 5, 10]], [[0, 5, 7, 12], [-2, 2, 5, 9], [-7, -3, 0, 5], [-5, 0, 2, 7]]];
+
+/** Klang und Musik, vollständig erzeugt */
+export class Sound {
+  private c: AudioContext | null = null;
+  private sfx!: GainNode; private mus!: GainNode; private wet!: GainNode; private duck!: GainNode;
+  private noise!: AudioBuffer;
+  private vs = 0.8; private vm = 0.6;
+  private key = 0; private scale = 0; private layer = 0; private st = 0;
+  private lastNote = 0; private voices = 0;
+  private next = 0; private step = 0; private timer = 0; energy = 0;
+
+  /** Erst nach einer Berührung erlaubt */
+  start(): void {
+    if (this.c) { if (this.c.state === 'suspended' && !document.hidden) void this.c.resume(); return; }
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    const c = new AC({ latencyHint: 'interactive' }); this.c = c;
+    const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.release.value = 0.2; comp.connect(c.destination);
+    this.sfx = c.createGain(); this.mus = c.createGain(); this.duck = c.createGain(); this.wet = c.createGain(); this.wet.gain.value = 0.42;
+    const rev = c.createConvolver(); const len = c.sampleRate * 2.4, ir = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const e = Math.pow(1 - i / len, 3); lp += ((Math.random() * 2 - 1) - lp) * (0.25 + 0.5 * e); d[i] = lp * e; } }
+    rev.buffer = ir; this.wet.connect(rev); rev.connect(comp);
+    this.sfx.connect(comp); this.sfx.connect(this.wet); this.mus.connect(this.duck); this.duck.connect(comp); this.duck.connect(this.wet);
+    this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const n = this.noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+    this.volume(this.vs, this.vm); this.next = c.currentTime + 0.2;
+    this.timer = window.setInterval(() => this.schedule(), 90);
+  }
+  pause(): void { if (this.c?.state === 'running') void this.c.suspend(); }
+  resume(): void { if (this.c?.state === 'suspended') void this.c.resume(); }
+  stop(): void { clearInterval(this.timer); void this.c?.close(); this.c = null; }
+  volume(s: number, m: number): void { this.vs = s; this.vm = m; if (!this.c) return; const t = this.c.currentTime; this.sfx.gain.setTargetAtTime(s * 0.75, t, 0.05); this.mus.gain.setTargetAtTime(m * 0.5, t, 0.2); }
+  setStage(n: number): void { const s = stage(n); this.key = s.key; this.scale = s.scale; this.st = n; this.layer = Math.min(6, 1 + n * 0.45); }
+
+  private hz(semi: number): number { return 110 * Math.pow(2, (this.key + semi) / 12); }
+  private deg(d: number): number { const S = SCALES[this.scale]!; return S[((d % 5) + 5) % 5]! + 12 * Math.floor(d / 5); }
+
+  private tone(out: AudioNode, f: number, t: number, dur: number, vol: number, type: OscillatorType = 'sine', o: { to?: number; fm?: number; ratio?: number; pan?: number; att?: number; lp?: number } = {}): void {
+    const c = this.c!; if (this.voices > 36) return;
+    const os = c.createOscillator(), g = c.createGain(); os.type = type; os.frequency.setValueAtTime(f, t); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + dur * 0.8);
+    const att = o.att ?? 0.004;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + att + dur);
+    if (o.fm) { const m = c.createOscillator(), mg = c.createGain(); m.frequency.value = f * (o.ratio ?? 2); mg.gain.setValueAtTime(f * o.fm, t); mg.gain.exponentialRampToValueAtTime(0.01, t + dur * 0.5); m.connect(mg).connect(os.frequency); m.start(t); m.stop(t + dur + 0.1); }
+    let last: AudioNode = os;
+    if (o.lp) { const l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = o.lp; last.connect(l); last = l; }
+    last.connect(g); last = g;
+    if (o.pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); last.connect(p); last = p; }
+    last.connect(out); this.voices++; os.onended = () => { this.voices--; last.disconnect(); };
+    os.start(t); os.stop(t + att + dur + 0.05);
+  }
+  private hiss(t: number, dur: number, vol: number, f0: number, f1: number, q = 1, type: BiquadFilterType = 'bandpass'): void {
+    const c = this.c!; const s = c.createBufferSource(); s.buffer = this.noise; s.loop = true; const b = c.createBiquadFilter(); b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(b).connect(g).connect(this.sfx); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+  }
+
+  private get on(): AudioContext | null { return this.c && this.c.state === 'running' && this.vs > 0 ? this.c : null; }
+  /** Einsaugen: Ton steigt mit der Serie, Größeres klingt tiefer und voller */
+  absorb(n: number, k: number, pan: number, special = false): void {
+    const c = this.on; if (!c) return; const t = c.currentTime;
+    if (t - this.lastNote < 0.045 && k < 2 && !special) return; this.lastNote = t;
+    // steigt in Wellen: hoch, kurz zurück, höher
+    const climb = Math.min(9, Math.floor(n / 9)), d = 10 + climb + [0, 1, 2, 4, 3, 5, 4, 6, 7][n % 9]! ;
+    const f = this.hz(this.deg(d));
+    this.tone(this.sfx, f, t, 0.24 + 0.06 * k, 0.15, 'sine', { fm: 1.1 + this.energy, ratio: 2.01, pan });
+    this.tone(this.sfx, f * 0.5, t, 0.07, 0.12, 'sine', { to: f * 0.9, pan });
+    if (k >= 1) this.tone(this.sfx, this.hz(this.deg(d - 5)), t + 0.012, 0.3, 0.07, 'triangle', { pan });
+    if (k >= 2) this.tone(this.sfx, 150 - k * 12, t, 0.2 + 0.05 * k, 0.24, 'sine', { to: 46 });
+    if (special) for (let i = 0; i < 5; i++) this.tone(this.sfx, this.hz(this.deg(15 + i * 2)), t + i * 0.055, 0.5, 0.1, 'sine', { fm: 1.6, ratio: 3.01, pan: (i - 2) * 0.3 });
+  }
+  bounce(force: number, crack = false): void {
+    const c = this.on; if (!c) return; const t = c.currentTime, v = Math.min(0.3, 0.1 + force * 0.03);
+    this.tone(this.sfx, 190, t, 0.22, v, 'sine', { to: 84 }); this.tone(this.sfx, this.hz(this.deg(4)), t, 0.3, v * 0.3, 'triangle', { fm: 0.6, ratio: 1.41 });
+    if (crack) this.hiss(t, 0.16, 0.3, 2400, 600, 0.8);
+  }
+  shatter(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 0.5, 0.45, 3200, 240, 0.7); this.tone(this.sfx, 120, t, 0.5, 0.4, 'sine', { to: 36 }); for (let i = 0; i < 6; i++) this.tone(this.sfx, this.hz(this.deg(12 + i * 2)), t + 0.04 + i * 0.04, 0.4, 0.07, 'sine', { fm: 2, ratio: 3.5, pan: Math.random() * 2 - 1 }); }
+  dash(): void { const c = this.on; if (!c) return; this.hiss(c.currentTime, 0.4, 0.28, 500, 3600, 1.4); }
+  eruption(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 1.4, 0.5, 200, 5200, 0.6); this.tone(this.sfx, 70, t, 1.2, 0.5, 'sine', { to: 32 }); this.arp(12, 9, 0.05); }
+  private arp(from: number, n: number, gap: number, vol = 0.1): void { const t = this.c!.currentTime; for (let i = 0; i < n; i++) this.tone(this.sfx, this.hz(this.deg(from + i)), t + i * gap, 0.7, vol, 'sine', { fm: 1.4, ratio: 2, pan: Math.sin(i) * 0.6 }); }
+  tap(): void { const c = this.on; if (c) this.tone(this.sfx, this.hz(this.deg(12)), c.currentTime, 0.08, 0.08, 'sine', { fm: 0.6 }); }
+  buy(big = false): void { const c = this.on; if (!c) return; this.arp(big ? 8 : 11, big ? 7 : 3, 0.055, 0.12); if (big) this.tone(this.sfx, 90, c.currentTime, 0.6, 0.35, 'sine', { to: 45 }); }
+  rank(): void { const c = this.on; if (!c) return; this.arp(8, 6, 0.07, 0.12); }
+  /** Aufstieg: Sog nach unten, dann großer Akkord */
+  stageUp(): void {
+    const c = this.on; if (!c) return; const t = c.currentTime;
+    this.duck.gain.cancelScheduledValues(t); this.duck.gain.setTargetAtTime(0.15, t, 0.05); this.duck.gain.setTargetAtTime(1, t + 1.6, 0.8);
+    this.hiss(t, 1.3, 0.4, 300, 6000, 0.8); this.tone(this.sfx, 420, t, 1.0, 0.3, 'sine', { to: 38 });
+    const C = CHORDS[this.scale]![0]!;
+    C.forEach((s, i) => { for (const o of [0, 12, 24]) this.tone(this.sfx, this.hz(s + o), t + 0.75 + i * 0.05, 2.6, 0.075, o === 24 ? 'sine' : 'triangle', { fm: o === 24 ? 1 : 0, att: 0.03, pan: (i - 1.5) * 0.4 }); });
+    this.tone(this.sfx, 55, t + 0.75, 1.8, 0.5, 'sine', { to: 34 });
+    for (let i = 0; i < 12; i++) this.tone(this.sfx, this.hz(this.deg(14 + i)), t + 0.9 + i * 0.07, 0.9, 0.06, 'sine', { fm: 1.5, ratio: 3, pan: Math.sin(i * 1.3) * 0.8 });
+  }
+
+  /** Musik: Schichten kommen mit der Größe dazu */
+  private schedule(): void {
+    const c = this.c; if (!c || c.state !== 'running') return;
+    if (this.next < c.currentTime) this.next = c.currentTime + 0.05;
+    if (this.vm <= 0) { this.next = c.currentTime + 0.3; return; }
+    const beat = 60 / (62 + Math.min(16, this.st)) / 2;
+    while (this.next < c.currentTime + 0.35) {
+      const t = this.next, s = this.step, L = this.layer, bar = Math.floor(s / 16), ch = CHORDS[this.scale]![bar % 4]!;
+      const M = this.mus;
+      if (s % 16 === 0) {
+        ch.forEach((n, i) => { this.tone(M, this.hz(n + 12), t, beat * 15, 0.075, 'sawtooth', { att: beat * 5, lp: 420 + 90 * L + 500 * this.energy, pan: (i - 1.5) * 0.5 }); if (L > 3) this.tone(M, this.hz(n + 24) * 1.004, t, beat * 14, 0.022, 'sawtooth', { att: beat * 6, lp: 1500, pan: (1.5 - i) * 0.5 }); });
+        this.tone(M, this.hz(ch[0]! - 12 + (ch[0]! < -5 ? 12 : 0)), t, beat * 13, 0.2, 'sine', { att: 0.3 });
+      }
+      const h = Math.sin(s * 12.9898 + bar * 7.1) * 43758.5; const r = h - Math.floor(h);
+      if (r < 0.2 + 0.05 * L + this.energy * 0.25) this.tone(M, this.hz(ch[Math.floor(r * 97) % 4]! + 24 + (s % 3 === 0 ? 12 : 0)), t + r * 0.02, 1.5, 0.055, 'sine', { fm: 0.9, ratio: 2, pan: r * 1.8 - 0.9 });
+      if (L > 2 && s % 2 === 0) this.tone(M, this.hz(ch[(s / 2) % 4]! + 12), t, 0.35, 0.05, 'triangle', { lp: 1600 });
+      if (L > 2.6 && s % 8 === 0) this.tone(M, 82, t, 0.28, 0.24, 'sine', { to: 42 });
+      if (L > 4 && s % 8 === 4) this.tone(M, this.hz(this.deg(20)), t, 0.12, 0.02, 'square', { lp: 2600 });
+      if (L > 5 && s % 16 === 10) this.tone(M, this.hz(ch[2]! + 36), t, 2.4, 0.03, 'sine', { fm: 2, ratio: 1.5 });
+      this.step++; this.next += beat;
+    }
+  }
+}

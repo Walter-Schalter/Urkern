@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { d, fmt, fmtTime } from '../src/core/num';
+import { Game } from '../src/core/game';
+import { deserialize, elapsed, fromText, SaveError, serialize, toText } from '../src/core/save';
+import { newState } from '../src/core/state';
+import { stage, stageAt, STAGES } from '../src/core/data/stages';
+
+describe('Zahlen', () => {
+  it('zeigt kurz und lesbar an', () => {
+    expect(fmt(0)).toBe('0'); expect(fmt(9.96)).toBe('10,0'); expect(fmt(999.9)).toBe('999'); expect(fmt(1234)).toBe('1,23 Tsd');
+    expect(fmt(999999)).toBe('999 Tsd'); expect(fmt(1e6)).toBe('1,00 Mio'); expect(fmt(d('1.5e40'))).toBe('1,50e40'); expect(fmt(d('9.999e50'))).toBe('1,00e51');
+    expect(fmt(d('1e2000000'))).toBe('e2,00 Mio'); expect(fmtTime(3700)).toBe('1 h 2 min');
+  });
+});
+describe('Stufen', () => {
+  it('steigen streng an und gehen endlos weiter', () => {
+    expect(STAGES).toHaveLength(16); const names = new Set<string>();
+    for (let i = 0; i < 200; i++) { expect(stage(i + 1).lg).toBeGreaterThan(stage(i).lg); expect(stageAt(stage(i).lg + 1e-6)).toBe(i); names.add(stage(i).name); }
+    expect(names.size).toBe(200);
+  });
+});
+describe('Spielstand', () => {
+  it('übersteht Speichern und Laden, auch mit riesigen Zahlen', () => {
+    const s = newState(1000, 7); s.mass = d('3.25e4567'); s.matter = d(12.5); s.tips = ['a'];
+    const r = deserialize(fromText(toText(serialize(s)))); expect(r).toEqual(s); expect(r.mass.eq(s.mass)).toBe(true);
+  });
+  it('erkennt Beschädigung', () => {
+    const t = serialize(newState(1, 1)); expect(() => deserialize(t.slice(0, -5))).toThrow(SaveError); expect(() => deserialize('Quatsch')).toThrow(SaveError);
+    expect(() => deserialize(t.replace('"stage":0', '"stage":9'))).toThrow(SaveError);
+  });
+  it('ergänzt fehlende Felder', () => { const s = newState(1, 1) as unknown as Record<string, unknown>; delete s.stats; expect(deserialize(serialize(s as never)).stats.eaten).toBe(0); });
+  it('verkraftet falsche Uhren', () => { expect(elapsed(5000, 1000)).toBe(0); expect(elapsed(NaN, 1)).toBe(0); expect(elapsed(0, 10_000)).toBe(10); });
+});
+describe('AFK', () => {
+  it('bringt ein Drittel der aktiven Rate, ohne Obergrenze', () => {
+    const run = (sw: boolean): number => { const g = new Game(newState(0, 1)); for (let i = 0; i < 600; i++) { if (sw) g.gain(g.activeUnits()); g.tick(1, sw ? 1 : 0); } return g.s.mass.toNumber(); };
+    // Masse wächst überlinear, daher über die Rate vergleichen
+    const g = new Game(newState(0, 1)); expect((g.passiveUnits() + g.activeUnits()) / g.passiveUnits()).toBeCloseTo(3, 5); expect(run(true)).toBeGreaterThan(run(false) * 3);
+    const a = new Game(newState(0, 1)), b = new Game(newState(0, 1)); a.offline(3600); b.offline(360000); expect(b.s.matter.div(a.s.matter).toNumber()).toBeGreaterThan(100);
+  });
+  it('stimmt geschlossen und offen überein', () => {
+    const a = new Game(newState(0, 1)), b = new Game(newState(0, 1)); a.offline(1800); for (let i = 0; i < 1800; i++) b.tick(1); expect(a.s.matter.div(b.s.matter).toNumber()).toBeCloseTo(1, 1);
+    a.offline(-5); a.offline(NaN); expect(a.s.tTotal).toBe(1800);
+  });
+});

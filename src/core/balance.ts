@@ -1,0 +1,11 @@
+/** Stellschrauben des Tempo-Modells (siehe PLAN.md §2). Änderungen immer mit `npm run sim` prüfen. */
+export const BAL = {
+  /** Grundwert wächst mit eigener Masse: v = (1+M)^alpha */
+  alpha: 0.25,
+  /** Masse je Einheit am Anfang */
+  base: 0.75,
+  /** Dauerrate ohne Finger, relativ zur aktiven Einsaugrate (ergibt zusammen aktiv : AFK = 3 : 1) */
+  passive: 0.5,
+  /** aktive Einheiten/s eines ordentlichen Spielers bei Grundwerten (Serie voll) */
+  activeUnits: 0.667,
+};

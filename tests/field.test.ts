@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { baseParams, botInput, canEat, Field, type FieldEvent, type FieldParams } from '../src/core/field';
+import { Game } from '../src/core/game';
+import { Rng } from '../src/core/rng';
+import { newState } from '../src/core/state';
+
+function play(p: FieldParams, sec: number, active: boolean, seed = 5): { units: number; n: number; ev: FieldEvent[]; f: Field } {
+  const f = new Field(new Rng(seed)); f.populate(p);
+  let units = 0, n = 0; const ev: FieldEvent[] = []; let inp = { on: active, dx: 1, dy: 0 };
+  for (let k = 0; k < sec * 60; k++) {
+    if (active && k % 15 === 0) inp = botInput(f, p);
+    for (const e of f.step(1 / 60, inp, p)) { ev.push(e); if (e.t === 'absorb') { units += e.units; n++; } }
+  }
+  return { units: units / sec, n: n / sec, ev, f };
+}
+
+describe('Spielfeld', () => {
+  it('liefert die Einheiten, mit denen die Simulation rechnet', () => {
+    const g = new Game(newState(0, 1)); const base = g.activeUnits();
+    for (const [reach, speed] of [[1, 1], [1.5, 1], [2, 1.2], [2.8, 1.4]] as const) {
+      let u = 0; for (const growth of [0.1, 0.5, 0.9]) u += play({ ...baseParams(), reach, speed, growth }, 90, true).units / 3;
+      const formula = base * reach ** 0.45 * speed;
+      // Der Bot spielt etwas besser als ein Mensch: 1,0- bis 1,45-fach
+      expect(u / formula).toBeGreaterThan(1); expect(u / formula).toBeLessThan(1.45);
+    }
+  });
+  it('gibt aktiv mehrere Treffer pro Sekunde und treibt ohne Finger weiter', () => {
+    expect(play(baseParams(), 60, true).n).toBeGreaterThan(3);
+    const idle = play(baseParams(), 60, false).n; expect(idle).toBeGreaterThan(0.2); expect(idle).toBeLessThan(2);
+  });
+  it('lässt Größeres sanft abprallen und frisst es nie', () => {
+    const r = play({ ...baseParams(), growth: 0 }, 60, true);
+    for (const e of r.ev) if (e.t === 'absorb') expect(e.it.sp !== '' || canEat(1.06, e.it.r)).toBe(true);
+    const f = new Field(new Rng(2)), p = baseParams(); const big = f.make(4, 3, 0); big.vx = big.vy = 0;
+    let hit = 0; for (let i = 0; i < 90; i++) for (const e of f.step(1 / 60, { on: true, dx: 1, dy: 0 }, p)) if (e.t === 'bounce') hit++;
+    expect(hit).toBeGreaterThan(0); expect(Math.hypot(big.x - f.x, big.y - f.y)).toBeGreaterThan(big.r * 0.9);
+  });
+  it('Serie klingt weich ab statt abzubrechen', () => {
+    const p = baseParams(), f = new Field(new Rng(1)); f.heat = 60; f.sinceEat = 0; let prev = f.heat;
+    for (let i = 0; i < 300; i++) { f.items = []; f.step(1 / 60, { on: false, dx: 0, dy: 0 }, { ...p, spawn: 0 }); expect(prev - f.heat).toBeLessThan(0.5); prev = f.heat; }
+    expect(f.heat).toBeGreaterThan(10); expect(f.heat).toBeLessThan(40);
+  });
+  it('bleibt mit allen Regeln stabil', () => {
+    const p: FieldParams = { ...baseParams(), funkel: 0.2, dash: true, crack: true, ring: true, eruption: true, helpers: 4, chain: true, births: true, current: true, lens: true, portal: true, reach: 2.5, growth: 1 };
+    const r = play(p, 60, true); r.f.charge = 1; expect(r.f.erupt(p)).toBe(true); expect(r.f.dash(p)).toBe(true);
+    expect(r.f.items.length).toBeLessThan(260); for (const i of r.f.items) expect(Number.isFinite(i.x + i.y + i.r)).toBe(true);
+    expect(r.ev.some((e) => e.t === 'break')).toBe(true);
+  });
+});

@@ -1,0 +1,439 @@
+import { Rng } from './rng';
+
+/**
+ * Das Spielfeld: reine Logik in Bildschirm-nahen Einheiten (Bildbreite = 10).
+ * Die Grafik liest nur, die Balance sieht nur die „Einheiten“ in den Ereignissen.
+ */
+export type Klass = 0 | 1 | 2 | 3 | 4; // Krümel, klein, mittel, groß, Riese
+export const RIESE: Klass = 4;
+
+export type Special = '' | 'funkel' | 'nebel' | 'welt' | 'kind' | 'komet' | 'stern' | 'portal' | 'linse' | 'gold';
+
+export interface Item {
+  id: number; k: Klass; sp: Special;
+  x: number; y: number; vx: number; vy: number;
+  r: number; units: number;
+  rot: number; vr: number; seed: number; hue: number;
+  age: number;
+  /** 0 frei, >0 eingefangen (Fortschritt 0..1) */
+  caught: number; dist: number; ang: number; d0: number; spin: number;
+  /** Wackeln nach dem Abprallen, klingt ab */
+  wob: number;
+  /** Risse durch Anstupsen */
+  hits: number;
+  data: number;
+}
+
+export type FieldEvent =
+  | { t: 'catch'; it: Item }
+  | { t: 'absorb'; it: Item; units: number; serie: number; by: number }
+  | { t: 'bounce'; it: Item; nx: number; ny: number; force: number }
+  | { t: 'crack'; it: Item; nx: number; ny: number }
+  | { t: 'break'; it: Item }
+  | { t: 'dash' } | { t: 'eruption'; power: number }
+  | { t: 'birth'; x: number; y: number }
+  | { t: 'chain'; hue: number; n: number; x: number; y: number }
+  | { t: 'lens'; it: Item }
+  | { t: 'portal'; it: Item };
+
+export interface FieldParams {
+  reach: number; speed: number; serieMax: number; serieHold: number;
+  /** Wachstum in der Stufe 0..1 */
+  growth: number;
+  spawn: number;
+  funkel: number; nebel: number; welt: number;
+  dash: boolean; crack: boolean; ring: boolean; eruption: boolean; helpers: number;
+  chain: boolean; births: boolean; current: boolean; lens: boolean; portal: boolean;
+  /** Anziehung auf Entferntes */
+  far: number;
+}
+export const baseParams = (): FieldParams => ({
+  reach: 1, speed: 1, serieMax: 1, serieHold: 1, growth: 0, spawn: 1, funkel: 0, nebel: 0, welt: 0,
+  dash: false, crack: false, ring: false, eruption: false, helpers: 0, chain: false, births: false,
+  current: false, lens: false, portal: false, far: 1,
+});
+
+export interface FieldInput { on: boolean; dx: number; dy: number }
+
+const SPAWN_W = [0.46, 0.3, 0.14, 0.065, 0.035];
+const KLASS_R: [number, number][] = [[0.13, 0.19], [0.2, 0.31], [0.36, 0.5], [0.6, 0.82], [1.35, 2.3]];
+const KLASS_U = [1, 2, 4.6, 11, 30];
+/** gemessen mit dem Feld-Bot (tests/field.test.ts): ein ordentlicher Spieler erreicht etwa 2/3 Einheit/s */
+export const UNIT_NORM = 0.0275;
+
+export const coreRadius = (growth: number): number => 0.5 + 0.55 * Math.pow(Math.min(1, Math.max(0, growth)), 0.8);
+export const canEat = (coreR: number, itemR: number): boolean => itemR <= coreR * 0.92;
+
+export class Field {
+  items: Item[] = [];
+  x = 0; y = 0; vx = 0; vy = 0;
+  r = 0.5;
+  halfW = 5; halfH = 10.8;
+  /** Serie: Wärme, klingt weich ab */
+  heat = 0; sinceEat = 9; serieN = 0;
+  /** 0..1: wie aktiv gerade gespielt wird */
+  swing = 0;
+  dashT = 0; dashCd = 0;
+  charge = 0;
+  ringA = 0;
+  chainHue = -1; chainN = 0;
+  time = 0;
+  events: FieldEvent[] = [];
+  helpers: { x: number; y: number; a: number; cd: number }[] = [];
+  private nextId = 1;
+  private wander = 0;
+  private birthT = 0;
+  constructor(public rng: Rng) {}
+
+  serieBonus(p: FieldParams): number { return 1 + p.serieMax * (1 - Math.exp(-this.heat / 26)); }
+  reachR(p: FieldParams): number { return this.r + 1.15 * p.reach + (this.dashT > 0 ? 0.5 : 0); }
+
+  make(k: Klass, x: number, y: number, sp: Special = ''): Item {
+    const g = this.rng;
+    const [a, b] = KLASS_R[k]!;
+    const r = sp === 'funkel' || sp === 'gold' ? 0.17 : sp === 'nebel' ? 0.34 : sp === 'welt' ? 0.4 : g.range(a, b);
+    const sl = k === 4 ? 0.12 : 0.5;
+    const it: Item = {
+      id: this.nextId++, k, sp, x, y, vx: g.range(-sl, sl), vy: g.range(-sl, sl), r, units: KLASS_U[k]! * (0.85 + 0.3 * g.next()),
+      rot: g.range(0, 6.28), vr: g.range(-0.8, 0.8) * (k === 4 ? 0.15 : 1), seed: g.next(), hue: g.int(3), age: 0,
+      caught: 0, dist: 0, ang: 0, d0: 1, spin: g.chance(0.5) ? 1 : -1, wob: 0, hits: 0, data: 0,
+    };
+    if (sp === 'funkel') it.units = 14;
+    if (sp === 'gold') it.units = 5;
+    if (sp === 'komet') { it.units = 9; it.r = 0.26; }
+    if (sp === 'nebel' || sp === 'welt' || sp === 'portal' || sp === 'linse') it.units = 0;
+    if (sp === 'linse' || sp === 'portal') { it.r = 0.7; it.vx *= 0.2; it.vy *= 0.2; }
+    this.items.push(it);
+    return it;
+  }
+
+  private rimPoint(): [number, number] {
+    // bevorzugt vor der Bewegungsrichtung, immer knapp außerhalb des Bildes
+    const g = this.rng;
+    const w = this.halfW + 2.4, h = this.halfH + 2.4;
+    const sp = Math.hypot(this.vx, this.vy);
+    for (let n = 0; n < 6; n++) {
+      const t = g.next() * (2 * w + 2 * h);
+      let px: number, py: number;
+      if (t < w * 2) { px = t - w; py = g.chance(0.5) ? h : -h; } else { px = g.chance(0.5) ? w : -w; py = (t - 2 * w) - h; }
+      const dot = sp > 0.5 ? (px * this.vx + py * this.vy) / (sp * Math.hypot(px, py)) : 1;
+      if (dot > -0.1 || n === 5) return [this.x + px, this.y + py];
+    }
+    return [this.x + w, this.y];
+  }
+
+  /** Feld frisch füllen, z. B. beim Start oder nach dem Zoom */
+  populate(p: FieldParams, clearAll = true): void {
+    if (clearAll) this.items = [];
+    const n = this.target(p);
+    let guard = 0;
+    while (this.items.length < n && guard++ < 500) {
+      const x = this.x + this.rng.range(-1, 1) * (this.halfW + 2), y = this.y + this.rng.range(-1, 1) * (this.halfH + 2);
+      const k = this.rollKlass();
+      const d = Math.hypot(x - this.x, y - this.y);
+      if (d < (k === 4 ? 5 : 1.6)) continue;
+      if (k === 4 && this.giantNear(x, y)) continue;
+      this.make(k, x, y);
+    }
+  }
+  private giantNear(x: number, y: number): boolean {
+    return this.items.some((i) => i.k === 4 && Math.hypot(i.x - x, i.y - y) < 5.5);
+  }
+  private target(p: FieldParams): number {
+    const area = (2 * this.halfW + 4.8) * (2 * this.halfH + 4.8);
+    return Math.min(150, Math.round(area * 0.185 * p.spawn));
+  }
+  private rollKlass(): Klass {
+    let t = this.rng.next();
+    for (let i = 0; i < 5; i++) { t -= SPAWN_W[i]!; if (t < 0) return i as Klass; }
+    return 0;
+  }
+
+  /** Beim Aufstieg: alles schrumpft weg, neue Größenordnung */
+  zoomOut(p: FieldParams): void {
+    const f = 0.13;
+    for (const i of this.items) {
+      i.x = this.x + (i.x - this.x) * f; i.y = this.y + (i.y - this.y) * f;
+      i.r *= f; i.units = Math.max(i.units * 0.04, 0.4); i.caught = 0;
+    }
+    this.items = this.items.filter((i) => i.r > 0.05 && i.sp === '');
+    for (const i of this.items) i.k = 0;
+    this.r = coreRadius(p.growth);
+    this.populate(p, false);
+  }
+
+  dash(p: FieldParams): boolean {
+    if (!p.dash || this.dashCd > 0) return false;
+    this.dashT = 0.38; this.dashCd = 1.6;
+    const s = Math.hypot(this.vx, this.vy);
+    const a = s > 0.3 ? Math.atan2(this.vy, this.vx) : this.rng.range(0, 6.28);
+    this.vx = Math.cos(a) * 17; this.vy = Math.sin(a) * 17;
+    this.events.push({ t: 'dash' });
+    return true;
+  }
+
+  erupt(p: FieldParams): boolean {
+    if (!p.eruption || this.charge < 1) return false;
+    this.charge = 0;
+    this.wave(9, true);
+    this.events.push({ t: 'eruption', power: 1 });
+    return true;
+  }
+
+  /** alles Essbare im Umkreis einfangen */
+  wave(radius: number, force = false): number {
+    let n = 0;
+    for (const i of this.items) {
+      const d = Math.hypot(i.x - this.x, i.y - this.y);
+      if (i.caught === 0 && d < radius && (canEat(this.r, i.r) || (force && i.k === 3))) { this.grab(i, d); n++; }
+    }
+    return n;
+  }
+
+  private grab(i: Item, d: number): void {
+    i.caught = 1e-4; i.d0 = i.dist = Math.max(d, 0.01);
+    i.ang = Math.atan2(i.y - this.y, i.x - this.x);
+    // Wirbel passend zur Relativbewegung, damit es natürlich kippt
+    const cross = Math.cos(i.ang) * (i.vy - this.vy) - Math.sin(i.ang) * (i.vx - this.vx);
+    if (Math.abs(cross) > 0.4) i.spin = Math.sign(cross);
+    this.events.push({ t: 'catch', it: i });
+  }
+
+  private eat(i: Item, p: FieldParams, by: number): void {
+    const special = i.sp !== '' && i.units === 0;
+    if (!special) {
+      this.heat = Math.min(200, this.heat + 0.75 + 0.25 * i.k);
+      this.sinceEat = 0; this.serieN++;
+      if (p.eruption) this.charge = Math.min(1, this.charge + 0.006);
+    }
+    const bonus = this.serieBonus(p);
+    let units = i.units * UNIT_NORM * bonus;
+    if (p.lens && i.data === 2) units *= 2;
+    this.events.push({ t: 'absorb', it: i, units, serie: bonus, by });
+    if (p.chain && i.sp === '' && by === 0) {
+      if (i.hue === this.chainHue) {
+        this.chainN++;
+        if (this.chainN % 4 === 0) {
+          this.events.push({ t: 'chain', hue: i.hue, n: this.chainN, x: i.x, y: i.y });
+          // Farbkette: alles Gleichfarbige im Bild kommt mit
+          for (const o of this.items) if (o !== i && o.sp === '' && o.hue === i.hue && o.caught === 0 && canEat(this.r, o.r)) {
+            const d = Math.hypot(o.x - this.x, o.y - this.y);
+            if (d < 5) this.grab(o, d);
+          }
+        }
+      } else { this.chainHue = i.hue; this.chainN = 1; }
+    }
+  }
+
+  step(dt: number, input: FieldInput, p: FieldParams): FieldEvent[] {
+    this.events = [];
+    dt = Math.min(dt, 0.05);
+    this.time += dt;
+    const g = this.rng;
+    const tr = coreRadius(p.growth);
+    this.r += (tr - this.r) * Math.min(1, dt * 3);
+    const R = this.reachR(p);
+
+    // --- Kern bewegen
+    const vmax = 5.4 * p.speed;
+    let tx = 0, ty = 0;
+    let resp = 7;
+    if (input.on) {
+      const m = Math.hypot(input.dx, input.dy);
+      const f = m > 1 ? 1 / m : 1;
+      tx = input.dx * f * vmax; ty = input.dy * f * vmax;
+      this.swing = Math.min(1, this.swing + dt * (m > 0.15 ? 1.6 : 0.2));
+    } else {
+      this.swing = Math.max(0, this.swing - dt * 0.35);
+      // sanftes Treiben zum nächsten kleinen Ding
+      this.wander += g.range(-1, 1) * dt * 2.2;
+      let best: Item | null = null, bd = 6;
+      for (const i of this.items) if (i.caught === 0 && canEat(this.r, i.r)) {
+        const d = Math.hypot(i.x - this.x, i.y - this.y);
+        if (d < bd) { bd = d; best = i; }
+      }
+      const a = best ? Math.atan2(best.y - this.y, best.x - this.x) + Math.sin(this.wander) * 0.7 : this.wander;
+      tx = Math.cos(a) * 0.75; ty = Math.sin(a) * 0.75;
+      resp = 1.2;
+    }
+    this.dashCd = Math.max(0, this.dashCd - dt);
+    if (this.dashT > 0) { this.dashT -= dt; resp = 1.5; }
+    if (p.current) {
+      // Spiralarm-Strömung trägt in Bewegungsrichtung
+      const a = Math.sin(this.x * 0.12 + this.y * 0.07) * 2.4 + this.time * 0.02;
+      tx += Math.cos(a) * 1.3 * (input.on ? 1 : 0.4); ty += Math.sin(a) * 1.3 * (input.on ? 1 : 0.4);
+    }
+    const e = 1 - Math.exp(-resp * dt);
+    this.vx += (tx - this.vx) * e; this.vy += (ty - this.vy) * e;
+    this.x += this.vx * dt; this.y += this.vy * dt;
+
+    // --- Serie klingt sanft ab
+    this.sinceEat += dt;
+    const hold = 1.4 * p.serieHold;
+    if (this.sinceEat > hold) this.heat *= Math.exp(-dt * 0.28 / p.serieHold);
+    if (this.heat < 0.5) { this.serieN = 0; }
+
+    // --- eigener Ring (Riesenplanet)
+    if (p.ring) this.ringA += dt * 1.6;
+
+    // --- Helfer (eigene Planeten)
+    while (this.helpers.length < p.helpers) this.helpers.push({ x: this.x, y: this.y, a: this.helpers.length * 2.4, cd: 0 });
+    if (this.helpers.length > p.helpers) this.helpers.length = p.helpers;
+    this.helpers.forEach((h, n) => {
+      h.a += dt * (1.1 - n * 0.12);
+      const hr = this.r + 1.5 + n * 0.55;
+      const hx = this.x + Math.cos(h.a) * hr, hy = this.y + Math.sin(h.a) * hr;
+      const f = 1 - Math.exp(-dt * 8);
+      h.x += (hx - h.x) * f; h.y += (hy - h.y) * f; h.cd -= dt;
+    });
+
+    // --- Dinge
+    const limX = this.halfW + 4.2, limY = this.halfH + 4.2;
+    const kept: Item[] = [];
+    for (const i of this.items) {
+      i.age += dt; i.rot += i.vr * dt; i.wob *= Math.exp(-dt * 3.2);
+      if (i.caught > 0) {
+        // Spirale: Abstand fällt beschleunigt, Winkel dreht schneller je näher
+        i.caught += dt / (0.26 + 0.09 * i.d0 + 0.05 * i.k);
+        const c = Math.min(1, i.caught);
+        const wind = c < 0.16 ? -0.35 * Math.sin((c / 0.16) * Math.PI) * 0.12 : 0; // kurzes Zurückweichen
+        i.dist = i.d0 * (1 - c * c * (1.6 - 0.6 * c)) - i.d0 * wind;
+        i.ang += i.spin * dt * (1.2 + 5.5 * c * c);
+        const ox = i.x, oy = i.y;
+        i.x = this.x + Math.cos(i.ang) * i.dist; i.y = this.y + Math.sin(i.ang) * i.dist;
+        i.vx = (i.x - ox) / dt; i.vy = (i.y - oy) / dt;
+        if (c >= 1 || i.dist < this.r * 0.55) { this.eat(i, p, 0); continue; }
+        kept.push(i); continue;
+      }
+      const dx = i.x - this.x, dy = i.y - this.y, d = Math.hypot(dx, dy) || 1e-3;
+      if (Math.abs(dx) > limX || Math.abs(dy) > limY) { if (i.sp !== 'portal' && i.sp !== 'linse' || i.age > 5) continue; }
+      const edible = canEat(this.r, i.r) || (i.sp !== '' && i.sp !== 'portal' && i.sp !== 'linse');
+
+      if (i.sp === 'linse' || i.sp === 'portal') {
+        if (d < this.r + i.r && i.data === 0) { i.data = 1; this.events.push(i.sp === 'linse' ? { t: 'lens', it: i } : { t: 'portal', it: i }); if (i.sp === 'portal') continue; }
+        if (i.sp === 'linse') for (const o of this.items) if (o.sp === '' && o.data === 0 && Math.hypot(o.x - i.x, o.y - i.y) < 1.7) o.data = 2;
+        i.x += i.vx * dt; i.y += i.vy * dt; kept.push(i); continue;
+      }
+
+      if (i.sp === 'funkel') {
+        // weicht verspielt aus, wird aber müde
+        const tired = Math.max(0.25, 1 - i.age * 0.09);
+        if (d < 3.4) { const f = 9 * tired * (1 - d / 3.4); i.vx += (dx / d) * f * dt - (dy / d) * f * dt * i.spin; i.vy += (dy / d) * f * dt + (dx / d) * f * dt * i.spin; }
+        const s = Math.hypot(i.vx, i.vy), mx = 3.6 * tired;
+        if (s > mx) { i.vx *= mx / s; i.vy *= mx / s; }
+      } else if (i.sp === 'welt' || i.sp === 'nebel') {
+        i.vx *= 1 - dt * 0.4; i.vy *= 1 - dt * 0.4;
+        i.vx += Math.cos(i.age * 0.7 + i.seed * 9) * dt * 0.5; i.vy += Math.sin(i.age * 0.6 + i.seed * 7) * dt * 0.5;
+        // wartet geduldig und kommt sogar etwas näher
+        if (d > 3.5) { i.vx -= (dx / d) * dt * 0.7; i.vy -= (dy / d) * dt * 0.7; }
+      }
+
+      if (edible) {
+        if (d < R + i.r * 0.5) { this.grab(i, d); kept.push(i); continue; }
+        const RF = R * 2.1 * p.far;
+        if (d < RF && i.sp !== 'funkel') {
+          const f = 5.2 * (1 - d / RF) ** 2 * (0.4 + 0.6 * this.swing);
+          i.vx -= (dx / d) * f * dt; i.vy -= (dy / d) * f * dt;
+        }
+        if (p.ring && Math.abs(d - (this.r + 1.9)) < 0.3) { const ra = Math.atan2(dy, dx); if (Math.cos((ra - this.ringA) * 2) > 0) { this.grab(i, d); kept.push(i); continue; } }
+        let taken = false;
+        for (const h of this.helpers) if (h.cd <= 0 && Math.hypot(i.x - h.x, i.y - h.y) < 0.55 + i.r) { h.cd = 0.25; this.eat(i, p, 1); taken = true; break; }
+        if (taken) continue;
+      } else {
+        // Größeres: sanft abprallen
+        const min = this.r + i.r * 0.96;
+        if (d < min) {
+          const nx = dx / d, ny = dy / d;
+          const pen = min - d;
+          const rel = this.vx * nx + this.vy * ny;
+          this.x -= nx * pen * 0.8; this.y -= ny * pen * 0.8;
+          if (rel > 0) {
+            const bounce = 1.55 * rel;
+            this.vx -= nx * bounce; this.vy -= ny * bounce;
+            const push = i.k === 4 ? 0.12 : 0.5;
+            i.vx += nx * rel * push; i.vy += ny * rel * push;
+            i.vr += (nx * this.vy - ny * this.vx) * 0.1;
+            if (rel > 0.6) {
+              i.wob = Math.min(1, 0.3 + rel * 0.1);
+              if (p.crack && rel > 1.6) {
+                i.hits++;
+                const need = i.k === 4 ? 4 : 2;
+                if (i.hits >= need) { this.shatter(i, kept); continue; }
+                this.events.push({ t: 'crack', it: i, nx, ny });
+              } else this.events.push({ t: 'bounce', it: i, nx, ny, force: rel });
+            }
+          }
+        }
+      }
+      if (i.sp !== 'funkel' && i.sp !== 'komet') { const q = Math.exp(-dt * 0.35); const s = Math.hypot(i.vx, i.vy); if (s > 0.35) { i.vx *= q; i.vy *= q; } }
+      i.x += i.vx * dt; i.y += i.vy * dt;
+      kept.push(i);
+    }
+    this.items = kept;
+
+    // --- Nachschub
+    const want = this.target(p);
+    let budget = 4;
+    while (this.items.length < want && budget-- > 0) {
+      const [x, y] = this.rimPoint();
+      const k = this.rollKlass();
+      if (k === 4 && this.giantNear(x, y)) continue;
+      const it = this.make(k, x, y);
+      const a = Math.atan2(this.y - y, this.x - x) + g.range(-1, 1);
+      if (k < 4) { it.vx += Math.cos(a) * 0.35; it.vy += Math.sin(a) * 0.35; }
+    }
+    if (p.funkel > 0 && g.chance(dt * p.funkel) && this.count('funkel') < 3) { const [x, y] = this.inner(); this.make(0, x, y, 'funkel'); }
+    if (p.lens && g.chance(dt / 14) && this.count('linse') < 1) { const [x, y] = this.rimPoint(); this.make(2, x, y, 'linse'); }
+    if (p.portal && g.chance(dt / 40) && this.count('portal') < 1) { const [x, y] = this.rimPoint(); this.make(2, x, y, 'portal'); }
+    if (p.births && input.on) {
+      this.birthT += dt;
+      if (this.birthT > 7) {
+        this.birthT = 0;
+        const s = Math.hypot(this.vx, this.vy) || 1;
+        const bx = this.x - (this.vx / s) * 2.6, by = this.y - (this.vy / s) * 2.6;
+        this.events.push({ t: 'birth', x: bx, y: by });
+        for (let n = 0; n < 5; n++) { const a = (n / 5) * 6.28; const it = this.make(1, bx + Math.cos(a) * 0.5, by + Math.sin(a) * 0.5, 'stern'); it.vx = Math.cos(a) * 1.4; it.vy = Math.sin(a) * 1.4; it.r = 0.2; it.units = 3; }
+      }
+    }
+    return this.events;
+  }
+
+  private inner(): [number, number] {
+    const a = this.rng.range(0, 6.28);
+    return [this.x + Math.cos(a) * (this.halfW + 0.8), this.y + Math.sin(a) * (this.halfH * 0.7)];
+  }
+  count(sp: Special): number { let n = 0; for (const i of this.items) if (i.sp === sp) n++; return n; }
+
+  private shatter(i: Item, kept: Item[]): void {
+    this.events.push({ t: 'break', it: i });
+    const n = i.k === 4 ? 9 : 4;
+    const before = this.items.length;
+    for (let q = 0; q < n; q++) {
+      const a = (q / n) * 6.28 + this.rng.next();
+      const it = this.make(q % 3 === 0 ? 2 : 1, i.x + Math.cos(a) * i.r * 0.6, i.y + Math.sin(a) * i.r * 0.6);
+      it.r = Math.min(it.r, this.r * 0.8); it.vx = Math.cos(a) * 3.2; it.vy = Math.sin(a) * 3.2; it.units *= 1.4;
+      kept.push(it);
+    }
+    this.items.length = before; // make() hat an die alte Liste angehängt
+  }
+
+  /** etwas Besonderes am Bildrand erscheinen lassen */
+  spawnSpecial(sp: Special): Item { const [x, y] = this.inner(); return this.make(1, x, y, sp); }
+}
+
+/** Einfacher Spieler: steuert das wertvollste nahe Ding an. Für Tests und Kalibrierung. */
+export function botInput(f: Field, p: FieldParams): FieldInput {
+  let bx = 0, by = 0, best = 0;
+  for (const i of f.items) {
+    if (i.caught > 0 || i.sp === 'portal' || i.sp === 'linse') continue;
+    if (!canEat(f.r, i.r) && i.sp === '') continue;
+    const d = Math.hypot(i.x - f.x, i.y - f.y);
+    if (d > 7) continue;
+    let s = 0;
+    for (const o of f.items) if (o.caught === 0 && canEat(f.r, o.r) && Math.hypot(o.x - i.x, o.y - i.y) < f.reachR(p)) s += o.units;
+    s = (s + i.units) / (d + 1.2);
+    if (s > best) { best = s; bx = i.x - f.x; by = i.y - f.y; }
+  }
+  const m = Math.hypot(bx, by);
+  return m > 0 ? { on: true, dx: bx / m, dy: by / m } : { on: true, dx: 1, dy: 0 };
+}
