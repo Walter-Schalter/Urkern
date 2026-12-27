@@ -13,6 +13,7 @@ const FUNKEL: KindDef = { name: 'Funkelsplitter', geo: 'crystal', pat: 'eis', a:
 const PERLE: KindDef = { name: 'Perle', geo: 'ball', pat: 'hof', a: '#fff0f6', b: '#f07ab0', glow: 0.25 };
 const KOMET: KindDef = { name: 'Komet', geo: 'eis', pat: 'eis', a: '#f0fcff', b: '#4ab0ff', glow: 0.5 };
 const NEBEL: KindDef = { name: 'Nebel', geo: 'cloud', pat: 'nebel', a: '#ffd0fa', b: '#7a4bff', glow: 0.2 };
+const NEBEL1: KindDef = { ...NEBEL, a: '#d8fff8', b: '#1fb8e8', glow: 0.4 }; const NEBEL2: KindDef = { ...NEBEL, a: '#fff6c8', b: '#ff9a2a', glow: 0.55 };
 const KEIM: KindDef = { name: 'Welt', geo: 'huelle', pat: 'gelaende', a: '#8af0a0', b: '#2a7aff', glow: 0.1 };
 const TOR: KindDef = { name: 'Portal', geo: 'loch', pat: 'loch', a: '#ffe8ff', b: '#a03aff', glow: 1 };
 const TEIL: KindDef = { name: 'Bruchstück', geo: 'rock', pat: 'facette', a: '#ffffff', b: '#888888', glow: 0 };
@@ -55,7 +56,7 @@ export class ItemsView extends THREE.Group {
     const lift = n > 0 && !st.krumen ? 0.24 : 0;
     const list: [string, KindDef, number, number][] = [
       ['0', crumb, 90, lift], ['1', st.kinds[0], 80, 0], ['2', st.kinds[1], 50, 0], ['3', st.kinds[2], 36, 0], ['4', st.giant, 14, 0],
-      ['funkel', FUNKEL, 24, 0], ['komet', KOMET, 40, 0], ['perle', PERLE, 40, 0], ['nebel', NEBEL, 6, 0], ['welt', KEIM, 4, 0], ['portal', TOR, 2, 0], ['linse', LINSE, 2, 0], ['teil', TEIL, 60, 0],
+      ['funkel', FUNKEL, 24, 0], ['komet', KOMET, 40, 0], ['perle', PERLE, 40, 0], ['nebel', NEBEL, 6, 0], ['nebel1', NEBEL1, 4, 0], ['nebel2', NEBEL2, 4, 0], ['welt', KEIM, 4, 0], ['portal', TOR, 2, 0], ['linse', LINSE, 2, 0], ['teil', TEIL, 60, 0],
     ];
     this.auch.clear();
     for (const [key, k, cap] of [...list]) if (k.auch) { this.auch.add(key); list.push([key + 'b', k.auch, cap, 0]); }
@@ -71,7 +72,7 @@ export class ItemsView extends THREE.Group {
     const C = [['#8ae6ff', '#1f6cff'], ['#ffe98a', '#ff9a1f'], ['#ff9ad8', '#e0288a']];
     for (const k of ['0', '1', '2', '3', '0b', '1b', '2b', '3b']) { const s = this.slots.get(k); if (!s) continue; s.a = C.map((x) => col(x[0]!)); s.b = C.map((x) => col(x[1]!)); }
   }
-  key(i: Item): string { return i.sp === '' ? (this.auch.has(String(i.k)) && (i.seed * 7.3) % 1 > 0.52 ? i.k + 'b' : String(i.k)) : i.sp === 'gold' ? 'funkel' : i.sp === 'stern' ? '1' : this.slots.has(i.sp) ? i.sp : '1'; }
+  key(i: Item): string { return i.sp === '' ? (this.auch.has(String(i.k)) && (i.seed * 7.3) % 1 > 0.52 ? i.k + 'b' : String(i.k)) : i.sp === 'gold' ? 'funkel' : i.sp === 'nebel' && i.hits ? 'nebel' + i.hits : i.sp === 'stern' ? '1' : this.slots.has(i.sp) ? i.sp : '1'; }
   color(i: Item): THREE.Color { const s = this.slots.get(this.key(i))!; return s.a[i.hue % 3]!; }
 
   update(f: Field, t: number, zoom: number, dt: number): void {

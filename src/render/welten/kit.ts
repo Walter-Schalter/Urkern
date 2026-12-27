@@ -249,6 +249,8 @@ export class WeltView extends THREE.Group {
   }
   private plus(m: THREE.Mesh | THREE.Points, an: THREE.Object3D): void { an.add(m); this.extra.push(m); }
   mutation(m: number[]): void {
+    // Ringe nehmen die Farben der Mutation an
+    this.bau.ringe.forEach((r, i) => { const x = this.extra[i]!.material as THREE.ShaderMaterial, q = m.length ? MF[m[0]!] : undefined; (x.uniforms.a!.value as THREE.Color).set(r.c); (x.uniforms.b!.value as THREE.Color).set(r.c2); if (q && m[0] !== 1) { (x.uniforms.a!.value as THREE.Color).lerp(new THREE.Color(q.c), 0.8); (x.uniforms.b!.value as THREE.Color).lerp(new THREE.Color(q.c2 ?? q.c), 0.55).multiplyScalar(m[0] === 5 ? 0.6 : 0.85); } });
     const u = this.mat.uniforms.uMut!.value as Int32Array; u[0] = m[0] ?? 0; u[1] = m[1] ?? 0; for (const x of this.mf) { this.remove(x); x.geometry.dispose(); (x.material as THREE.Material).dispose(); } this.mf = [];
     if (this.fein > 0.7) for (const x of m) if (MF[x]) { const f = funkenPunkte(MF[x]!); this.mf.push(f); this.add(f); }
   }

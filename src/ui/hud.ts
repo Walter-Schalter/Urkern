@@ -60,6 +60,8 @@ export class Hud {
     if (this.tipT > 0) { this.tipT -= dt; if (this.tipT <= 0) this.tipBox.classList.remove('an'); }
     else if (this.queue.length) { const q = this.queue.shift()!; this.tipBox.replaceChildren(h('b', null, q.a), q.b); this.tipBox.classList.add('an'); this.tipT = 5.5; }
   }
+  /** auf der Bühne stört die Anzeige */
+  versteck(on: boolean): void { cls(this.root, 'buehne', on); }
   title(on: boolean): void { cls(this.titel, 'an', on); cls(this.root, 'ruhe', on); }
   tip(a: string, b: string): void { this.queue.push({ a, b }); }
   finger(on: boolean): void { cls(this.fing, 'an', on); }
@@ -71,6 +73,9 @@ export class Hud {
   }
   /** kurzes Lob über dem Kern */
   note(t: string): void { this.gain(innerWidth / 2, innerHeight * 0.34, t, 1.6); }
+  /** kleine Karte am oberen Rand: gefangene Welt */
+  private karte = h('div.fundkarte'); private karteT = 0;
+  fund(bild: HTMLElement, a: string, b: string, c: string): void { if (!this.karte.isConnected) this.root.append(this.karte); css(this.karte, '--c', c); this.karte.replaceChildren(bild, h('div', null, h('span', null, b), h('b', null, a))); this.karte.classList.add('an'); clearTimeout(this.karteT); this.karteT = window.setTimeout(() => this.karte.classList.remove('an'), 3200); }
   stageUp(n: number, dur: number): void { const s = stage(n); txt(this.upA, `Du bist jetzt ${s.art}`); txt(this.upB, s.name); css(this.up, '--d', dur + 's'); this.up.classList.remove('an'); void this.up.offsetWidth; this.up.classList.add('an'); this.shown = 0; }
   blitz(a: number): void { this.flash.animate([{ opacity: a }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }); }
 }

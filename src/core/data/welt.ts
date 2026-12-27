@@ -26,6 +26,6 @@ export const NEBEL: NebelArt[] = [
 ];
 
 /** Welt einer Familie: Schlüssel, Name, Text, Seltenheit 0–5 oder GEHEIM */
-export type WeltZeile = [id: string, name: string, text: string, selten: number];
+export type WeltZeile = [id: string, name: string, text: string, selten: number, /** nur bei Geheimem: kleiner Hinweis im Album */ hinweis?: string];
 export interface FamDef { id: string; name: string; col: string; /** Stufe, ab der ihre Welten auftauchen */ ab: number; welten: WeltZeile[] }
-export interface WeltDef { id: string; fam: FamDef; name: string; text: string; selten: number }
+export interface WeltDef { id: string; fam: FamDef; name: string; text: string; selten: number; hinweis?: string }

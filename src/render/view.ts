@@ -9,6 +9,9 @@ import { itemGeo } from './geo';
 import { ItemsView } from './items';
 import { ALL_PATS, col, Glows, ToonMesh, U } from './mat';
 import { Post } from './post';
+import { Buehne } from './buehne';
+import { Umlauf } from './umlauf';
+import { Vorschau } from './vorschau';
 
 export type Quality = 'niedrig' | 'mittel' | 'hoch' | 'akku';
 const Q: Record<Quality, { dpr: number; sky: number; every: number; parts: number; bloom: number }> = {
@@ -24,6 +27,8 @@ export class View {
   readonly back = new Backdrop(); readonly stars = new Stars();
   readonly items = new ItemsView(); readonly parts = new Particles(); readonly rings = new Rings(); readonly vortex = new Vortex(); readonly arc = new RingArc();
   readonly coreGlow = new Glows(3); readonly far = new Far(); readonly nah = new Near(); readonly blitze = new Blitze(); private post: Post | null = null; private hitN = 0;
+  readonly umlauf = new Umlauf((v, ok) => { void this.renderer.compileAsync(v, this.cam, this.scene).catch(() => undefined).then(ok); });
+  readonly buehne = new Buehne((v, s, c) => this.renderer.compileAsync(v, c, s)); vorschau!: Vorschau;
   core!: CoreView; private oldCore: CoreView | null = null;
   quality: Quality = 'mittel';
   shakeOn = true; flashOn = true;
@@ -44,7 +49,7 @@ export class View {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.info.autoReset = false;
-    this.scene.add(this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.arc, this.parts, this.far, this.nah, this.blitze);
+    this.scene.add(this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.arc, this.parts, this.far, this.nah, this.blitze, this.umlauf); this.vorschau = new Vorschau(this.renderer);
     this.coreGlow.renderOrder = -12;
     // Alle Muster einmal beim Start übersetzen, nie mitten im Spiel
     const warm = new THREE.Scene(); const g = itemGeo('metal'); for (const p of ALL_PATS) { const m = new ToonMesh(g, p, 1); m.count = 1; warm.add(m); }
@@ -60,7 +65,7 @@ export class View {
     this.dist = this.halfH / tan; this.cam.updateProjectionMatrix();
     this.back.size(Math.min(asp, 2.2), q.sky); this.items.schein = q.bloom ? 0.35 : 1;
     if (q.bloom) { this.post ??= new Post(); const p = this.renderer.getPixelRatio(); this.post.size(Math.round(w * p), Math.round(h * p), q.bloom, 4); }
-    PX.value = this.renderer.getPixelRatio() * h / (2 * tan);
+    PX.value = this.renderer.getPixelRatio() * h / (2 * tan); this.buehne.size(asp);
     this.parts.px = PX.value * 0.9; this.stars.u.asp!.value = asp; this.stars.u.px!.value = this.renderer.getPixelRatio();
   }
   setStage(n: number, zoom: boolean, dur = 2.1): void {
@@ -135,9 +140,16 @@ export class View {
     this.kick(4 + 4 * big); if (big >= 1) this.addShake(0.4);
   }
 
+  /** Zeitlupe für Besonderes */
+  tempo = 1;
   render(f: Field, p: FieldParams, dt: number, energy: number): void {
-    this.t += dt; const t = this.t, q = Q[this.quality]; U.uT.value = t;
+    dt *= this.tempo; this.t += dt; const t = this.t, q = Q[this.quality]; U.uT.value = t;
     f.halfW = this.halfW; f.halfH = this.halfH;
+    if (this.buehne.an) {
+      const b = this.buehne; b.update(dt, PX.value, this.shakeOn, this.flashOn); this.renderer.info.reset(); this.vorschau.schritt();
+      if (q.bloom && this.post) { this.post.comp.uniforms.pull!.value = 0; this.post.render(this.renderer, b.scene, b.cam); } else this.renderer.render(b.scene, b.cam); return;
+    }
+    this.vorschau.schritt();
     if (this.zoomT < 1) {
       this.zoomT = Math.min(1, this.zoomT + dt / this.zoomDur);
       const k = this.zoomT, e = k * k * (3 - 2 * k), ee = e * 0.6 + (1 - Math.pow(1 - e, 3)) * 0.4;
@@ -166,6 +178,7 @@ export class View {
     const R = f.reachR(p); this.vortex.position.set(f.x, f.y, -0.3); this.vortex.scale.setScalar(R * grow);
     this.phase += dt * (0.9 + energy * 3.2 + f.swing); this.vortex.u.p!.value += (Math.min(1, 0.25 + f.swing * 0.35 + energy * 0.5) - this.vortex.u.p!.value) * Math.min(1, dt * 5); this.vortex.u.ph!.value = this.phase; this.vortex.u.core!.value = f.r / R;
     this.arc.visible = p.ring && k >= 1; if (this.arc.visible) { this.arc.position.set(f.x, f.y, 0.1); this.arc.scale.setScalar(f.ringR(p)); this.arc.rotation.z = f.ringA; this.arc.u.c.value.copy(this.cC); this.arc.u.h.value = energy * 0.5; }
+    this.umlauf.visible = this.stageN >= 0; this.umlauf.update(f, dt, grow * (k < 1 ? Math.min(1, k * 1.4) : 1), Math.min(1, 0.5 + 0.075 * this.stageN), energy);
     // Spur
     this.trail += dt * (6 + sp * 5) * Q[this.quality].parts;
     while (this.trail > 1) { this.trail -= 1; const b = Math.random() * 6.28; this.parts.emit(f.x + Math.cos(b) * f.r * 0.6 * grow, f.y + Math.sin(b) * f.r * 0.6 * grow, -0.2, -f.vx * 0.12 + (Math.random() - 0.5) * 0.7, -f.vy * 0.12 + (Math.random() - 0.5) * 0.7, 0, 0.6 + Math.random() * 0.7, (0.12 + 0.12 * Math.random()) * (0.6 + sp * 0.12) * grow, Math.random() < 0.5 ? this.cB : this.cC); }

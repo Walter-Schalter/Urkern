@@ -12,6 +12,11 @@ import { css, h, txt } from './ui/dom';
 import { Hud } from './ui/hud';
 import { copies, openSettings } from './ui/settings';
 import { openSkills } from './ui/skills';
+import { kachel, openFund } from './ui/fund';
+import { openWelten } from './ui/welten';
+import { MUT, NEBEL, SELTEN } from './core/data/welt';
+import { WELT } from './core/data/welten';
+import { ablegen, type Fund, staerke, wunschname } from './core/welten';
 import { advice } from './core/goal';
 import { current, sheet } from './ui/sheet';
 
@@ -37,6 +42,7 @@ export class App {
     this.hud.onGlut(() => this.erupt());
     this.hud.nav([
       { id: 'skills', icon: 'skill', label: 'Skilltree', open: () => openSkills(this), show: () => this.game.s.stage >= 1, glow: () => { const c = this.game.cheapest(); return !!c && this.game.skillState(c) === 'kaufbar'; } },
+      { id: 'welten', icon: 'welt', label: 'Welten', open: () => openWelten(this, this.game.nebelZahl > 0 ? 'nebel' : 'umlauf'), show: () => this.game.s.bestStage >= 3, glow: () => this.game.nebelZahl > 0 || this.besserDa(), count: () => this.game.nebelZahl },
     ], () => { this.sound.tap(); });
     this.bind(canvas);
     addEventListener('resize', () => this.view.resize());
@@ -64,6 +70,21 @@ export class App {
     if (!ok) this.hud.tip('Speichern gesperrt', 'Dieser Browser erlaubt gerade kein Speichern. Sichere über die Einstellungen.');
     void persist();
   }
+  /** läuft in jedem Bild: Fund-Animationen und Krachen */
+  film: ((dt: number) => void) | null = null;
+  famCol(w: string): string { return WELT[w]?.fam.col ?? '#8a9aff'; }
+  private besserS = -1; private besserB = false;
+  private besserDa(): boolean { const g = this.game; if (this.besserS !== g.stand) { this.besserS = g.stand; this.besserB = g.besser(); } return this.besserB; }
+  private umlaufS = -1;
+  /** Umlauf im Bild an den Stand angleichen, die stärksten zuerst */
+  umlaufNeu(): void {
+    const s = this.game.s; this.umlaufS = this.game.stand; const l = s.umlauf.map((i) => s.welten.find((x) => x.i === i)!).filter(Boolean).sort((a, b) => staerke(b) - staerke(a));
+    this.view.umlauf.set(l.map((x) => ({ w: x.w, g: x.g, m: x.m, col: x.m.length ? MUT[x.m[0]!]!.col : SELTEN[WELT[x.w]?.selten ?? 0]!.col })));
+  }
+  /** Gefangener Weltkeim: kurzer Hinweis mit Bild, sehr Seltenes bekommt die große Bühne */
+  private keimGefangen(): void { this.game.gefangen(3); const f = this.game.keim(); if (f.stufe >= 3 && !current()) { let da: Fund | null = f; openFund(this, () => { const x = da; da = null; return x; }, 1, () => 0, false, () => void this.save()); return; } this.sound.fundWelt(WELT[f.w]!.selten); if (f.m.length) this.sound.mutation(f.m[0]!); this.vibe([20, 30, 30]); this.hud.fund(kachel(this, f.w, { g: f.g, m: f.m }), wunschname(f), f.neuW ? 'Neue Welt gefangen' : 'Welt gefangen', SELTEN[WELT[f.w]!.selten]!.col); }
+  /** nur für Bilder und Tests: einen bestimmten Fund zeigen */
+  probe(w: string, g: number, m: number[]): void { let da: Fund | null = ablegen(this.game.s, { w, g, m }); openFund(this, () => { const x = da; da = null; return x; }, 0, () => 0); }
   /** offenes Menü auffrischen */
   panelUpdate: (() => void) | null = null; private panelT = 0;
   vibePub(ms: number): void { this.vibe(ms); }
@@ -78,7 +99,7 @@ export class App {
 
   /** Spiel mit einem Zustand starten */
   private begin(s: State): void {
-    this.game = new Game(s); this.field = new Field(new Rng(this.game.rng.next() * 2 ** 32));
+    this.game = new Game(s); this.game.bergen(); this.besserS = this.umlaufS = -1; this.field = new Field(new Rng(this.game.rng.next() * 2 ** 32));
     this.applySettings();
     const away = elapsed(s.seen, this.now()); s.seen = this.now();
     const rep = this.game.offline(away); this.game.drain();
@@ -165,6 +186,7 @@ export class App {
     this.sound.buy(true);
     sh.body.append(h('div.mitte.heim', null, h('span.leise', null, `Du warst ${fmtTime(sec)} weg. Dein Kern ist weitergetrieben.`), h('div.heimkern', null, zahl, h('span', null, 'Materie eingesammelt')),
       rep.toP > rep.fromP + 0.01 || to > from ? h('div.wuchs', null, h('div.zeile', null, h('b', null, stage(to).name), h('span', null, 'Dein Kern ist gewachsen')), balken) : null,
+      rep.nebel ? h('span', { style: 'color:var(--a)' }, rep.nebel === 1 ? 'Ein Nebel hat sich bei dir gesammelt.' : `${fmt(D0.add(rep.nebel))} Nebel haben sich bei dir gesammelt.`) : null,
       wait ? h('span', { style: 'color:var(--a)' }, `${stage(this.game.s.stage + 1).name} ist zum Greifen nah. Der Aufstieg hat auf dich gewartet.`) : stau ? h('span', { style: 'color:var(--a)' }, 'Dein Kern hat viel Masse angestaut. Sie fließt ein, sobald du weiterspielst.') : null,
       to > from ? h('span', { style: 'color:var(--a)' }, `Und du bist gewachsen: ${stage(to).name}`) : null), h('button.knopf.stark', { style: 'width:100%', onclick: () => sh.close() }, 'Weiter wachsen')); zaehl();
   }
@@ -175,6 +197,7 @@ export class App {
     const g = this.game, f = this.field;
     for (const e of ev) {
       this.view.fx(e, f, this.energy);
+      if (e.t === 'absorb' && (e.it.sp === 'nebel' || e.it.sp === 'welt')) { if (e.it.sp === 'welt') this.keimGefangen(); else { g.gefangen(e.it.hits); this.sound.nebel(); this.vibe([15, 25, 20]); this.hud.note(NEBEL[e.it.hits]!.name + ' gefangen'); } this.stop = 0.05; continue; }
       if (e.t === 'absorb') {
         const st = g.s.stats; st.eaten++; st.bestSerie = Math.max(st.bestSerie, f.serieN); if (e.it.sp === 'funkel') st.funkel++;
         const got = g.eat(e.units, e.it.sp || (e.it.data === 9 ? 'bruch' : ''), e.schatz, f.swing < 0.3), big = e.it.k + (e.it.sp ? 2 : 0);
@@ -200,6 +223,8 @@ export class App {
     for (const e of ev) {
       if (e.t === 'stage') to = e.to;
       else if (e.t === 'rank') { this.view.celebrate(this.field, 0.25); this.sound.rank(); this.vibe(25); }
+      else if (e.t === 'nebel') { if (this.field.items.filter((i) => i.sp === 'nebel').length < 4) { this.game.treibt(e.art); this.field.spawnSpecial('nebel').hits = e.art; } else this.game.s.nebel[e.art]!++; }
+      else if (e.t === 'keim') { if (this.field.items.some((i) => i.sp === 'welt')) this.game.s.nebel[1]!++; else { this.game.treibt(3); this.field.spawnSpecial('welt'); } }
     }
     if (to >= 0) this.ascend(to, false);
   }
@@ -207,7 +232,7 @@ export class App {
   private ascend(n: number, quiet: boolean): void {
     const s = this.game.s, dur = s.set.short ? 1.2 : 2.4;
     this.view.celebrate(this.field, 1); this.sound.stageUp(); this.sound.setStage(n); if (s.set.flash) this.hud.blitz(0.35);
-    this.field.zoomOut(this.game.fieldParams()); this.view.setStage(n, true, dur); this.hud.theme(n); this.hud.stageUp(n, dur + 1.4); this.slow = dur * 0.55; this.vibe([40, 60, 90]);
+    this.game.bergen(); this.field.zoomOut(this.game.fieldParams()); this.view.setStage(n, true, dur); this.hud.theme(n); this.hud.stageUp(n, dur + 1.4); this.slow = dur * 0.55; this.vibe([40, 60, 90]);
     const d = stage(n), key = 'stufe' + n;
     if (!s.tips.includes(key)) { s.tips.push(key); setTimeout(() => this.hud.tip(d.neu, d.neuText), (dur + (quiet ? 1 : 0.6)) * 1000); }
     void this.save();
@@ -228,7 +253,7 @@ export class App {
   step(dt: number): void {
     const g = this.game, f = this.field, open = current() !== null || !this.started;
     if (g.progress() > 0.6) this.view.prepare(g.s.stage + 1);
-    this.view.covered = open;
+    this.view.covered = open; this.film?.(dt); this.hud.versteck(this.view.buehne.an); if (this.umlaufS !== g.stand && !this.view.buehne.an) this.umlaufNeu();
     const p = g.fieldParams(); this.slow = Math.max(0, this.slow - dt);
     const ts = this.stop > 0 ? 0.12 : this.slow > 0 ? 0.3 : 1; this.stop = Math.max(0, this.stop - dt);
     const inp = open ? { on: false, dx: 0, dy: 0 } : this.input;

@@ -105,7 +105,7 @@ export class Field {
   make(k: Klass, x: number, y: number, sp: Special = ''): Item {
     const g = this.rng;
     const [a, b] = KLASS_R[k]!;
-    const r = sp === 'funkel' || sp === 'gold' ? 0.17 : sp === 'nebel' ? 0.34 : sp === 'welt' ? 0.4 : g.range(a, b);
+    const r = sp === 'funkel' || sp === 'gold' ? 0.17 : sp === 'nebel' ? 0.5 : sp === 'welt' ? 0.5 : g.range(a, b);
     const sl = k === 4 ? 0.12 : 0.5;
     const it: Item = {
       id: this.nextId++, k, sp, x, y, vx: g.range(-sl, sl), vy: g.range(-sl, sl), r, units: KLASS_U[k]! * (0.85 + 0.3 * g.next()),

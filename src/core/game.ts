@@ -38,8 +38,9 @@ export class Game {
 
   // ---- Welten
   /** Summe der eingesetzten Welten: Ertrag als Vielfaches der eigenen Materie */
-  welt = 0; private albumLg = 0;
+  welt = 0; private albumLg = 0; /** zählt hoch, sobald sich am Umlauf etwas geändert haben kann */ stand = 0;
   private zaehleWelten(): void {
+    this.stand++;
     let w = 0; for (const id of this.s.umlauf) { const x = this.s.welten.find((y) => y.i === id); if (x) w += staerke(x); }
     this.welt = w * BAL.welt * this.st.welt; this.albumLg = Math.log10(1 + albumBonus(this.s)) + Math.log10(1 + this.st.stolz * albumZahl(this.s).arten);
   }
@@ -47,6 +48,12 @@ export class Game {
   glueck(art = 0): Glueck { return { glueck: this.st.glueck * NEBEL[art]!.glueck, groesse: this.st.groesse * Math.sqrt(NEBEL[art]!.glueck), mutation: this.st.mutation * Math.sqrt(NEBEL[art]!.glueck) }; }
   /** Nebel je Sekunde, aktiv und in Ruhe */
   nebelRate(swing: number): number { return this.s.bestStage < 3 ? 0 : (swing * BAL.nebelAktiv + BAL.nebelRuhe) * this.st.nebel; }
+  /** Etwas treibt sichtbar durchs Feld (Art 0–2 Nebel, 3 Weltkeim). Bis zum Einfangen ist es nur vorgemerkt. */
+  treibt(art: number): void { this.s.treib[art]!++; }
+  gefangen(art: number): void { if (this.s.treib[art]! > 0) this.s.treib[art]!--; if (art < 3) this.s.nebel[art]!++; }
+  /** Was beim Aufstieg, Beenden oder Neuladen noch trieb, kommt von selbst in die Sammlung */
+  bergen(): number { const t = this.s.treib, n = t.reduce((a, b) => a + b, 0); for (let i = 0; i < 3; i++) this.s.nebel[i]! += t[i]!; this.s.nebel[1]! += t[3]!; this.s.treib = [0, 0, 0, 0]; return n; }
+  get nebelZahl(): number { return this.s.nebel.reduce((a, b) => a + b, 0); }
   /** einen Nebel öffnen, seltenste zuletzt */
   oeffne(art = this.s.nebel.findIndex((n) => n > 0)): Fund | null {
     const s = this.s; if (art < 0 || !(s.nebel[art]! > 0)) return null; s.nebel[art]!--; s.stats.nebel++; const f = ablegen(s, ziehe(s, this.rng, this.glueck(art))); this.fuelle(); this.refresh(); return f;

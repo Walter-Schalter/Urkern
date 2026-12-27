@@ -30,6 +30,22 @@ if (what === 'skills') {
   await page.waitForTimeout(700); await page.screenshot({ path: '.shots/fuss' + end }); await page.locator('.rund').first().tap(); await page.waitForTimeout(900); await page.screenshot({ path: '.shots/skills' + end });
   await page.locator('.zweige button').nth(1).tap(); await page.waitForTimeout(400); await page.screenshot({ path: '.shots/zweig' + end });
 }
+if (what === 'welten') {
+  const warte = (ms) => page.waitForTimeout(ms), bild = (n) => page.screenshot({ path: `.shots/w-${n}${end}` });
+  await page.evaluate((st) => { const u = window.__urkern, g = u.game, D = g.s.mass.constructor; g.s.set.gfx = 'mittel'; g.s.mass = D.pow(10, u.stageLg(st) + (u.stageLg(st + 1) - u.stageLg(st)) * 0.4); g.s.stage = g.s.bestStage = st; g.s.stats.eaten = 50; u.showStage(st); u.applySettings(); u.field.populate(g.fieldParams()); g.s.nebel = [90, 9, 3]; while (g.oeffne()); g.s.nebel = [24, 3, 1]; g.beste(); for (let i = 0; i < 25; i++) u.step(1 / 30); u.field.spawnSpecial('nebel'); u.field.spawnSpecial('nebel').hits = 1; u.field.spawnSpecial('welt'); }, +a || 7);
+  await warte(2500); await bild('umlauf');
+  const auf = async (t) => { await page.locator('.rund', { hasText: 'Welten' }).tap(); await warte(500); await page.locator('.reiter button').nth(t).tap(); await warte(2600); };
+  await auf(0); await bild('menue'); await page.locator('.inhalt .gitter .kachel').first().tap(); await warte(1800); await bild('nah'); await page.locator('.nahk .knopf', { hasText: 'Krachen' }).tap(); await warte(900); await bild('krachen'); await warte(2500); await page.locator('.blatt .x').last().tap(); await warte(700);
+  await page.locator('.reiter button').nth(1).tap(); await warte(600); await bild('nebel'); await page.locator('summary').tap(); await page.evaluate(() => { const e = document.querySelector('.inhalt'); e.scrollTop = 9999; }); await warte(400); await bild('chancen');
+  await page.locator('.reiter button').nth(2).tap(); await warte(1500); await bild('album'); await page.locator('.inhalt .gitter .kachel').first().tap(); await warte(1500); await bild('art'); await page.locator('.blatt .x').last().tap(); await warte(500);
+  await page.locator('.reiter button').nth(1).tap(); await warte(500); await page.locator('.inhalt .knopf.stark').tap(); await warte(9000); await bild('alle');
+}
+// Bildfolge eines Fundes: node tools/shots.mjs fund eis.frostauge 4,5   (Größe, Mutationen)
+if (what === 'fund') {
+  await page.evaluate(([w, o]) => { const u = window.__urkern, [g, ...m] = o.split(',').map(Number); u.game.s.stage = u.game.s.bestStage = 7; u.showStage(7); u.frame = () => {}; u.probe(w, g, m); }, [a, b]);
+  await page.waitForTimeout(2500); const von = +(process.argv[5] ?? 0); if (von) { await page.evaluate((n) => { const u = window.__urkern; for (let k = 0; k < n; k++) u.step(1 / 60); }, von); await page.waitForTimeout(300); }
+  for (let i = 0; i < 12; i++) { await page.evaluate(() => { const u = window.__urkern; for (let k = 0; k < 20; k++) u.step(1 / 60); }); await page.waitForTimeout(250); await page.screenshot({ path: `.shots/fund-${String(i).padStart(2, '0')}.png` }); }
+}
 if (what === 'rueckkehr') {
   await page.evaluate(() => { const u = window.__urkern, D = u.game.s.mass.constructor; u.game.s.mass = D.pow(10, 5.1); u.game.s.stage = u.game.s.bestStage = 4; u.game.s.stats.eaten = 50; u.game.s.stufeT = 200; u.game.s.mass = D.pow(10, 5.2); u.showStage(4); u.game.s.seen = Date.now() - 9 * 3600e3; u.comeBack(); });
   await page.waitForTimeout(1900); await page.screenshot({ path: '.shots/rueckkehr' + end });

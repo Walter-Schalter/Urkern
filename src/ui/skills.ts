@@ -14,7 +14,7 @@ export function fxText(k: FxKey, v: number, lvl: number, endless: boolean): stri
   if (k === 'puls') return lvl ? `Sogpuls alle ${26 - 3 * lvl} s` : 'kein Sogpuls';
   return k === 'spar' ? `${pct(v * lvl)} ${FX_NAME[k]}` : `${FX_NAME[k]} ${pct(v * lvl)}`;
 }
-const visible = (k: Skill, app: App): boolean => k.br < 4 || app.game.s.stage >= 3 || app.game.level(k.id) > 0;
+const visible = (k: Skill, app: App): boolean => k.br < 4 || app.game.s.bestStage >= 3 || app.game.level(k.id) > 0;
 
 /** Symbol nach der wichtigsten Wirkung */
 const ICON: Partial<Record<FxKey, string>> = { funkelWert: 'funkel', perlenWert: 'perle', groesse: 'glueck', mutation: 'glueck', welt: 'welt', plaetze: 'welt' };
@@ -30,7 +30,7 @@ export function openSkills(app: App): void {
   const name = h('b'), info = h('span'), eff = h('div.wirkung'), buy = h('button.knopf.stark'), all = h('button.knopf', { onclick: () => { const before = { ...g.s.skills }, n = g.buyAll(); if (n) { for (const k of SKILLS) if (g.level(k.id) > (before[k.id] ?? 0)) map.bought(k.id); app.sound.buy(n > 4); app.vibePub(20); upd(); } } }, 'Alles kaufen');
   const card = h('div.auswahl', null, h('div.kopfz', null, name, info), eff, h('div.reihe', null, all, buy));
   buy.onclick = () => { if (!sel) return; if (sel.weg && g.skillState(sel) === 'kaufbar' && sure !== sel.id) { sure = sel.id; upd(); return; } if (g.buySkill(sel.id)) { map.bought(sel.id); app.sound.buy((g.level(sel.id) % JUMP === 0 && sel.max === 0) || !!sel.weg); app.vibePub(18); if (g.skillState(sel) === 'voll') sel = g.cheapest() ?? sel; buy.animate([{ transform: 'scale(1.06)' }, { transform: 'none' }], 160); upd(); } };
-  const zweige = h('div.zweige', null, ...BRANCHES.slice(0, 4).map((b, i) => { const e = h('button', { onclick: () => { app.sound.tap(); const l = SKILLS.filter((k) => k.br === i && k.id !== 'ur'); map.fit(l.map((k) => k.id), 0.5);
+  const zweige = h('div.zweige', null, ...BRANCHES.slice(0, g.s.bestStage >= 3 ? 6 : 4).map((b, i) => { const e = h('button', { onclick: () => { app.sound.tap(); const l = SKILLS.filter((k) => k.br === i && k.id !== 'ur'); map.fit(l.map((k) => k.id), 0.5);
       // gleich den nächsten sinnvollen Knoten des Zweigs auswählen
       const c = l.filter((k) => ['kaufbar', 'teuer'].includes(g.skillState(k))).sort((x, y) => x.lg + x.g * g.level(x.id) - y.lg - y.g * g.level(y.id))[0]; if (c) { sel = c; sure = ''; upd(); } } }, b.name); css(e, '--c', b.col); return e; }),
     h('button.mittig', { 'aria-label': 'Ganzen Baum zeigen', onclick: () => map.fit() }, icon('mitte')));

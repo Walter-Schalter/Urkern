@@ -31,6 +31,8 @@ export interface State {
   skills: Record<string, number>;
   /** gesammelte Welten, eingesetzte (Nummern), ungeöffnete Nebel je Art, Fortschritt bis zum nächsten Nebel und Weltkeim */
   welten: Welt[]; umlauf: number[]; wid: number; nebel: number[]; nebelT: number; keimT: number;
+  /** noch im Feld treibende Nebel je Art und Weltkeime; gehen nie verloren */
+  treib: number[];
   /** Pechschutz: Züge seit dem letzten Fund je Seltenheit, [6] seit der letzten Mutation */
   pech: number[];
   album: Record<string, AlbumE>;
@@ -46,7 +48,7 @@ export function newState(now: number, seed: number): State {
     stage: 0, bestStage: 0, bestMass: d(D0),
     run: { n: 1, t: 0, active: 0 },
     stats: { eaten: 0, bounces: 0, bestSerie: 0, funkel: 0, skills: 0, nebel: 0, verkauft: 0, gekracht: 0 },
-    skills: {}, welten: [], umlauf: [], wid: 1, nebel: [0, 0, 0], nebelT: 0, keimT: 0, pech: [0, 0, 0, 0, 0, 0, 0], album: {},
+    skills: {}, welten: [], umlauf: [], wid: 1, nebel: [0, 0, 0], nebelT: 0, keimT: 0, treib: [0, 0, 0, 0], pech: [0, 0, 0, 0, 0, 0, 0], album: {},
     tips: [],
     set: { sound: 0.8, music: 0.6, vibe: true, shake: true, flash: true, short: false, gfx: 'auto' },
   };

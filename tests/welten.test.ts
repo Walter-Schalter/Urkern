@@ -48,3 +48,7 @@ describe('Welten', () => {
     const s = deserialize(serialize(g.s)); expect(s.welten).toEqual(g.s.welten); expect(s.umlauf).toEqual(g.s.umlauf); expect(s.album).toEqual(g.s.album); const h = new Game(s); expect(h.welt).toBeCloseTo(g.welt); for (const x of s.welten) expect(WELT[x.w]).toBeTruthy();
   });
 });
+import { FAM } from '../src/render/welten';
+describe('Aussehen der Welten', () => {
+  it('gibt es zu jeder Welt und umgekehrt', () => { const da = Object.entries(FAM).flatMap(([f, x]) => Object.keys(x.welten).map((w) => f + '.' + w)).sort(); expect(da).toEqual(WELTEN.map((w) => w.id).sort()); });
+});

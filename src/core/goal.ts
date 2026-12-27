@@ -8,6 +8,8 @@ export const goalText = (g: Game): string => 'Ziel: ' + stage(g.s.stage + 1).nam
 
 export function advice(g: Game): Advice {
   if (g.s.stage < 1) return { text: '', panel: '' };
+  if (g.nebelZahl > 0 && g.s.stats.nebel === 0) return { text: 'Deine ersten Nebel warten', panel: 'welten', now: true };
+  if (g.nebelZahl >= 12) return { text: `${g.nebelZahl} Nebel sind bereit`, panel: 'welten', now: true };
   const c = g.cheapest();
   if (c?.weg && g.level(c.id) === 0 && g.skillState(c) === 'kaufbar') return { text: 'Du kannst deinen Weg wählen', panel: 'skills', now: true };
   if (c && g.skillState(c) === 'kaufbar') return { text: `${c.name} ist bezahlbar`, panel: 'skills', now: true };

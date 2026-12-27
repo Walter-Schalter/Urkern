@@ -8,6 +8,8 @@
 
 - Phase 1 hat ihr Prüftor bestanden (zwei Prüfrunden, alle Funde behoben; die letzten zwei Korrekturen hat der Bot geprüft, kein eigener Prüfer)
 - Phase 2 abgeschlossen (sechs Prüfrunden, zuletzt noch ein echter Fehler: Die Eruption am Stern hatte keinen Knopf. Behoben und mit Tests und Bot geprüft, ohne weitere Prüferrunde): Skilltree (37 von 45+ Knoten, Zweige Umlauf und Glück kommen mit den Welten), AFK, Ziel und Hinweis, erste Simulation
+- Grafikrunde abgeschlossen (2 Prüfrunden): neuer Look auf allen Stufen, Regeln in `STIL.md`, Vergleich in `screenshots/alle-stufen-vorher.png` und `-nachher.png`. Die Prüfung fand zwei echte Fehler, beide behoben: Schub und Eruption zählten zuletzt Gegessenes doppelt (jetzt mit Test), „Blitze aus“ wirkte nicht auf die Spielgrafik
+- Phase 3, Teil 1: System für Welten mit fünf Beispielwelten. Nebel und Weltkeime zum Einfangen, Größen, 12 Mutationen mit eigenem Stoff, Funken und Klang, Fund-Animationen, Schnellöffnen, Umlauf, Beste einsetzen, Lieblinge, Verkaufen, Krachen, Album mit Dauerbonus, Chancen zum Nachlesen, Pechschutz, Skillzweige Umlauf und Glück, dritter Weg „Sammler“ (jetzt 56 Knoten)
 
 ## Simulation, Stand Phase 2
 Erster Run, durchgehend aktiv (Minuten bis zur Stufe):
@@ -29,8 +31,8 @@ Drei Tage ohne Urknall:
 Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,8- bis 1,25-fach, mit den Testaufbauten auf den Stufen 2, 5, 7, 8 und 9 gemessen 0,81- bis 1,22-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist, und eine eben erst betretene Stufe zieht nicht durch Abwesenheit vorbei. Beide Wege im Skilltree lohnen sich, geprüft über ganze Tage: der Jäger bei langem Spielen am Stück, der Träumer, wenn das Spiel meist zu ist (auch bei 1 Stunde pro Tag).
 
 ## Offen
-1. Grafikrunde vor Phase 3 (Auftrag von Leon): gebaut. Erst der Gesteinsplanet, dann nach den drei schwächsten Stellen eines frischen Prüfers (Einschlag, Vordergrund, grobe Oberflächen) verbessert, dann auf alle Stufen übertragen. Regeln in `STIL.md`, Vergleich in `screenshots/alle-stufen-vorher.png` und `-nachher.png`. Balance neu geeicht (Kern ist größer), Tests, Bot und Simulation grün. Offen: abschließende Prüfung
-2. Phase 3: zuerst System und 5 Beispielwelten allein, danach 4 bis 5 Unteragenten parallel (eigene Familien, eigene Dateien, nach `STIL.md`), dann zusammenfügen und zu Ähnliches aussortieren
+1. Phase 3, Teil 2: Fünf Unteragenten bauen parallel die übrigen Welten (22 Familien, je 10 Welten plus 1 geheime, eigene Dateien, Anleitung in `STIL.md`, Abschnitt „Welten“). Danach zusammenfügen, zu Ähnliches aussortieren, Tempo prüfen, Prüftor
+2. Verbesserungen aus der Grafikprüfung: Treffer auf selbstleuchtenden Kernen (Meteorit, Stern, Galaxie) deutlicher, Beute und Kern der Stufen 12 bis 15 klarer, Vordergrund als erkennbare Dinge statt Flecken
 3. Phasen 4 bis 7 laut `BAUPLAN.md`
 
 Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Fehlern.
@@ -41,6 +43,12 @@ Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Feh
 - Die Ladung der Eruption wird nicht gespeichert und beginnt nach dem Neuladen bei null
 - Spielstände aus Phase 1 können durch geänderte Schwellen eine Stufe springen
 - Mehrere Aufstiege in einer Abwesenheit werden erst mit dem Urknall möglich, der Zoom dafür ist noch nicht im echten Ablauf geprüft
+
+- Aufsteigende Zahlen überlappen sich teils (Stufen 9 und 14)
+- Der Sog-Kreis sieht um jeden Kern gleich aus
+- Canvas-Kantenglättung läuft auf Mittel und Hoch unnötig zusätzlich, Bloom-Puffer bleiben nach dem Wechsel auf Niedrig belegt, kein Rückfall für Handys ohne HalfFloat mit 4-facher Glättung
+- Einige `smoothstep` mit vertauschten Grenzen und knappe `pow`-Basen in älteren Shadern
+- Querformat im Browser zeigt alles sehr klein
 
 ## Entscheidungen
 - Der Standard-Branch des Repos ist `claude/pensive-archimedes-71lh2j`, weil das Repo leer war. Die Veröffentlichung läuft immer vom Standard-Branch, egal wie er heißt.

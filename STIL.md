@@ -29,5 +29,24 @@ Höchstens etwa 50 Zeichenaufrufe und 150.000 Dreiecke je Bild. Muster-Kanten ü
 ## Prüfen
 `node tools/shots.mjs stufen <von> <bis>` und `node tools/shots.mjs sog <stufe>` (3-fache Auflösung, nach `.shots/`). Fragen: Sieht man zuerst den Kern? Erkennt man jede Sorte am Umriss? Ist irgendwo eine weiße Fläche? Gibt es vorne, Mitte, hinten?
 
-## Ausblick: Welten im Umlauf
-Welten sind kleiner als der Kern (höchstens 40 % seines Radius bei normaler Größe), haben je Familie einen eigenen Stoff und eine Silhouette, die auch bei 24 Bildpunkten im Album erkennbar ist. Mutationen verändern Stoff und Leuchten, nie die Silhouette.
+## Welten
+Jede Familie hat zwei Dateien: `src/core/data/welten/<familie>.ts` (Schlüssel, Name, Text, Seltenheit) und `src/render/welten/<familie>.ts` (Boden und Aufbau). Baukasten: `src/render/welten/kit.ts`. Vorbilder: `eis`, `wald`, `lava`, `uhrwerk`, `suess`.
+
+### Was eine gute Welt ausmacht
+1. **Eine Idee, ein Blick.** Jede Welt hat ein Hauptmotiv, das man in einem Satz sagen kann („ein Donut mit Kirsche“, „ein Baum, der die Welt zusammenhält“) und das am schwarzen Umriss bei 24 Bildpunkten noch zu erkennen ist. Ein einziges großes Motiv (0,5 bis 1 Körperradius hoch) schlägt fünfzig kleine.
+2. **Nie nur umgefärbt.** Zwei Welten einer Familie unterscheiden sich in mindestens drei Punkten: Körperform, Hauptmotiv, Farbwelt, Bodenmuster (über `v`), Ring, Monde, Bewegung. Höchstens die Hälfte einer Familie sind Kugeln mit Aufbauten. Der Rest: flache Scheiben, Würfel, Ringe, Schalen, Spiralen, Türme, aufgeschnittene Körper, schwebende Bruchstücke, Doppelkörper, Tiere und Gegenstände als Welt.
+3. **Anime-Stil.** Satte, klare Farben, farbige Schatten, zwei Hauptfarben und ein Akzent in Gegenfarbe. Kein Grau in Grau, kein Matsch. Mindestens eine Stelle leuchtet.
+4. **Dreierlei Größe.** Ein großes Motiv, einige mittlere Aufbauten, feine Details im Boden.
+5. **Leben.** Etwas bewegt sich langsam: Trabant, Zahnrad, Wiegen, Pulsieren, Funken. Nie hektisch.
+6. **Seltener heißt spektakulärer.** Gewöhnlich: klar und niedlich. Episch und Legendär: ungewöhnliche Form, Licht, Bewegung. Mythisch und Geheim: Da bleibt einem der Mund offen.
+
+### Technik
+- `boden` ist GLSL und gilt für alle Welten der Familie. Über `v` (Zahl je Welt) andere Muster wählen, damit Böden nicht gleich aussehen: `if(v<2.5){…} else …`. Farben kommen aus `uA` bis `uD`. Sparsam mit `vor` und `f3` (höchstens etwa drei Aufrufe).
+- Kanten mit `smoothstep` oder `fwidth` weich ziehen. Keine vertauschten Grenzen in `smoothstep`: statt `smoothstep(.2,.0,x)` lieber `1.-smoothstep(.0,.2,x)`. Kein `pow` mit negativer Basis.
+- Feinheit immer über `b.n(x, min)`: In der Umlaufbahn wird dieselbe Welt mit etwa einem Drittel gebaut. Punkte für `F.rohr` sind echte `v3(…)`.
+- Alles bleibt innerhalb von etwa 1,9 Radien, der Körper hat Radius etwa 0,8 bis 1. Ringförmige oder flache Welten mit `b.kipp` zum Betrachter neigen.
+- Grenzen je Welt: nah höchstens 30.000 Dreiecke und 5 Zeichenaufrufe, klein (`--klein`) höchstens 8.000 Dreiecke.
+- Mutationen macht der Shader von selbst. Sie brauchen Helligkeitsunterschiede in `base`; eine einfarbige Fläche wird auch mit Mutation langweilig.
+
+### Ansehen
+`node tools/galerie.mjs <familie|familie.welt>… [--aus=…] [--px=420] [--spalten=n]`, dazu `--klein` (Umlaufbahn), `--schatten` (Umrisse), `--mut` (alle Mutationen), `--sichten` (von allen Seiten). Fragen: Weiß ich beim Umriss, was es ist? Sehe ich auf einen Blick, dass es nicht die Nachbarwelt ist? Würde ich mich freuen, wenn sie aus einem Nebel kommt?
