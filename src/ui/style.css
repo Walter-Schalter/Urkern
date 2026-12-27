@@ -78,3 +78,12 @@ textarea { width: 100%; height: 92px; border-radius: 14px; background: #0006; co
 .blitz { position: absolute; inset: 0; background: #fff; opacity: 0; }
 @media (max-height: 620px) { .materie { font-size: 26px; } .ziel { margin-top: 3px; } .serie { top: calc(112px + var(--st)); } }
 @media (prefers-reduced-motion: reduce) { .finger.an { animation: none; } .blatt > section { transition: none; } }
+
+.titel { position: absolute; inset: 0; display: grid; align-content: space-between; justify-items: center; padding: calc(15vh + var(--st)) 20px calc(17vh + var(--sb)); text-align: center; opacity: 0; transition: opacity .6s; }
+.titel.an { opacity: 1; }
+.titel b { font-size: clamp(56px, 19vw, 92px); font-weight: 900; letter-spacing: -.03em; line-height: 1; text-shadow: 0 0 40px var(--b), 0 0 90px var(--a), 0 4px 18px #000a; }
+.titel span { font-size: 19px; font-weight: 800; padding: 13px 26px; border-radius: 30px; background: var(--glas); border: 1.5px solid var(--rand); animation: atmen 2.4s ease-in-out infinite; }
+@keyframes atmen { 50% { transform: scale(1.05); } }
+.ruhe .kopf, .ruhe .fuss, .ruhe .zahn { opacity: 0; pointer-events: none; }
+.kopf, .fuss { transition: opacity .5s; }
+.ruhe .fuss button, .ruhe .zahn { pointer-events: none !important; }

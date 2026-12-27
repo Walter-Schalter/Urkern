@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { d, fmt, fmtTime } from '../src/core/num';
 import { Game } from '../src/core/game';
@@ -29,6 +30,10 @@ describe('Spielstand', () => {
     expect(() => deserialize(t.replace('"stage":0', '"stage":9'))).toThrow(SaveError);
   });
   it('ergänzt fehlende Felder', () => { const s = newState(1, 1) as unknown as Record<string, unknown>; delete s.stats; expect(deserialize(serialize(s as never)).stats.eaten).toBe(0); });
+  it('lädt Stände aus jeder früheren Version', () => {
+    const files = readdirSync('tests/fixtures').filter((f) => f.endsWith('.txt')); expect(files.length).toBeGreaterThan(0);
+    for (const f of files) { const s = deserialize(readFileSync('tests/fixtures/' + f, 'utf8')); expect(s.stats.eaten).toBe(321); expect(s.matter.toNumber()).toBe(4567.5); expect(s.stage).toBe(2); }
+  });
   it('verkraftet falsche Uhren', () => { expect(elapsed(5000, 1000)).toBe(0); expect(elapsed(NaN, 1)).toBe(0); expect(elapsed(0, 10_000)).toBe(10); });
 });
 describe('AFK', () => {

@@ -4,6 +4,8 @@ const SCALES = [[0, 2, 4, 7, 9], [0, 3, 5, 7, 10], [0, 2, 5, 7, 9]];
 /** Akkordfolgen in Halbtönen zum Grundton */
 const CHORDS = [[[0, 4, 7, 11], [-3, 0, 4, 7], [-7, -3, 0, 4], [-5, -1, 2, 7]], [[0, 3, 7, 10], [-4, 0, 3, 7], [-7, -4, 0, 3], [-2, 2, 5, 10]], [[0, 5, 7, 12], [-2, 2, 5, 9], [-7, -3, 0, 5], [-5, 0, 2, 7]]];
 
+const MOTIFS = [[0, 1, 2, 4, 3, 5, 4, 6, 5, 7, 6, 8], [0, 2, 4, 2, 5, 4, 7, 5, 4, 6, 5, 9], [4, 3, 5, 2, 4, 6, 3, 5, 7, 4, 6, 8], [0, 4, 1, 5, 2, 6, 3, 7, 4, 8, 6, 9], [2, 2, 5, 4, 4, 7, 5, 5, 8, 7, 6, 4]];
+const TIMBRE: [number, number, OscillatorType][] = [[2.01, 1.1, 'sine'], [3.01, 0.9, 'sine'], [1, 0.8, 'triangle'], [4.02, 0.6, 'sine'], [1.5, 1.3, 'sine']];
 /** Klang und Musik, vollständig erzeugt */
 export class Sound {
   private c: AudioContext | null = null;
@@ -58,18 +60,24 @@ export class Sound {
   }
 
   private get on(): AudioContext | null { return this.c && this.c.state === 'running' && this.vs > 0 ? this.c : null; }
-  /** Einsaugen: Ton steigt mit der Serie, Größeres klingt tiefer und voller */
-  absorb(n: number, k: number, pan: number, special = false): void {
+  /**
+   * Einsaugen: Motive wandern mit der Wärme der Serie nach oben, passen zum laufenden Akkord
+   * und wechseln nach jedem Durchlauf Klangfarbe und Muster. Nie schriller als etwa 2 kHz.
+   */
+  absorb(n: number, heat: number, k: number, pan: number, special = false): void {
     const c = this.on; if (!c) return; const t = c.currentTime;
     if (t - this.lastNote < 0.045 && k < 2 && !special) return; this.lastNote = t;
-    // steigt in Wellen: hoch, kurz zurück, höher
-    const climb = Math.min(9, Math.floor(n / 9)), d = 10 + climb + [0, 1, 2, 4, 3, 5, 4, 6, 7][n % 9]! ;
-    const f = this.hz(this.deg(d));
-    this.tone(this.sfx, f, t, 0.24 + 0.06 * k, 0.15, 'sine', { fm: 1.1 + this.energy, ratio: 2.01, pan });
-    this.tone(this.sfx, f * 0.5, t, 0.07, 0.12, 'sine', { to: f * 0.9, pan });
-    if (k >= 1) this.tone(this.sfx, this.hz(this.deg(d - 5)), t + 0.012, 0.3, 0.07, 'triangle', { pan });
-    if (k >= 2) this.tone(this.sfx, 150 - k * 12, t, 0.2 + 0.05 * k, 0.24, 'sine', { to: 46 });
-    if (special) for (let i = 0; i < 5; i++) this.tone(this.sfx, this.hz(this.deg(15 + i * 2)), t + i * 0.055, 0.5, 0.1, 'sine', { fm: 1.6, ratio: 3.01, pan: (i - 2) * 0.3 });
+    const run = Math.floor(n / 12), M = MOTIFS[run % MOTIFS.length]!, d = 7 + Math.min(6, Math.floor(heat / 22)) + M[n % 12]!;
+    let semi = this.deg(d);
+    if (n % 4 === 0) { const ch = CHORDS[this.scale]![Math.floor(this.step / 16) % 4]!; let best = 99; for (const q of ch) for (let o = 0; o < 5; o++) if (Math.abs(q + 12 * o - semi) < Math.abs(best - semi)) best = q + 12 * o; if (best < 99) semi = best; }
+    let f = this.hz(semi); while (f > 2000) f /= 2;
+    const [ratio, fm, type] = TIMBRE[run % TIMBRE.length]!;
+    this.tone(this.sfx, f, t, 0.26 + 0.07 * k, 0.15, type, { fm: fm * (0.7 + 0.6 * this.energy), ratio, pan });
+    this.tone(this.sfx, f * 0.5, t, 0.08, 0.13, 'sine', { to: f * 0.92, pan });
+    if (n % 12 === 11) for (let i = 0; i < 4; i++) this.tone(this.sfx, this.hz(this.deg(10 + (run % 3) * 2 + i * 2)), t + 0.03 + i * 0.045, 0.55, 0.05, 'sine', { fm: 1.2, ratio: 3, pan: i * 0.5 - 0.75 });
+    if (k >= 1) this.tone(this.sfx, f * 0.75, t + 0.012, 0.3, 0.06, 'triangle', { pan });
+    if (k >= 2) { this.tone(this.sfx, 158 - k * 14, t, 0.22 + 0.06 * k, 0.34, 'sine', { to: 44 }); this.hiss(t, 0.12, 0.12, 900, 300, 0.8); }
+    if (special) for (let i = 0; i < 5; i++) this.tone(this.sfx, this.hz(this.deg(12 + i * 2)), t + i * 0.055, 0.5, 0.1, 'sine', { fm: 1.6, ratio: 3.01, pan: (i - 2) * 0.3 });
   }
   bounce(force: number, crack = false): void {
     const c = this.on; if (!c) return; const t = c.currentTime, v = Math.min(0.3, 0.1 + force * 0.03);

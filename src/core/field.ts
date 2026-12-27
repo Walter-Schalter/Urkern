@@ -7,7 +7,7 @@ import { Rng } from './rng';
 export type Klass = 0 | 1 | 2 | 3 | 4; // Krümel, klein, mittel, groß, Riese
 export const RIESE: Klass = 4;
 
-export type Special = '' | 'funkel' | 'nebel' | 'welt' | 'kind' | 'komet' | 'stern' | 'portal' | 'linse' | 'gold';
+export type Special = '' | 'perle' | 'funkel' | 'nebel' | 'welt' | 'kind' | 'komet' | 'stern' | 'portal' | 'linse' | 'gold';
 
 export interface Item {
   id: number; k: Klass; sp: Special;
@@ -30,6 +30,7 @@ export type FieldEvent =
   | { t: 'bounce'; it: Item; nx: number; ny: number; force: number }
   | { t: 'crack'; it: Item; nx: number; ny: number }
   | { t: 'break'; it: Item }
+  | { t: 'perle'; it: Item; n: number }
   | { t: 'dash' } | { t: 'eruption'; power: number }
   | { t: 'birth'; x: number; y: number }
   | { t: 'chain'; hue: number; n: number; x: number; y: number }
@@ -46,11 +47,13 @@ export interface FieldParams {
   chain: boolean; births: boolean; current: boolean; lens: boolean; portal: boolean;
   /** Anziehung auf Entferntes */
   far: number;
+  /** Perlenschnüre: ganze Kette einsammeln gibt Bonus */
+  perlen: boolean;
 }
 export const baseParams = (): FieldParams => ({
   reach: 1, speed: 1, serieMax: 1, serieHold: 1, growth: 0, spawn: 1, funkel: 0, nebel: 0, welt: 0,
   dash: false, crack: false, ring: false, eruption: false, helpers: 0, chain: false, births: false,
-  current: false, lens: false, portal: false, far: 1,
+  current: false, lens: false, portal: false, far: 1, perlen: false,
 });
 
 export interface FieldInput { on: boolean; dx: number; dy: number }
@@ -82,7 +85,9 @@ export class Field {
   helpers: { x: number; y: number; a: number; cd: number }[] = [];
   private nextId = 1;
   private wander = 0;
-  private birthT = 0;
+  private birthT = 0; private strandT = 6; private strandId = 1;
+  /** offene Schnüre: Nummer → übrige Perlen */
+  strands = new Map<number, number>();
   constructor(public rng: Rng) {}
 
   serieBonus(p: FieldParams): number { return 1 + p.serieMax * (1 - Math.exp(-this.heat / 26)); }
@@ -100,6 +105,7 @@ export class Field {
     };
     if (sp === 'funkel') it.units = 14;
     if (sp === 'gold') it.units = 5;
+    if (sp === 'perle') { it.r = 0.2; it.units = 1.6; it.vx = it.vy = 0; }
     if (sp === 'komet') { it.units = 9; it.r = 0.26; }
     if (sp === 'nebel' || sp === 'welt' || sp === 'portal' || sp === 'linse') it.units = 0;
     if (sp === 'linse' || sp === 'portal') { it.r = 0.7; it.vx *= 0.2; it.vy *= 0.2; }
@@ -151,15 +157,8 @@ export class Field {
 
   /** Beim Aufstieg: alles schrumpft weg, neue Größenordnung */
   zoomOut(p: FieldParams): void {
-    const f = 0.13;
-    for (const i of this.items) {
-      i.x = this.x + (i.x - this.x) * f; i.y = this.y + (i.y - this.y) * f;
-      i.r *= f; i.units = Math.max(i.units * 0.04, 0.4); i.caught = 0;
-    }
-    this.items = this.items.filter((i) => i.r > 0.05 && i.sp === '');
-    for (const i of this.items) i.k = 0;
-    this.r = coreRadius(p.growth);
-    this.populate(p, false);
+    // Die alten Dinge zeigt die Grafik schrumpfend weiter, das Feld beginnt frisch
+    this.r = coreRadius(p.growth); this.populate(p);
   }
 
   dash(p: FieldParams): boolean {
@@ -209,6 +208,11 @@ export class Field {
     const bonus = this.serieBonus(p);
     let units = i.units * UNIT_NORM * bonus;
     if (p.lens && i.data === 2) units *= 2;
+    if (i.sp === 'perle') {
+      const left = (this.strands.get(i.data) ?? 1) - 1; this.strands.set(i.data, left);
+      if (left <= 0) { this.strands.delete(i.data); units += 26 * UNIT_NORM * bonus; }
+      this.events.push({ t: 'perle', it: i, n: left });
+    }
     this.events.push({ t: 'absorb', it: i, units, serie: bonus, by });
     if (p.chain && i.sp === '' && by === 0) {
       if (i.hue === this.chainHue) {
@@ -306,7 +310,7 @@ export class Field {
         kept.push(i); continue;
       }
       const dx = i.x - this.x, dy = i.y - this.y, d = Math.hypot(dx, dy) || 1e-3;
-      if (Math.abs(dx) > limX || Math.abs(dy) > limY) { if (i.sp !== 'portal' && i.sp !== 'linse' || i.age > 5) continue; }
+      if (Math.abs(dx) > limX || Math.abs(dy) > limY) { if (i.sp === 'perle') { if (Math.hypot(dx, dy) < limY + 9) { kept.push(i); continue; } this.strands.delete(i.data); } if (i.sp !== 'portal' && i.sp !== 'linse' || i.age > 5) continue; }
       const edible = canEat(this.r, i.r) || (i.sp !== '' && i.sp !== 'portal' && i.sp !== 'linse');
 
       if (i.sp === 'linse' || i.sp === 'portal') {
@@ -331,7 +335,7 @@ export class Field {
       if (edible) {
         if (d < R + i.r * 0.5) { this.grab(i, d); kept.push(i); continue; }
         const RF = R * 2.1 * p.far;
-        if (d < RF && i.sp !== 'funkel') {
+        if (d < RF && i.sp !== 'funkel' && i.sp !== 'perle') {
           const f = 5.2 * (1 - d / RF) ** 2 * (0.4 + 0.6 * this.swing);
           i.vx -= (dx / d) * f * dt; i.vy -= (dy / d) * f * dt;
         }
@@ -365,7 +369,7 @@ export class Field {
           }
         }
       }
-      if (i.sp !== 'funkel' && i.sp !== 'komet') { const q = Math.exp(-dt * 0.35); const s = Math.hypot(i.vx, i.vy); if (s > 0.35) { i.vx *= q; i.vy *= q; } }
+      if (i.sp === 'perle') { i.vx *= 1 - dt; i.vy *= 1 - dt; } else if (i.sp !== 'funkel' && i.sp !== 'komet') { const q = Math.exp(-dt * 0.35); const s = Math.hypot(i.vx, i.vy); if (s > 0.35) { i.vx *= q; i.vy *= q; } }
       i.x += i.vx * dt; i.y += i.vy * dt;
       kept.push(i);
     }
@@ -385,6 +389,7 @@ export class Field {
     if (p.funkel > 0 && g.chance(dt * p.funkel) && this.count('funkel') < 3) { const [x, y] = this.inner(); this.make(0, x, y, 'funkel'); }
     if (p.lens && g.chance(dt / 14) && this.count('linse') < 1) { const [x, y] = this.rimPoint(); this.make(2, x, y, 'linse'); }
     if (p.portal && g.chance(dt / 40) && this.count('portal') < 1) { const [x, y] = this.rimPoint(); this.make(2, x, y, 'portal'); }
+    if (p.perlen && input.on && (this.strandT -= dt) < 0) { this.strandT = g.range(16, 26); this.strand(); }
     if (p.births && input.on) {
       this.birthT += dt;
       if (this.birthT > 7) {
@@ -398,6 +403,14 @@ export class Field {
     return this.events;
   }
 
+  /** Geschwungene Schnur vor dem Kern auslegen */
+  private strand(): void {
+    const g = this.rng, n = 9 + g.int(4), id = this.strandId++, s = Math.hypot(this.vx, this.vy) || 1, a0 = Math.atan2(this.vy / s, this.vx / s) + g.range(-0.5, 0.5), bend = g.range(-0.16, 0.16);
+    const ext = Math.min(this.halfW / Math.max(0.2, Math.abs(Math.cos(a0))), this.halfH / Math.max(0.2, Math.abs(Math.sin(a0)))) + 0.6;
+    let x = this.x + Math.cos(a0) * ext, y = this.y + Math.sin(a0) * ext, a = a0;
+    for (let i = 0; i < n; i++) { const it = this.make(0, x, y, 'perle'); it.data = id; it.seed = i / n; a += bend + 0.1 * Math.sin(i * 0.9); x += Math.cos(a) * 0.62; y += Math.sin(a) * 0.62; }
+    this.strands.set(id, n);
+  }
   private inner(): [number, number] {
     const a = this.rng.range(0, 6.28);
     return [this.x + Math.cos(a) * (this.halfW + 0.8), this.y + Math.sin(a) * (this.halfH * 0.7)];

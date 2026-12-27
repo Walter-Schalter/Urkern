@@ -40,8 +40,19 @@ describe('Spielfeld', () => {
     for (let i = 0; i < 300; i++) { f.items = []; f.step(1 / 60, { on: false, dx: 0, dy: 0 }, { ...p, spawn: 0 }); expect(prev - f.heat).toBeLessThan(0.5); prev = f.heat; }
     expect(f.heat).toBeGreaterThan(10); expect(f.heat).toBeLessThan(40);
   });
+  it('belohnt eine ganze Perlenschnur', () => {
+    const p = { ...baseParams(), perlen: true, reach: 1.6 }, f = new Field(new Rng(3)); f.halfW = 5; let done = 0, starts = 0, seen = 0;
+    let inp = { on: true, dx: 1, dy: 0 };
+    for (let k = 0; k < 60 * 180; k++) {
+      const pearls = f.items.filter((i) => i.sp === 'perle' && i.caught === 0); const near = pearls.sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
+      if (near) { const d = Math.hypot(near.x - f.x, near.y - f.y); inp = { on: true, dx: (near.x - f.x) / d, dy: (near.y - f.y) / d }; } else if (k % 15 === 0) inp = botInput(f, p);
+      if (f.strands.size > seen) starts++; seen = f.strands.size;
+      for (const e of f.step(1 / 60, inp, p)) if (e.t === 'perle' && e.n <= 0) done++;
+    }
+    expect(starts).toBeGreaterThan(4); expect(done).toBeGreaterThan(3);
+  });
   it('bleibt mit allen Regeln stabil', () => {
-    const p: FieldParams = { ...baseParams(), funkel: 0.2, dash: true, crack: true, ring: true, eruption: true, helpers: 4, chain: true, births: true, current: true, lens: true, portal: true, reach: 2.5, growth: 1 };
+    const p: FieldParams = { ...baseParams(), funkel: 0.2, dash: true, crack: true, ring: true, eruption: true, perlen: true, helpers: 4, chain: true, births: true, current: true, lens: true, portal: true, reach: 2.5, growth: 1 };
     const r = play(p, 60, true); r.f.charge = 1; expect(r.f.erupt(p)).toBe(true); expect(r.f.dash(p)).toBe(true);
     expect(r.f.items.length).toBeLessThan(260); for (const i of r.f.items) expect(Number.isFinite(i.x + i.y + i.r)).toBe(true);
     expect(r.ev.some((e) => e.t === 'break')).toBe(true);

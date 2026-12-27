@@ -1,8 +1,12 @@
 // Test-Bot: spielt den fertigen Build mit echten Berührungen (Chrome-Touch-Ereignisse)
 import { serve, launch, PHONE, watch } from './lib.mjs';
-const srv = await serve(), br = await launch(); const res = []; let failed = 0;
-const ok = (n, c, info = '') => { res.push(`${c ? '✓' : '✗'} ${n}${info ? ' – ' + info : ''}`); if (!c) failed++; };
-const open = async (ctx, errs) => { const p = await ctx.newPage(); watch(p, errs); await p.goto(srv.url); await p.waitForFunction(() => window.__urkern?.game, null, { timeout: 20000 }); return p; };
+const srv = await serve(), srv2 = await serve(), br = await launch(); const res = []; let failed = 0;
+const T0 = Date.now();
+const ok = (n, c, info = '') => { console.log(`${((Date.now() - T0) / 1000).toFixed(0).padStart(3)} s ${c ? '✓' : '✗'} ${n}${info ? ' – ' + info : ''}`); if (!c) failed++; };
+const open = async (ctx, errs, url = srv.url) => { const p = await ctx.newPage(); p.setDefaultTimeout(8000); watch(p, errs); await p.goto(url); await p.waitForFunction(() => window.__urkern?.game, null, { timeout: 20000 }); return p; };
+const audio = (p) => p.evaluate(() => window.__urkern.sound.c?.state ?? 'aus');
+/** echter Tipp mit dem Daumen */
+const tap = async (p, x = 196, y = 600) => { await p.touchscreen.tap(x, y); await p.waitForTimeout(350); };
 const st = (p) => p.evaluate(() => { const s = window.__urkern.game.s; return { m: s.mass.toString(), lg: s.mass.add(1).log10(), mat: s.matter.toString(), stage: s.stage, eaten: s.stats.eaten, tips: s.tips.length, t: s.tTotal }; });
 /** Daumen auf das Feld setzen und Kreise und Zickzack ziehen */
 async function drag(p, sec) {
@@ -13,6 +17,7 @@ async function drag(p, sec) {
 }
 async function spiel() {
   const errs = [], ctx = await br.newContext(PHONE); let p = await open(ctx, errs);
+  await p.waitForTimeout(500); await tap(p); await p.waitForTimeout(300); ok('Ton läuft nach dem Antippen, vor dem ersten Ziehen', (await audio(p)) === 'running', await audio(p));
   const a = await st(p); await drag(p, 9); const b = await st(p);
   ok('Ziehen saugt ein', b.eaten > a.eaten + 8, `${b.eaten} Dinge in 9 s`);
   const perf = await p.evaluate(() => { const u = window.__urkern; u.input = { on: true, dx: 1, dy: 0.2 }; const g = u.game, f = u.field, pr = g.fieldParams(); let t = performance.now(); for (let i = 0; i < 300; i++) f.step(1 / 60, u.input, pr); const logic = (performance.now() - t) / 300; const r = u.view.renderer; let gl = 0; const o = r.render; t = performance.now(); r.render = () => { gl++; }; for (let i = 0; i < 100; i++) u.view.render(f, pr, 1 / 60, 0.5); const cpu = (performance.now() - t) / 100; r.render = o; r.info.reset(); u.view.render(f, pr, 1 / 60, 0.5); return { logic: logic.toFixed(2), cpu: cpu.toFixed(2), calls: r.info.render.calls, tri: r.info.render.triangles }; });
@@ -20,7 +25,7 @@ async function spiel() {
   // Aufstieg
   await p.evaluate(() => { const u = window.__urkern, g = u.game; g.s.mass = g.s.mass.constructor.pow(10, u.stageLg(1) - 0.02); }); await drag(p, 4); const s1 = await st(p); ok('Stufenaufstieg im Spiel', s1.stage >= 1);
   // Neu laden mitten im Spiel
-  await p.evaluate(() => window.__urkern.save()); const v = await st(p); await p.reload(); await p.waitForFunction(() => window.__urkern?.game); const w = await st(p);
+  await p.evaluate(() => window.__urkern.save()); const v = await st(p); await p.reload(); await p.waitForFunction(() => window.__urkern?.game); await p.waitForTimeout(400); await tap(p); const w = await st(p);
   ok('Neu laden behält den Stand', w.stage === v.stage && w.lg >= v.lg - 0.001 && w.eaten >= v.eaten, `Masse ${(10 ** v.lg).toFixed(0)} → ${(10 ** w.lg).toFixed(0)}`);
   // AFK: Seite versteckt lassen und Uhr zwei Stunden vorstellen
   await p.evaluate(async () => { const u = window.__urkern; await u.save(); u.offset = 7200e3; u.comeBack(); }); await p.waitForSelector('.blatt.an'); const x = await st(p);
@@ -34,16 +39,21 @@ async function spiel() {
   ok('Keine Fehler in der Konsole', errs.length === 0, errs.slice(0, 3).join(' | ')); await ctx.close();
 }
 async function stand() {
-  const errs = [], ctx = await br.newContext({ ...PHONE, serviceWorkers: 'block' }); const p = await open(ctx, errs); await p.evaluate(() => window.__urkern.save());
-  const q = await ctx.newPage(); await q.goto(srv.url); await q.waitForSelector('.blatt.an'); ok('Zweites Fenster wartet', (await q.locator('h2').textContent()).includes('läuft schon')); await p.close(); await q.waitForFunction(() => window.__urkern?.game, null, { timeout: 8000 }); ok('Zweites Fenster übernimmt nach dem Schließen', true);
+  const srv = srv2, errs = [], ctx = await br.newContext({ ...PHONE, serviceWorkers: 'block' }); const p = await open(ctx, errs, srv.url); await p.evaluate(() => window.__urkern.save());
+  const q = await ctx.newPage(); q.setDefaultTimeout(8000); await q.goto(srv.url); await q.waitForSelector('.blatt.an'); ok('Zweites Fenster wartet', (await q.locator('h2').textContent()).includes('läuft schon')); await q.evaluate(() => history.back()); await q.waitForTimeout(400); ok('Zurück schließt den Hinweis nicht', await q.locator('.blatt.an').count() === 1); await p.close(); await q.waitForFunction(() => window.__urkern?.game, null, { timeout: 8000 }); await q.waitForTimeout(300); await tap(q); ok('Zweites Fenster übernimmt nach dem Schließen', true);
   await q.locator('.zahn').tap(); await q.waitForSelector('.blatt.an'); await q.waitForTimeout(400); await q.screenshot({ path: '.shots/einstellungen.png' });
   const round = await q.evaluate(async () => { const u = window.__urkern; u.game.s.stats.eaten = 777; const t = u.saveText(); u.game.s.stats.eaten = 555; await u.importText(t); return u.game.s.stats.eaten; }); ok('Export und Import', round >= 777);
   // kaputter Stand: nie still überschreiben
   await q.evaluate(async () => { const u = window.__urkern; await u.save(); u.canSave = false; await new Promise((ok) => { const r = indexedDB.open('urkern', 1); r.onsuccess = () => { const t = r.result.transaction('stand', 'readwrite'); t.objectStore('stand').put({ key: 'aktuell', time: 1, text: 'URKERN1.abc.{kaputt' }); t.oncomplete = () => { r.result.close(); ok(); }; }; }); });
   await q.reload(); await q.waitForSelector('.blatt.an'); await q.waitForTimeout(500); await q.screenshot({ path: '.shots/retten.png' });
-  const kept = await q.evaluate(() => new Promise((ok) => { const r = indexedDB.open('urkern', 1); r.onsuccess = () => { const a = r.result.transaction('stand').objectStore('stand').getAll(); a.onsuccess = () => ok(a.result.some((x) => x.key.startsWith('kaputt-') && x.text.includes('{kaputt')) && a.result.some((x) => x.key === 'aktuell' && x.text.includes('{kaputt'))); }; })); ok('Kaputter Stand bleibt erhalten', kept);
+  const kept = await q.evaluate(() => new Promise((ok) => { const r = indexedDB.open('urkern', 1); r.onsuccess = () => { const a = r.result.transaction('stand').objectStore('stand').getAll(); a.onsuccess = () => { r.result.close(); ok(a.result.some((x) => x.key.startsWith('kaputt-') && x.text.includes('{kaputt')) && a.result.some((x) => x.key === 'aktuell' && x.text.includes('{kaputt'))); }; }; })); ok('Kaputter Stand bleibt erhalten', kept);
+  await q.evaluate(() => history.back()); await q.waitForTimeout(400); ok('Rettungsfenster übersteht die Zurück-Taste', (await q.locator('.blatt.an h2').textContent()).includes('retten'));
+  { const [fc] = await Promise.all([q.waitForEvent('filechooser'), q.locator('.blatt .knopf', { hasText: 'Datei laden' }).tap()]); await fc.setFiles({ name: 'x.txt', mimeType: 'text/plain', buffer: Buffer.from('Unsinn') }); await q.waitForTimeout(500); await q.locator('.blatt .x').last().tap(); await q.waitForTimeout(700); ok('Falsche Datei führt zurück zur Rettung', (await q.locator('.blatt.an h2').last().textContent()).includes('retten')); }
   await q.locator('.blatt .knopf', { hasText: 'Laden' }).first().tap(); await q.waitForTimeout(600); { const n = await q.evaluate(() => window.__urkern.game.s.stats.eaten); ok('Kopie lädt (Stand vor dem Import)', n >= 555 && n < 777, String(n)); }
+  // abgerissene Datenbank: Speichern erholt sich
+  const saved = await q.evaluate(async () => { const u = window.__urkern; await u.save(); const del = indexedDB.deleteDatabase('urkern'); await new Promise((ok) => { del.onsuccess = del.onerror = del.onblocked = ok; }); u.game.s.stats.eaten = 4321; await u.save(); return new Promise((ok) => { const r = indexedDB.open('urkern', 1); r.onsuccess = () => { try { const a = r.result.transaction('stand').objectStore('stand').get('aktuell'); a.onsuccess = () => { r.result.close(); ok(Number(/"eaten":(\d+)/.exec(a.result?.text ?? '')?.[1] ?? 0) >= 4321); }; } catch { ok(false); } }; }); }); ok('Speichern erholt sich nach Verbindungsabriss', saved); await tap(q);
+  const h0 = await q.evaluate(() => history.length); for (let i = 0; i < 3; i++) { await q.locator('.zahn').tap(); await q.waitForTimeout(350); await q.locator('.blatt .x').tap(); await q.waitForTimeout(400); } ok('Menüs müllen den Verlauf nicht voll', (await q.evaluate(() => history.length)) <= h0 + 1);
   await ctx.close();
 }
-await stand().catch((e) => ok('Ablauf Spielstand', false, e.message)); await spiel().catch((e) => ok('Ablauf Spiel', false, e.message));
-console.log(res.join('\n')); await br.close(); await srv.close().catch(() => {}); process.exit(failed ? 1 : 0);
+await Promise.all([stand().catch((e) => ok('Ablauf Spielstand', false, e.message.split('\n')[0])), spiel().catch((e) => ok('Ablauf Spiel', false, e.message.split('\n')[0]))]);
+await br.close(); await srv2.close(); await srv.close().catch(() => {}); process.exit(failed ? 1 : 0);

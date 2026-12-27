@@ -70,6 +70,7 @@ export class CoreView extends THREE.Group {
   private ups: Up[] = [];
   readonly shape = new THREE.Group();
   hit = 0;
+  get dimGlow(): number { return stage(this.n).core === 'staub' ? 0.45 : 1; }
   constructor(readonly n: number) {
     super(); this.add(this.shape);
     const s = stage(n);

@@ -12,13 +12,14 @@ export class Hud {
   private tipBox = h('div.tipp', { role: 'status' }); private up = h('div.aufstieg'); private upA = h('span'); private upB = h('b');
   private fing = h('div.finger'); private knob = h('i'); private stickBox = h('div.stick', null, this.knob);
   private flash = h('div.blitz');
+  private titel = h('div.titel', null, h('b', null, 'Urkern'), h('span', null, 'Tippen zum Start'));
   private plus: HTMLElement[] = []; private pi = 0; private shown = 0; private tipT = 0; private queue: { a: string; b: string }[] = [];
   constructor(host: HTMLElement, onSettings: () => void) {
     this.up.append(this.upA, this.upB);
     for (let i = 0; i < 10; i++) this.plus.push(h('div.plus'));
     this.root = h('div', null, this.flash, this.stickBox, ...this.plus,
       h('div.kopf', null, this.mat, this.rate, h('div.ziel', null, h('div.zeile', null, this.goalA, this.goalB), this.bar)),
-      h('button.zahn', { 'aria-label': 'Einstellungen', onclick: onSettings }, icon('zahnrad')), this.sBox, this.fing, this.tipBox, this.up, this.foot);
+      h('button.zahn', { 'aria-label': 'Einstellungen', onclick: onSettings }, icon('zahnrad')), this.sBox, this.fing, this.tipBox, this.up, this.foot, this.titel);
     host.append(this.root);
   }
   theme(n: number): void { const s = stage(n), r = document.documentElement.style; r.setProperty('--a', s.sky[3]); r.setProperty('--b', s.sky[2]); r.setProperty('--tief', s.sky[0]); }
@@ -33,6 +34,7 @@ export class Hud {
     if (this.tipT > 0) { this.tipT -= dt; if (this.tipT <= 0) this.tipBox.classList.remove('an'); }
     else if (this.queue.length) { const q = this.queue.shift()!; this.tipBox.replaceChildren(h('b', null, q.a), q.b); this.tipBox.classList.add('an'); this.tipT = 5.5; }
   }
+  title(on: boolean): void { cls(this.titel, 'an', on); cls(this.root, 'ruhe', on); }
   tip(a: string, b: string): void { this.queue.push({ a, b }); }
   finger(on: boolean): void { cls(this.fing, 'an', on); }
   stick(on: boolean, x = 0, y = 0, dx = 0, dy = 0): void { cls(this.stickBox, 'an', on); if (on) { this.stickBox.style.transform = `translate(${x}px,${y}px)`; this.knob.style.transform = `translate(${dx}px,${dy}px)`; } }
@@ -41,6 +43,8 @@ export class Hud {
     const j = (Math.random() - 0.5) * 50;
     e.animate([{ transform: `translate(${x}px,${y}px) translate(-50%,-50%) scale(.5)`, opacity: 0 }, { transform: `translate(${x + j}px,${y - 34}px) translate(-50%,-50%) scale(1.12)`, opacity: 1, offset: 0.25 }, { transform: `translate(${x + j * 1.4}px,${y - 84}px) translate(-50%,-50%) scale(1)`, opacity: 0 }], { duration: 900 + big * 200, easing: 'ease-out' });
   }
+  /** kurzes Lob über dem Kern */
+  note(t: string): void { this.gain(innerWidth / 2, innerHeight * 0.34, t, 1.6); }
   stageUp(n: number, dur: number): void { const s = stage(n); txt(this.upA, `Du bist jetzt ${s.art}`); txt(this.upB, s.name); css(this.up, '--d', dur + 's'); this.up.classList.remove('an'); void this.up.offsetWidth; this.up.classList.add('an'); this.shown = 0; }
   blitz(a: number): void { this.flash.animate([{ opacity: a }, { opacity: 0 }], { duration: 500, easing: 'ease-out' }); }
 }

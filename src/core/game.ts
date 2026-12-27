@@ -53,6 +53,7 @@ export class Game {
     p.growth = this.progress();
     p.dash = st >= 4;
     p.crack = st >= 5;
+    p.perlen = st >= 3;
     p.funkel = st >= 2 ? 1 / 22 : 0;
     // ab Stufe 9 prägt vor allem die eigene Regel den Ort
     const rs = stage(st).rules;

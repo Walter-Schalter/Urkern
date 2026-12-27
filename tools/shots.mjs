@@ -4,7 +4,8 @@ mkdirSync('.shots', { recursive: true });
 const [what = 'stufen', a = '0', b = '3'] = process.argv.slice(2);
 const srv = await serve(), br = await launch(), errs = [];
 const page = await (await br.newContext({ ...PHONE, serviceWorkers: 'block' })).newPage(); watch(page, errs);
-await page.goto(srv.url); await page.waitForFunction(() => window.__urkern?.game);
+await page.goto(srv.url); await page.waitForFunction(() => window.__urkern?.game); await page.screenshot({ path: '.shots/titel.png' });
+await page.evaluate(() => { const u = window.__urkern; u.started = true; u.hud.title(false); });
 if (what === 'stufen') for (let n = +a; n <= +b; n++) {
   await page.evaluate((n) => {
     const u = window.__urkern, g = u.game; g.s.set.gfx = 'mittel'; g.s.stage = n; g.s.bestStage = n; const lg = [n];
@@ -19,4 +20,4 @@ if (what === 'zoom') {
   await page.evaluate(() => { const u = window.__urkern; u.frame = () => {}; u.game.s.stats.eaten = 50; const D = u.game.s.mass.constructor; u.game.s.mass = D.pow(10, u.stageLg(1) - 0.01); for (let i = 0; i < 20; i++) { u.input = { on: true, dx: 1, dy: 0.3 }; u.step(1 / 30); } });
   for (let i = 0; i < 8; i++) { await page.evaluate(() => { const u = window.__urkern; for (let k = 0; k < 8; k++) u.step(1 / 30); }); await page.screenshot({ path: `.shots/zoom-${i}.png` }); }
 }
-if (errs.length) console.log('FEHLER', [...new Set(errs)].slice(0, 12)); await br.close(); await srv.close();
+const real = [...new Set(errs)].filter((e) => !/Service Worker registration blocked/.test(e)); if (real.length) console.log('FEHLER', real.slice(0, 12)); await br.close(); await srv.close();

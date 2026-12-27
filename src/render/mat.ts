@@ -30,7 +30,11 @@ const PAT: Record<Pat, string> = {
  * Anime-Oberfläche für Dinge, instanziert.
  * iA/iB Farben, iP: x=Glühen, y=Zufall, z=essbar, w=Blitz
  */
-export function toonMaterial(pat: Pat): THREE.ShaderMaterial {
+const toons = new Map<Pat, THREE.ShaderMaterial>();
+/** ein Material je Muster für immer: kein Nachübersetzen beim Stufenwechsel */
+export function toonMaterial(pat: Pat): THREE.ShaderMaterial { let m = toons.get(pat); if (!m) toons.set(pat, m = makeToon(pat)); return m; }
+export const allToon = (): THREE.ShaderMaterial[] => (Object.keys(PAT) as Pat[]).map(toonMaterial);
+function makeToon(pat: Pat): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: U,
     vertexShader: /* glsl */ `
@@ -77,7 +81,7 @@ export class ToonMesh extends THREE.InstancedMesh {
     this.a.setXYZ(i, a.r, a.g, a.b); this.b.setXYZ(i, b.r, b.g, b.b); this.p.setXYZW(i, glow, seed, edible, flash);
   }
   flush(): void { this.a.needsUpdate = this.b.needsUpdate = this.p.needsUpdate = this.instanceMatrix.needsUpdate = true; }
-  free(): void { this.geometry.dispose(); (this.material as THREE.Material).dispose(); super.dispose(); }
+  free(): void { this.geometry.dispose(); super.dispose(); }
 }
 
 export const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const;

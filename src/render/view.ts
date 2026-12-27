@@ -29,6 +29,8 @@ export class View {
   private shake = 0; private pulse = 0; private pv = 0; private look = new THREE.Vector2(); private dist = 40;
   private stageN = -1; private t = 0; private lead = new THREE.Vector2();
   private cA = new THREE.Color(); private cB = new THREE.Color(); private cC = new THREE.Color(); private accent = new THREE.Color();
+  /** Beule des Kerns in Richtung des letzten Treffers */
+  private bx = 0; private by = 0; private bvx = 0; private bvy = 0;
   private trail = 0; private phase = 0;
   halfW = 5; halfH = 10;
   /** Bild wird von Menüs verdeckt: sparsam zeichnen */
@@ -59,8 +61,8 @@ export class View {
     const s = stage(n);
     if (this.oldCore) { this.scene.remove(this.oldCore); this.oldCore.free(); this.oldCore = null; }
     if (this.core) { if (zoom) this.oldCore = this.core; else { this.scene.remove(this.core); this.core.free(); } }
-    this.core = new CoreView(n); this.scene.add(this.core);
-    this.back.set(n, zoom); this.items.setStage(n); this.items.chainColors(s.rules.includes('kette'));
+    this.core = this.nextCore?.n === n ? this.nextCore : new CoreView(n); if (this.core === this.nextCore) this.nextCore = null; this.scene.add(this.core);
+    this.back.set(n, zoom); this.items.setStage(n, zoom, this.fx0, this.fy0); this.items.chainColors(s.rules.includes('kette'));
     this.cA.set(s.coreA); this.cB.set(s.coreB); this.cC.set(s.coreC); this.accent.set(s.sky[3]);
     U.uRim.value.set(s.sky[2]).lerp(col('#ffffff'), 0.25); U.uDeep.value.set(s.sky[0]); U.uCoreCol.value.set(s.coreA).lerp(this.cB, 0.4);
     this.stars.u.col!.value.set(s.sky[3]).lerp(col('#ffffff'), 0.4);
@@ -68,19 +70,26 @@ export class View {
     this.stageN = n;
     if (zoom) { this.zoomFrom = 0.13; this.zoom = 0.13; this.zoomT = 0; this.zoomDur = dur; this.addShake(0.5); }
   }
+  private nextCore: CoreView | null = null; private fx0 = 0; private fy0 = 0;
+  /** Nächste Stufe im Hintergrund übersetzen */
+  prepare(n: number): void {
+    if (this.nextCore?.n === n || this.zoomT < 1) return; this.nextCore?.free(); this.nextCore = new CoreView(n);
+    void this.renderer.compileAsync(this.nextCore, this.cam, this.scene); this.back.prepare(this.renderer, n);
+  }
   get zooming(): boolean { return this.zoomT < 1; }
   addShake(a: number): void { if (this.shakeOn) this.shake = Math.min(1, this.shake + a); }
   kick(a: number): void { this.pv += a; }
 
   fx(e: FieldEvent, f: Field, energy: number): void {
     const n = Q[this.quality].parts;
+    if (e.t === 'perle') { if (e.n <= 0) { const c = this.items.color(e.it); this.parts.burst(f.x, f.y, Math.round(46 * n), 6, 0.28, 0.9, c, this.cC); for (let i = 0; i < 2; i++) this.rings.ping(f.x, f.y, f.r, 3.4 + i * 1.6, 0.6 + 0.2 * i, c, 0.13, true); this.kick(4); this.addShake(0.15); } return; }
     if (e.t === 'catch') { const c = this.items.color(e.it); this.parts.emit(e.it.x, e.it.y, 0, 0, 0, 0, 0.35, e.it.r * 2.2, c, 0.6); }
     else if (e.t === 'absorb') {
       const c = this.items.color(e.it), big = e.it.k + (e.it.sp ? 1.5 : 0);
       const k = Math.round((3 + big * 5 + energy * 3) * n);
       const a = Math.atan2(e.it.y - f.y, e.it.x - f.x);
       for (let i = 0; i < k; i++) { const b = a + (Math.random() - 0.5) * 2.4, s = (2 + big * 1.5) * (0.4 + Math.random()); this.parts.emit(f.x + Math.cos(b) * f.r, f.y + Math.sin(b) * f.r, 0.2, Math.cos(b) * s + f.vx * 0.5, Math.sin(b) * s + f.vy * 0.5, Math.random(), 0.35 + 0.3 * Math.random() + big * 0.06, 0.13 + 0.05 * big, i % 3 ? c : this.cC, 0.55); }
-      this.core.hit = Math.min(1, this.core.hit + 0.12 + 0.2 * big); this.kick(0.9 + big * 0.9);
+      this.core.hit = Math.min(1, this.core.hit + 0.12 + 0.2 * big); this.kick(1.1 + big * 1.1); const bu = 0.35 + 0.3 * big; this.bvx += Math.cos(a) * bu * 9; this.bvy += Math.sin(a) * bu * 9;
       if (big >= 1.8) this.rings.ping(f.x, f.y, f.r * 0.8, f.r * (1.7 + 0.5 * big), 0.45 + 0.06 * big, c, 0.1 + 0.02 * big, true);
       if (big >= 3) this.addShake(0.1);
     } else if (e.t === 'bounce' || e.t === 'crack') {
@@ -116,18 +125,22 @@ export class View {
     }
     // Kern: Federn, Dehnung, Leuchten
     this.pv += (-this.pulse * 260 - this.pv * 13) * dt; this.pulse += this.pv * dt; this.pulse = Math.max(-0.3, Math.min(0.45, this.pulse));
-    const sp = Math.hypot(f.vx, f.vy), a = Math.atan2(f.vy, f.vx), st = 1 + Math.min(0.3, sp * 0.016);
+    const sp = Math.hypot(f.vx, f.vy), wx = Math.cos(2 * Math.atan2(f.vy, f.vx)) * Math.min(0.3, sp * 0.016), wy = Math.sin(2 * Math.atan2(f.vy, f.vx)) * Math.min(0.3, sp * 0.016);
+    const bl = Math.hypot(this.bx, this.by) * 0.55, ba = 2 * Math.atan2(this.by, this.bx), sx = wx + Math.cos(ba) * bl, sy = wy + Math.sin(ba) * bl, a = Math.atan2(sy, sx) / 2, st = 1 + Math.min(0.5, Math.hypot(sx, sy));
+    this.bvx += (-this.bx * 240 - this.bvx * 14) * dt; this.bvy += (-this.by * 240 - this.bvy * 14) * dt; this.bx = Math.max(-1, Math.min(1, this.bx + this.bvx * dt)); this.by = Math.max(-1, Math.min(1, this.by + this.bvy * dt));
+    this.fx0 = f.x; this.fy0 = f.y;
     const breathe = 1 + 0.02 * Math.sin(t * 1.8);
     const k = this.zoomT;
     const grow = k < 1 ? 0.27 + (1 - 0.27) * Math.min(1, k * 1.25) ** 1.5 : 1; // startet so groß, wie er eben noch war
     const cr = f.r * (1 + this.pulse) * breathe;
-    const place = (c: CoreView, s: number): void => { c.position.set(f.x, f.y, 0); c.rotation.z = a; c.scale.set(s * st, s / Math.sqrt(st), s / Math.sqrt(st)); c.shape.rotation.z = -a + (c.shape.userData.z ?? 0); };
+    const place = (c: CoreView, s: number): void => { c.position.set(f.x + this.bx * f.r * 0.16, f.y + this.by * f.r * 0.16, 0); c.rotation.z = a; c.scale.set(s * st, s / Math.sqrt(st), s / Math.sqrt(st)); c.shape.rotation.z = -a + (c.shape.userData.z ?? 0); };
     place(this.core, cr * grow * (k < 1 ? Math.min(1, k * 2.2) : 1)); this.core.update(t, dt, energy);
     if (this.oldCore) { const q = Math.max(0, 1 - k * 1.8); if (q <= 0) { this.scene.remove(this.oldCore); this.oldCore.free(); this.oldCore = null; } else { place(this.oldCore, cr * grow * q); this.oldCore.hit = 1; this.oldCore.update(t, dt, 1); } }
     U.uCore.value.set(f.x, f.y, 0.4); U.uCorePow.value = 0.7 + energy * 0.7 + this.core.hit * 0.4;
+    const gl = this.core.dimGlow; this.items.shrinkPast(k, f.x, f.y);
     this.coreGlow.begin();
-    this.coreGlow.put(f.x, f.y, -0.6, cr * grow * (3.6 + energy * 1.6), this.cB, 0.55 + 0.35 * energy + this.pulse);
-    this.coreGlow.put(f.x, f.y, -0.5, cr * grow * 2.1, this.cC, 0.45 + 0.3 * this.core.hit);
+    this.coreGlow.put(f.x, f.y, -0.6, cr * grow * (3.6 + energy * 1.6), this.cB, (0.55 + 0.35 * energy + this.pulse) * gl);
+    this.coreGlow.put(f.x, f.y, -0.5, cr * grow * 2.1, this.cC, (0.45 + 0.3 * this.core.hit) * gl);
     this.coreGlow.end();
     const R = f.reachR(p); this.vortex.position.set(f.x, f.y, -0.3); this.vortex.scale.setScalar(R * grow);
     this.phase += dt * (0.9 + energy * 3.2 + f.swing); this.vortex.u.p!.value += (Math.min(1, 0.25 + f.swing * 0.35 + energy * 0.5) - this.vortex.u.p!.value) * Math.min(1, dt * 5); this.vortex.u.ph!.value = this.phase; this.vortex.u.core!.value = f.r / R;

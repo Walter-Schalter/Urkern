@@ -6,7 +6,7 @@ import { Rng } from './core/rng';
 import { deserialize, elapsed, serialize } from './core/save';
 import { newState, State } from './core/state';
 import { stage } from './core/data/stages';
-import { persist, readSlot, takeLock, waitLock, writeCopy, writeMain } from './platform/storage';
+import { persist, readSlot, takeLock, waitLock, writeCopy, writeImportCopy, writeMain } from './platform/storage';
 import { Quality, View } from './render/view';
 import { h } from './ui/dom';
 import { Hud } from './ui/hud';
@@ -21,8 +21,10 @@ export class App {
   private input = { on: false, dx: 0, dy: 0 };
   private ptr: { id: number; ax: number; ay: number; x: number; y: number; t: number; moved: number } | null = null;
   private lastTap = 0; private last = 0; private saveT = 0; private slow = 0; private running = false; private canSave = false;
+  /** Erst nach dem ersten Antippen darf der Browser Ton und Vibration */
+  started = false; private smallV = 0; private sumT = 0; private sum: D = D0;
   private energy = 0; private idleT = 0; private vibeT = 0;
-  private autoQ: Quality = 'mittel'; private ft = 0; private fn = 0; private slowRuns = 0; private skip = false;
+  private autoQ: Quality = 'mittel'; private ft = 0; private fn = 0; private slowRuns = 0;
   /** für Tests: Zeitversatz der Wanduhr */
   offset = 0;
 
@@ -49,14 +51,17 @@ export class App {
     if (text) {
       try { st = deserialize(text); } catch {
         await writeCopy('kaputt-' + this.now(), text, this.now(), 'Nicht lesbar').catch(() => undefined);
-        this.begin(newState(this.now(), this.now() & 0x7fffffff)); this.canSave = false; void copies(this, true); return;
+        this.begin(newState(this.now(), this.now() & 0x7fffffff)); this.canSave = false; this.rescue = true; void copies(this, true); return;
       }
     }
     this.begin(st ?? newState(this.now(), (Math.random() * 2 ** 31) | 0)); this.canSave = ok;
     if (!ok) this.hud.tip('Speichern gesperrt', 'Dieser Browser erlaubt gerade kein Speichern. Sichere über die Einstellungen.');
     void persist();
   }
-  freshStart(): void { this.begin(newState(this.now(), (Math.random() * 2 ** 31) | 0)); this.canSave = true; void this.save(); }
+  private rescue = false;
+  /** Rettung bleibt offen, bis ein Stand geladen oder bewusst neu begonnen wurde */
+  rescueAgain(): void { if (this.rescue) setTimeout(() => { if (this.rescue && !current()) void copies(this, true); }, 60); }
+  freshStart(): void { this.rescue = false; this.begin(newState(this.now(), (Math.random() * 2 ** 31) | 0)); this.canSave = true; void this.save(); }
 
   /** Spiel mit einem Zustand starten */
   private begin(s: State): void {
@@ -68,18 +73,19 @@ export class App {
     this.showStage(s.stage); this.field.r = 0.5; this.field.populate(this.game.fieldParams());
     if (away > 60) this.welcome(rep.sec, rep.matter, from, s.stage);
     this.idleT = s.stats.eaten < 5 ? 9 : 0;
-    if (!this.running) { this.running = true; this.last = performance.now(); requestAnimationFrame(this.frame); }
+    if (!this.running) { this.running = true; this.hud.title(!current()); this.started = current() !== null; this.last = performance.now(); requestAnimationFrame(this.frame); }
   }
   private showStage(n: number): void { this.view.setStage(n, false); this.hud.theme(n); this.sound.setStage(n); }
 
   // ---- Speichern
   saveText(): string { const s = this.game.s; s.seen = this.now(); s.rng = this.game.rng.s; return serialize(s); }
-  async save(): Promise<void> { if (!this.canSave) return; try { await writeMain(this.saveText(), this.now()); } catch { /* nächster Versuch in 10 s */ } }
+  async save(): Promise<void> { if (!this.canSave) return; try { await writeMain(this.saveText(), this.now()); this.fails = 0; } catch { if (++this.fails === 3) this.hud.tip('Speichern klappt gerade nicht', 'Sichere deinen Stand in den Einstellungen als Datei.'); } }
+  private fails = 0;
   describe(text: string): string { const s = deserialize(text); return `${stage(s.stage).name} · ${fmt(s.matter)} Materie · ${fmtTime(s.tActive)} gespielt`; }
   async importText(text: string): Promise<void> {
     const s = deserialize(text);
-    if (this.canSave) await writeCopy('vor-import', this.saveText(), this.now(), 'Vor dem Laden').catch(() => undefined);
-    s.seen = Math.min(s.seen, this.now()); this.begin(s); this.canSave = true; await this.save();
+    if (this.canSave) await writeImportCopy(this.saveText(), this.now()).catch(() => undefined);
+    s.seen = Math.min(s.seen, this.now()); this.rescue = false; this.begin(s); this.canSave = true; await this.save();
   }
   applySettings(): void {
     const s = this.game.s.set; this.sound.volume(s.sound, s.music); this.view.shakeOn = s.shake; this.view.flashOn = s.flash;
@@ -89,11 +95,12 @@ export class App {
   // ---- Eingabe: schwebender Stick
   private bind(c: HTMLCanvasElement): void {
     c.addEventListener('pointerdown', (e) => {
-      this.sound.start(); if (this.ptr) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch { /* künstliche Zeiger */ }
+      this.sound.start(); if (this.ptr || !this.started) return; e.preventDefault(); try { c.setPointerCapture(e.pointerId); } catch { /* künstliche Zeiger */ }
       this.ptr = { id: e.pointerId, ax: e.clientX, ay: e.clientY, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 }; this.stick();
     });
     c.addEventListener('pointermove', (e) => { const p = this.ptr; if (!p || p.id !== e.pointerId) return; p.moved += Math.hypot(e.clientX - p.x, e.clientY - p.y); p.x = e.clientX; p.y = e.clientY; this.stick(); });
     const end = (e: PointerEvent): void => {
+      this.sound.start(); if (!this.started && this.game) { this.started = true; this.hud.title(false); this.sound.rank(); return; }
       const p = this.ptr; if (!p || p.id !== e.pointerId) return; const n = performance.now();
       if (n - p.t < 230 && p.moved < 16) { if (n - this.lastTap < 340) { this.dash(); this.lastTap = 0; } else this.lastTap = n; }
       this.ptr = null; this.stick();
@@ -102,7 +109,7 @@ export class App {
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     const keys = new Set<string>(); const K: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1] };
     const upd = (): void => { let x = 0, y = 0; for (const k of keys) { x += K[k]![0]; y += K[k]![1]; } this.input = { on: keys.size > 0, dx: x, dy: y }; };
-    addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; if (K[e.key]) { this.sound.start(); keys.add(e.key); upd(); } if (e.key === ' ' && !e.repeat && e.target === document.body) this.dash(); });
+    addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; if (K[e.key] && this.game) { this.sound.start(); if (!this.started) { this.started = true; this.hud.title(false); } keys.add(e.key); upd(); } if (e.key === ' ' && !e.repeat && e.target === document.body) this.dash(); });
     addEventListener('keyup', (e) => { if (keys.delete(e.key)) upd(); });
     addEventListener('blur', () => { keys.clear(); this.ptr = null; this.stick(); });
     document.addEventListener('visibilitychange', () => {
@@ -120,7 +127,7 @@ export class App {
     const k = Math.min(1, m / STICK), f = m > 3 ? Math.pow(k, 0.7) / Math.max(m, 1) * (m > STICK ? m / STICK : 1) : 0;
     this.input = { on: true, dx: dx * f, dy: -dy * f }; this.hud.stick(true, p.ax, p.ay, dx, dy);
   }
-  private dash(): void { if (this.field.dash(this.game.fieldParams())) this.handle(this.field.events.splice(0)); }
+  private dash(): void { if (this.started && this.field.dash(this.game.fieldParams())) this.handle(this.field.events.splice(0)); }
 
   /** Rückkehr aus dem Hintergrund */
   private comeBack(): void {
@@ -139,7 +146,7 @@ export class App {
   }
 
   // ---- Reaktionen
-  private vibe(ms: number | number[]): void { const n = performance.now(); if (!this.game.s.set.vibe || n < this.vibeT) return; this.vibeT = n + 90; try { navigator.vibrate?.(ms); } catch { /* egal */ } }
+  private vibe(ms: number | number[]): void { const n = performance.now(); if (!this.game.s.set.vibe || n < this.vibeT || navigator.userActivation?.hasBeenActive === false) return; this.vibeT = n + 90; try { navigator.vibrate?.(ms); } catch { /* egal */ } }
   private handle(ev: FieldEvent[]): void {
     const g = this.game, f = this.field;
     for (const e of ev) {
@@ -148,9 +155,11 @@ export class App {
         const st = g.s.stats; st.eaten++; st.bestSerie = Math.max(st.bestSerie, f.serieN); if (e.it.sp === 'funkel') st.funkel++;
         const got = g.gain(e.units), big = e.it.k + (e.it.sp ? 2 : 0);
         const [sx, sy] = this.view.screen(e.it.x, e.it.y);
-        this.sound.absorb(f.serieN, e.it.k, sx / innerWidth * 1.4 - 0.7, e.it.sp === 'funkel');
-        if (big >= 2) { this.hud.gain(sx, sy - 46, '+' + fmt(got.matter), Math.min(2, big - 2)); this.vibe(big >= 3 ? 16 : 8); }
-      } else if (e.t === 'bounce') { this.sound.bounce(e.force); this.vibe(12); }
+        this.sound.absorb(f.serieN, f.heat, e.it.k, sx / innerWidth * 1.4 - 0.7, e.it.sp === 'funkel');
+        if (big >= 2) { this.hud.gain(sx, sy - 46, '+' + fmt(got.matter), Math.min(2, big - 2)); this.vibe(big >= 3 ? 26 : 16); }
+        else { this.sum = this.sum.add(got.matter); if (++this.smallV % 4 === 0) this.vibe(11); if (performance.now() - this.sumT > 650) { this.sumT = performance.now(); this.hud.gain(sx, sy - 40, '+' + fmt(this.sum), 0); this.sum = D0; } }
+      } else if (e.t === 'perle') { if (e.n <= 0) { this.sound.buy(true); this.vibe([15, 25, 15, 25, 30]); this.hud.note('Ganze Schnur!'); } }
+      else if (e.t === 'bounce') { this.sound.bounce(e.force); this.vibe(12); }
       else if (e.t === 'crack') { this.sound.bounce(3, true); this.vibe(18); }
       else if (e.t === 'break') { this.sound.shatter(); this.vibe([20, 30, 30]); }
       else if (e.t === 'dash') this.sound.dash();
@@ -179,7 +188,7 @@ export class App {
   private frame = (ts: number): void => {
     requestAnimationFrame(this.frame);
     if (document.hidden) return;
-    if (this.view.quality === 'akku') { this.skip = !this.skip; if (this.skip) return; }
+    if (this.view.quality === 'akku' && ts - this.last < 31) return; // höchstens etwa 30 Bilder, auch auf 120-Hz-Geräten
     let dt = (ts - this.last) / 1000; this.last = ts;
     if (dt <= 0) return;
     if (dt > 2) { this.comeBack(); dt = 0.016; }
@@ -188,7 +197,8 @@ export class App {
   };
   /** Ein Bild: Logik in festen Teilschritten, dann zeichnen */
   step(dt: number): void {
-    const g = this.game, f = this.field, open = current() !== null;
+    const g = this.game, f = this.field, open = current() !== null || !this.started;
+    if (g.progress() > 0.6) this.view.prepare(g.s.stage + 1);
     this.view.covered = open;
     const p = g.fieldParams(); this.slow = Math.max(0, this.slow - dt);
     const ts = this.slow > 0 ? 0.3 : 1;

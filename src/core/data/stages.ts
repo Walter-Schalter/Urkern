@@ -47,7 +47,7 @@ export const STAGES: StageDef[] = [
   },
   {
     id: 2, name: 'Staubkorn', art: 'ein', lg: 3.6, sky: ['#1a0f08', '#5a3416', '#d08a34', '#ffe9b0'], style: 2,
-    core: 'staub', coreA: '#ffe2a1', coreB: '#ff9d5c', coreC: '#fffbe6',
+    core: 'staub', coreA: '#ffd98a', coreB: '#b8481c', coreC: '#fff0c0',
     kinds: [k('Rußflocke', 'flake', 'fleck', '#b98cff', '#4a2a6a', 0.35), k('Eisnadel', 'shard', 'facette', '#d6fbff', '#58a6ff', 0.8), k('Goldstaub', 'crystal', 'facette', '#ffe27a', '#ff8a2a', 0.8)],
     giant: k('Staubballen', 'blob', 'fleck', '#a8703a', '#3c2110', 0.2),
     rules: ['funkel'], neu: 'Funkelsplitter', neuText: 'Sie flitzen davon, werden aber müde. Fang sie!', key: 5, scale: 1,
@@ -57,7 +57,7 @@ export const STAGES: StageDef[] = [
     core: 'kiesel', coreA: '#ffb3a1', coreB: '#c25a9a', coreC: '#fff0dc',
     kinds: [k('Sandperle', 'pebble', 'band', '#ffd0a8', '#d8577f', 0.4), k('Glasscherbe', 'shard', 'facette', '#a8ffe9', '#3a9bd8', 0.8), k('Bernstein', 'pebble', 'wirbel', '#ffc14d', '#b8431c', 0.6)],
     giant: k('Findling', 'rock', 'band', '#8d4a70', '#33122e', 0.15),
-    rules: ['welten'], neu: 'Weltkeime', neuText: 'Winzige Welten kreisen um dich und bringen Materie.', key: -2, scale: 0,
+    rules: ['welten'], neu: 'Perlenschnüre', neuText: 'Folge der Schnur. Wer alle Perlen erwischt, bekommt einen Schatz.', key: -2, scale: 0,
   },
   {
     id: 4, name: 'Meteorit', art: 'ein', lg: 6.8, sky: ['#170405', '#5c1410', '#e8511e', '#ffd07a'], style: 4,

@@ -30,9 +30,10 @@ function pickFile(app: App): void {
 /** Vor dem Laden immer nachfragen und den alten Stand sichern */
 export function confirmLoad(app: App, raw: string): void {
   let info: string; let text = '';
-  try { text = fromText(raw); info = app.describe(text); } catch (e) { const s = sheet(app.ui, 'fehler', 'Das hat nicht geklappt'); s.body.append(h('p', null, (e as Error).message), h('p.leise', null, 'Dein jetziger Stand ist unverändert.')); return; }
-  const s = sheet(app.ui, 'laden', 'Diesen Stand laden?');
-  s.body.append(h('p', null, info), h('p.leise', null, 'Dein jetziger Stand bleibt als Sicherungskopie erhalten.'), h('div.reihe', null, h('button.knopf', { onclick: () => s.close() }, 'Abbrechen'), h('button.knopf.stark', { onclick: () => { s.close(); void app.importText(text); } }, 'Laden')));
+  try { text = fromText(raw); info = app.describe(text); } catch (e) { const s = sheet(app.ui, 'fehler', 'Das hat nicht geklappt', { onClose: () => app.rescueAgain() }); s.body.append(h('p', null, (e as Error).message), h('p.leise', null, 'Dein jetziger Stand ist unverändert.')); return; }
+  let took = false;
+  const s = sheet(app.ui, 'laden', 'Diesen Stand laden?', { onClose: () => { if (!took) app.rescueAgain(); } });
+  s.body.append(h('p', null, info), h('p.leise', null, 'Dein jetziger Stand bleibt als Sicherungskopie erhalten.'), h('div.reihe', null, h('button.knopf', { onclick: () => s.close() }, 'Abbrechen'), h('button.knopf.stark', { onclick: () => { took = true; s.close(); void app.importText(text); } }, 'Laden')));
 }
 function textSheet(app: App): void {
   const s = sheet(app.ui, 'text', 'Spielstand als Text');

@@ -6,12 +6,15 @@ function open(): Promise<IDBDatabase> {
   return (db ??= new Promise((ok, no) => {
     const r = indexedDB.open(DB, 1);
     r.onupgradeneeded = () => { r.result.createObjectStore(STORE, { keyPath: 'key' }); };
-    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); db = null; }; ok(r.result); };
+    r.onsuccess = () => { r.result.onversionchange = () => { r.result.close(); db = null; }; r.result.onclose = () => { db = null; }; ok(r.result); };
     r.onerror = () => { db = null; no(r.error ?? new Error('IndexedDB')); };
   }));
 }
 async function run<T>(mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
-  const d = await open();
+  // Der Browser darf die Verbindung jederzeit schließen: dann einmal frisch öffnen
+  try { return await once(await open(), mode, f); } catch { db = null; return once(await open(), mode, f); }
+}
+function once<T>(d: IDBDatabase, mode: IDBTransactionMode, f: (s: IDBObjectStore) => IDBRequest<T> | void): Promise<T | undefined> {
   return new Promise((ok, no) => {
     const t = d.transaction(STORE, mode); const r = f(t.objectStore(STORE));
     t.oncomplete = () => ok(r ? r.result : undefined); t.onerror = () => no(t.error); t.onabort = () => no(t.error ?? new Error('Abbruch'));
@@ -33,6 +36,12 @@ export async function writeMain(text: string, now: number): Promise<void> {
 }
 /** Sicherung mit eigenem Namen (vor Import, vor Update, kaputter Stand) */
 export const writeCopy = async (key: string, text: string, now: number, note: string): Promise<void> => { await run('readwrite', (s) => { s.put({ key, time: now, text, note } satisfies Slot); }); };
+/** Sicherung vor einem Import: fünf Plätze, der älteste wird ersetzt */
+export async function writeImportCopy(text: string, now: number): Promise<void> {
+  const have = new Map((await allSlots()).map((s) => [s.key, s.time])); let key = 'vor-import-0', best = Infinity;
+  for (let i = 0; i < 5; i++) { const t = have.get('vor-import-' + i) ?? -1; if (t < best) { best = t; key = 'vor-import-' + i; } }
+  await writeCopy(key, text, now, 'Vor dem Laden');
+}
 export const persist = async (): Promise<boolean> => { try { return (await navigator.storage?.persist?.()) ?? false; } catch { return false; } };
 
 /** Nur ein Fenster spielt. Liefert true, wenn dieses Fenster darf. */

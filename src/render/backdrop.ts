@@ -5,13 +5,13 @@ import { stage } from '../core/data/stages';
 /** Jede Stufe ist ein eigener Ort. p = Bild (-1..1), w = Weltversatz (Parallaxe), T = Zeit */
 const STYLES: string[] = [
   // 0 Quantenschaum: schwebende Wahrscheinlichkeitsringe
-  `vec3 c=mix(c0,c1,.5+.5*p.y*.6+.3*f2(p*1.5+w*.3)); for(int i=0;i<4;i++){ float k=float(i); vec2 q=(p+w*(.12+.05*k))*(1.1+.35*k)+k*3.7; vec2 id=floor(q); vec2 f=fract(q)-.5; float r=.18+.22*h21(id+k); float d=length(f+.18*vec2(sin(T*.3+id.x*3.),cos(T*.25+id.y*4.))); c+=c2*(smoothstep(.05,.0,abs(d-r))*.16+exp(-d*d*18.)*.1)*(.5+.5*sin(T*.6+h21(id)*6.)); } c+=c3*pow(f2(p*3.+w*.4+T*.03),5.)*1.4; return c;`,
+  `vec3 c=mix(c0,c1,.5+.5*p.y*.6+.3*f2(p*1.5+w*.3)); for(int i=0;i<4;i++){ float k=float(i); vec2 q=(p+w*(.12+.05*k))*(1.1+.35*k)+k*3.7; vec2 id=floor(q); vec2 f=fract(q)-.5; float r=.14+.17*h21(id+k); float d=length(f+.11*vec2(sin(T*.3+id.x*3.),cos(T*.25+id.y*4.))); c+=c2*(smoothstep(.05,.0,abs(d-r))*.17+exp(-d*d*18.)*.1)*smoothstep(.5,.36,max(abs(f.x),abs(f.y)))*(.5+.5*sin(T*.6+h21(id)*6.)); } c+=c3*pow(f2(p*3.+w*.4+T*.03),5.)*1.4; return c;`,
   // 1 Ursuppe: warme, zähe Blasen
   `vec2 q=p*1.1+w*.18; float a=f2(q+vec2(f2(q*1.4+T*.04),f2(q*1.7-T*.03))*1.8); vec3 c=mix(c0,c1,smoothstep(.2,.65,a)); c=mix(c,c2,smoothstep(.52,.85,a)*.75); float e=smoothstep(.03,.0,abs(a-.56)); c+=c3*e*.22; for(int i=0;i<3;i++){ vec2 b=fract((p+w*.25)*(.6+.3*float(i))+float(i)*.37+vec2(0,-T*.012))-.5; float d=length(b); c+=c2*smoothstep(.2,.0,d)*.13+c3*smoothstep(.012,.0,abs(d-.19))*.1; } return c;`,
   // 2 Lichtbahnen im Staub
   `vec3 c=mix(c0,c1,.55-.35*p.y); vec2 q=p-vec2(-.9,1.9); float a=atan(q.x,-q.y); float ray=0.; ray+=pow(n2(vec2(a*9.+w.x*.25,T*.06)),2.5); ray+=.6*pow(n2(vec2(a*21.-w.x*.4,T*.09+4.)),3.); float f=exp(-length(q)*.42); c+=mix(c2,c3,f)*ray*f*1.9; c+=c2*pow(f2(p*2.+w*.35+vec2(T*.03,T*.02)),3.)*.8; return c;`,
   // 3 Staubscheibe: geneigte Bahnen
-  `vec2 q=(p+w*.1-vec2(.5,.75)); q=mat2(.86,.5,-.5,.86)*q; q.y*=2.8; float r=length(q); float b=n2(vec2(r*9.,atan(q.y,q.x)*1.5+T*.03))*.6+n2(vec2(r*26.,3.))*.4; vec3 c=mix(c0,c1,smoothstep(3.2,.2,r)); c=mix(c,c2,smoothstep(.35,.95,b)*smoothstep(3.4,.4,r)*.7); c+=c3*exp(-r*r*3.2)*.9; c+=c1*f2(p*2.+w*.3)*.25; return c;`,
+  `vec2 q=(p+w*.1-vec2(.5,.75)); q=mat2(.86,.5,-.5,.86)*q; q.y*=2.8; float r=length(q); float b=n2(vec2(r*9.,q.x/(r+.2)*1.7+T*.03))*.6+n2(vec2(r*26.,3.))*.4; vec3 c=mix(c0,c1,smoothstep(3.2,.2,r)); c=mix(c,c2,smoothstep(.35,.95,b)*smoothstep(3.4,.4,r)*.7); c+=c3*exp(-r*r*3.2)*.9; c+=c1*f2(p*2.+w*.3)*.25; return c;`,
   // 4 Glutregen
   `vec3 c=mix(c1*1.1,c0,smoothstep(-1.4,1.2,p.y+.4*f2(p*2.+w*.3))); float g=f2(vec2(p.x*1.6,p.y*1.2+T*.08)+w*.3); c+=c2*pow(g,3.)*1.6*smoothstep(1.4,-1.6,p.y); vec2 q=mat2(.82,.57,-.57,.82)*(p+w*.35); for(int i=0;i<3;i++){ float k=float(i); vec2 u=q*vec2(7.+k*5.,1.1)+vec2(k*7.,T*(1.1+k*.5)); vec2 id=floor(u); vec2 f=fract(u); float on=step(.86,h21(id)); c+=mix(c2,c3,f.y)*on*smoothstep(.5,.1,abs(f.x-.5))*pow(1.-f.y,2.)*.5; } return c;`,
   // 5 Trümmergürtel: Schichten aus fernen Felsen
@@ -62,9 +62,10 @@ export class Backdrop {
       depthTest: false, depthWrite: false,
       uniforms: { a: { value: null }, b: { value: null }, m: { value: 1 }, dim: { value: 1 } },
       vertexShader: `varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy,1.,1.); }`,
-      fragmentShader: `varying vec2 u; uniform sampler2D a,b; uniform float m,dim; void main(){ vec2 q=u-.5; float k=smoothstep(0.,1.,m);
-        vec3 A=texture2D(a,.5+q*mix(1.9,1.,k)*mix(1.,1.,k)).rgb; vec3 B=texture2D(b,.5+q*mix(1.,.32,k)).rgb;
-        float e=smoothstep(k*1.6-.3,k*1.6,length(q)*1.15); gl_FragColor=vec4(mix(A,B,m>=1.?0.:e)*dim,1.); }`,
+      fragmentShader: `varying vec2 u; uniform sampler2D a,b; uniform float m,dim; void main(){ vec2 q=u-.5; if(m>=1.){ gl_FragColor=vec4(texture2D(a,u).rgb*dim,1.); return; }
+        // Der alte Ort schrumpft zu einem Fleck um den Kern, der neue weitet sich
+        float k=smoothstep(0.,1.,m); float s=pow(1.-k,-1.7); vec2 o=q*s; vec3 A=texture2D(a,.5+q*mix(.35,1.,k)).rgb; vec3 B=texture2D(b,clamp(.5+o,.0,1.)).rgb;
+        float e=mix(1.,smoothstep(.5,.22,length(o)),smoothstep(0.,.12,k)); gl_FragColor=vec4(mix(A,B*(1.+k),e)*dim,1.); }`,
     });
     this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.show);
     this.mesh.frustumCulled = false; this.mesh.renderOrder = -100;
@@ -75,18 +76,24 @@ export class Backdrop {
       depthTest: false, depthWrite: false, vertexShader: `varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: frag(s.style),
       uniforms: { T: { value: 0 }, uA: { value: 1 }, uS: { value: 1 }, uZoom: { value: 1 }, uW: { value: new THREE.Vector2() }, c0: { value: c[0] }, c1: { value: c[1] }, c2: { value: c[2] }, c3: { value: c[3] } },
     });
-    return { mat, stage: n, rt: new THREE.WebGLRenderTarget(Math.round(this.h * this.aspect), this.h, { depthBuffer: false, generateMipmaps: false, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping }) };
+    return { mat, stage: n, rt: new THREE.WebGLRenderTarget(Math.round(this.h * this.aspect), this.h, { depthBuffer: false, generateMipmaps: false }) };
   }
   size(aspect: number, h: number): void {
     this.aspect = aspect; this.h = h;
-    for (const l of [this.cur, this.old]) l?.rt.setSize(Math.max(8, Math.round(h * aspect)), h);
+    for (const l of [this.cur, this.old, this.ready]) l?.rt.setSize(Math.max(8, Math.round(h * aspect)), h);
     this.frame = 0;
+  }
+  private ready: Layer | null = null;
+  /** Nächsten Ort vorab übersetzen, damit der Aufstieg nicht ruckelt */
+  prepare(r: THREE.WebGLRenderer, n: number): void {
+    if (this.ready?.stage === n || this.cur.stage === n) return; if (this.ready) { this.ready.mat.dispose(); this.ready.rt.dispose(); }
+    this.ready = this.layer(n); const m = this.quad.material; this.quad.material = this.ready.mat; void r.compileAsync(this.scene, this.cam); this.quad.material = m;
   }
   set(n: number, blend: boolean): void {
     if (this.cur && this.cur.stage === n) return;
     if (this.old) { this.old.mat.dispose(); this.old.rt.dispose(); this.old = null; }
     if (this.cur) { if (blend) { this.old = this.cur; this.mix = 0; } else { this.cur.mat.dispose(); this.cur.rt.dispose(); } }
-    this.cur = this.layer(n); this.frame = 0;
+    this.cur = this.ready?.stage === n ? this.ready : this.layer(n); if (this.cur === this.ready) this.ready = null; this.frame = 0;
   }
   render(r: THREE.WebGLRenderer, t: number, dt: number, x: number, y: number, every: number): void {
     if (this.mix < 1) { this.mix = Math.min(1, this.mix + dt / 1.7); if (this.mix >= 1 && this.old) { this.old.mat.dispose(); this.old.rt.dispose(); this.old = null; } }
