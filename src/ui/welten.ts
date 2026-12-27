@@ -71,7 +71,7 @@ export function openWelten(app: App, r: Reiter = letzter): void {
     for (const f of FAMILIEN) {
       const l = WELTEN.filter((w) => w.fam === f), offen = l.filter((w) => w.selten !== GEHEIM), n = offen.filter((w) => s.album[w.id]?.n).length; if (f.ab > s.bestStage && !n) { out.push(h('div.kopfz.fam', null, h('b.leise', null, '???'), h('span', null, `ab ${stage(f.ab).name}`))); continue; }
       const k = h('div.kopfz.fam', null, h('b', null, f.name), h('span', null, `${n} von ${offen.length}`)); css(k, '--c', f.col);
-      out.push(k, h('div.gitter', null, ...l.map((w) => { const a = s.album[w.id]; if (!a?.n && w.selten === GEHEIM) return h('button.kachel.sil.geheim', { 'aria-label': 'Geheim', 'aria-expanded': 'false', onclick: (e: MouseEvent) => { app.sound.tap(); const b = e.currentTarget as HTMLElement, gi = b.parentElement!, da = gi.nextElementSibling, auf = !da?.classList.contains('raunen'); if (auf) gi.after(h('p.raunen', null, w.hinweis ?? 'Das zeigt sich, wenn es so weit ist.')); else da!.remove(); b.setAttribute('aria-expanded', String(auf)); } }, h('b', null, '?')); return kachel(app, w.id, { sil: !a?.n, onclick: () => { app.sound.tap(); openArt(app, w.id); } }); })));
+      out.push(k, h('div.gitter', null, ...l.map((w) => { const a = s.album[w.id]; if (!a?.n && w.selten === GEHEIM) return h('button.kachel.sil.geheim', { 'aria-label': 'Geheim', 'aria-expanded': 'false', onclick: (e: MouseEvent) => { app.sound.tap(); const b = e.currentTarget as HTMLElement, gi = b.parentElement!, da = gi.nextElementSibling, auf = !da?.classList.contains('raunen'); if (auf) { const p = h('p.raunen', null, w.hinweis ?? 'Das zeigt sich, wenn es so weit ist.'); gi.after(p); p.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } else da!.remove(); b.setAttribute('aria-expanded', String(auf)); } }, h('b', null, '?')); return kachel(app, w.id, { sil: !a?.n, onclick: () => { app.sound.tap(); openArt(app, w.id); } }); })));
     }
     return out;
   };
@@ -87,9 +87,9 @@ function nah(app: App, name: string, w: string, g: number, m: number[], sil: boo
   let px = 0, py = 0; griff.onpointerdown = (e) => { px = e.clientX; py = e.clientY; griff.setPointerCapture(e.pointerId); }; griff.onpointermove = (e) => { if (!e.buttons) return; b.dreh(e.clientX - px, e.clientY - py); px = e.clientX; py = e.clientY; };
   app.film = () => undefined; void weiter; return { sh, box };
 }
-export function openWelt(app: App, id: number): void {
+export function openWelt(app: App, id: number, wuchs?: number): void {
   const g = app.game, x0 = g.s.welten.find((x) => x.i === id); if (!x0) { openWelten(app); return; }
-  const d = WELT[x0.w]!, { sh, box } = nah(app, d.name, x0.w, x0.g, x0.m, false, 'umlauf', bildWuchs(x0)); let sure = false, seit = 0;
+  const d = WELT[x0.w]!, { sh, box } = nah(app, d.name, x0.w, x0.g, x0.m, false, 'umlauf', wuchs ?? bildWuchs(x0)); let sure = false, seit = 0;
   const upd = (): void => {
     const x = g.s.welten.find((y) => y.i === id); if (!x) { sh.close(); return; } const drin = g.s.umlauf.includes(id), s = SELTEN[d.selten]!;
     const ein = h('button.knopf.stark', { onclick: () => { if (g.setze(id, !drin)) { app.sound.buy(false); app.umlaufNeu(); } upd(); } }, drin ? 'Herausnehmen' : 'Einsetzen'), lb = h('button.knopf', { onclick: () => { id = g.liebling(id); app.sound.tap(); app.vibePub(15); upd(); } }, x.f ? '♥ Liebling' : '♡ Liebling');
@@ -103,7 +103,7 @@ export function openWelt(app: App, id: number): void {
 function krachen(app: App, ziel: number, u: { x: Welt; n: number }[], box?: HTMLElement, fertig?: () => void, neuId?: (n: number) => void): void {
   const g = app.game, n = u.reduce((a, x) => a + x.n, 0); if (!n) return; const col = u.slice(0, 10).map(({ x }) => new THREE.Color(app.famCol(x.w))), alt = g.s.welten.find((x) => x.i === ziel)!, vor = staerke(alt), k0 = bildWuchs(alt), z = g.krache(ziel, u); if (!z) return; const k1 = bildWuchs(z); neuId?.(z.i); app.umlaufNeu();
   const los = (): void => { const b = app.view.buehne, k = Math.min(10, n); let t = 0, i = 0; app.film = (dt) => { t += dt; while (i < k && t > 0.25 + i * 0.13) { b.wachse(z.g, k0 + ((k1 - k0) * (i + 1)) / k); b.treffer(col[i % col.length]!); app.sound.krach(i++); app.vibePub(18); } if (i >= k && t > 0.6 + k * 0.13) { app.film = () => undefined; app.sound.buy(true); fertig?.(); app.hud.note(`Stärke ${st(vor)} → ${st(staerke(z))}`); } }; };
-  if (box) { for (const b of box.querySelectorAll('button')) b.disabled = true; los(); } else { openWelt(app, z.i); setTimeout(los, 350); }
+  if (box) { for (const b of box.querySelectorAll('button')) b.disabled = true; los(); } else { openWelt(app, z.i, k0); setTimeout(los, 350); }
 }
 /** Albumseite einer Art */
 function openArt(app: App, id: string): void {

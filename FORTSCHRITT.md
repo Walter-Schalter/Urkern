@@ -52,7 +52,7 @@ Drei Tage ohne Urknall:
 Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,8- bis 1,25-fach, mit den Testaufbauten auf den Stufen 2, 5, 7, 8 und 9 gemessen 0,81- bis 1,22-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist, und eine eben erst betretene Stufe zieht nicht durch Abwesenheit vorbei. Beide Wege im Skilltree lohnen sich, geprüft über ganze Tage: der Jäger bei langem Spielen am Stück, der Träumer, wenn das Spiel meist zu ist (auch bei 1 Stunde pro Tag).
 
 ## Offen
-1. Prüftor Phase 3: Runde 1 fand acht echte Fehler, alle behoben (Doppeltipp verkaufte Geschütztes, Sammlung endete bei 200, Schnellöffnen hielt zu oft, Hinweise im Album unsichtbar, Doppeltipp übersprang Funde, Gleiches ließ sich nicht krachen, Krachen war nicht zu sehen, entfernte Welten machten die Sammlung leer). Runde 2 läuft
+1. Prüftor Phase 3: Runde 1 fand acht echte Fehler, alle behoben (Doppeltipp verkaufte Geschütztes, Sammlung endete bei 200, Schnellöffnen hielt zu oft, Hinweise im Album unsichtbar, Doppeltipp übersprang Funde, Gleiches ließ sich nicht krachen, Krachen war nicht zu sehen, entfernte Welten machten die Sammlung leer). Runde 2: bestanden, dazu zwei kleine Fehler behoben (Hinweis im Album lag am Rand außer Sicht, Krachen aus der Liste ließ die Welt kurz schrumpfen)
    Für Phase 4 mitnehmen: Das Album füllt sich zu schnell (nach 2 Tagen fast alle offenen Welten). Familien über mehr Stufen verteilen und Nebelmenge in Ruhe senken, zusammen mit der 90-Tage-Simulation
    Für Phase 5 vorgemerkt: geheime Mutationen und `GEHEIM-NICHT-LESEN.md`
 2. Phasen 4 bis 7 laut `BAUPLAN.md`
@@ -60,6 +60,9 @@ Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang
 Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Fehlern.
 
 ## Kleinigkeiten (gesammelt, nicht dringend)
+- Sammlung zeigt nach dem Blick in eine Welt wieder nur die ersten 120
+- „Wirklich verkaufen“ bleibt scharf, wenn man danach den Liebling an- und ausschaltet
+- Krachen mit sehr wenig Stärke ist kaum zu sehen
 - Skilltree auf kleinen Handys (360 × 640): Knoten und Namen am Rand abgeschnitten, wenig Platz für die Karte
 - Bei sehr langem Spielen (10 Tage, sehr intensiv) liegen Jäger und Träumer fast gleichauf, der Unterschied der Wege ist klein
 - Die Ladung der Eruption wird nicht gespeichert und beginnt nach dem Neuladen bei null
