@@ -9,9 +9,9 @@ export const wueste: FamDef = {
     ['salzspiegel', 'Salzspiegel', 'Hier stehen die Flamingos auf dem Himmel und finden das ganz normal.', 1],
     ['skorpion', 'Nachtstachel', 'Im Dunkeln leuchtet er. Freundlicher macht ihn das nicht.', 2],
     ['wuestenrose', 'Wüstenrose', 'Blüht seit tausend Jahren, braucht kein Wasser und wird nie welk.', 2],
-    ['sanduhr', 'Sanduhr', 'Oben rieselt der Tag davon, unten sammelt sich leise die Nacht.', 3],
+    ['wunschlampe', 'Wunschlampe', 'Drei Wünsche waren drin. Einer ging leider schon fürs Abstauben drauf.', 3],
     ['fatamorgana', 'Fata Morgana', 'Zwei Städte, Dach an Dach. Nur eine davon hat Türen.', 4],
     ['sonnenkaefer', 'Sonnenkäfer', 'Rollt jeden Morgen die Sonne über den Rand der Welt, ganz ohne Pause.', 5],
-    ['duenenfuchs', 'Dünenfuchs', 'Er hat sich im Sand zusammengerollt und träumt den Nachthimmel.', GEHEIM, 'Manche Dünen spitzen die Ohren, wenn niemand hinsieht.'],
+    ['sternmaus', 'Sternenmaus', 'Sie hat sich den Mond nur geborgt und lauscht, ob ihn schon jemand vermisst.', GEHEIM, 'Manche Dünen spitzen die Ohren, wenn niemand hinsieht.'],
   ],
 };
