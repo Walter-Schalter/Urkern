@@ -29,6 +29,9 @@ export class Sound {
     this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const n = this.noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
     // Dauerrauschen für viele Kleine zugleich: Statt dreißig einzelner Töne schwillt ein weiches Rieseln an
     const rs = c.createBufferSource(); rs.buffer = this.noise; rs.loop = true; this.rieselF = c.createBiquadFilter(); this.rieselF.type = 'lowpass'; this.rieselF.frequency.value = 320; this.rieselF.Q.value = 0.4; this.rieseln = c.createGain(); this.rieseln.gain.value = 0; rs.connect(this.rieselF).connect(this.rieseln).connect(this.sfx); rs.start();
+    // Grollen des Rauschs: Rauschen und zwei tiefe Töne laufen stumm mit und werden nur aufgedreht
+    const gs = c.createBufferSource(); gs.buffer = this.noise; gs.loop = true; gs.playbackRate.value = 0.6; this.grollF = c.createBiquadFilter(); this.grollF.type = 'lowpass'; this.grollF.frequency.value = 90; this.groll = c.createGain(); this.groll.gain.value = 0; gs.connect(this.grollF).connect(this.groll).connect(this.sfx); gs.start();
+    const gt = c.createGain(); gt.gain.value = 0.3; const gl = c.createBiquadFilter(); gl.type = 'lowpass'; gl.frequency.value = 210; for (const f of [43.5, 65.6, 87.4]) { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(gl); o.start(); } gl.connect(gt).connect(this.groll);
     this.volume(this.vs, this.vm); this.next = c.currentTime + 0.2;
     this.timer = window.setInterval(() => this.schedule(), 90);
   }
@@ -134,6 +137,26 @@ export class Sound {
   stern(gross: boolean): void { const c = this.on; if (!c) return; const t = c.currentTime; [0, 4, 7, 9, 14].slice(0, gross ? 5 : 3).forEach((d, i) => this.tone(this.sfx, this.hz(this.deg(9 + d)), t + i * 0.09, 1.6, 0.1, 'sine', { fm: 1.1, ratio: 3, att: 0.01, pan: (i - 2) * 0.3 })); if (gross) { this.tone(this.sfx, 74, t, 0.9, 0.35, 'sine', { to: 40 }); this.hiss(t, 1.1, 0.12, 1200, 6500, 1.2); } }
   /** Stein bricht: dumpfer Schlag, Knirschen, fallende Brocken */
   shatter(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.tone(this.sfx, 96, t, 0.6, 0.42, 'sine', { to: 31 }); this.hiss(t, 0.55, 0.36, 1900, 150, 0.5, 'lowpass'); for (let i = 0; i < 7; i++) this.hiss(t + 0.09 + i * 0.06 + 0.04 * Math.random(), 0.07, 0.11 * (1 - i / 9), 500 + 900 * Math.random(), 220, 1); }
+  // ---- Rausch: tief, weich, wuchtig
+  private groll!: GainNode; private grollF!: BiquadFilterNode; private rauschL = 0;
+  /** Lautstärke des Grollens 0..1, in jedem Bild; voran = wie weit der Rausch ist, dann öffnet sich der Klang */
+  rausch(l: number, voran = 0): void {
+    const c = this.c; if (!c || (l === 0 && this.rauschL === 0)) return; const t = c.currentTime; if ((l > 0) !== (this.rauschL > 0)) this.duck.gain.setTargetAtTime(l > 0 ? 0.4 : 1, t, l > 0 ? 0.3 : 1.2);
+    this.rauschL = l; this.groll.gain.setTargetAtTime(0.5 * l, t, l > 0 ? 0.25 : 0.05); this.grollF.frequency.setTargetAtTime(110 + 330 * voran * l, t, 0.2);
+  }
+  /** Beginn: Es zieht alles nach unten und schwillt an */
+  rauschAn(): void { const c = this.on; if (!c) return; const t = c.currentTime, S = this.sfx; this.tone(S, 150, t, 1.1, 0.5, 'sine', { to: 38, att: 0.02 }); this.tone(S, 260, t, 0.7, 0.16, 'triangle', { to: 84, att: 0.02, lp: 700 }); this.hiss(t, 1.2, 0.34, 140, 900, 0.5, 'lowpass'); }
+  /** Explosion: harter tiefer Schlag, rollender Donner, nachfallende Trümmer, darunter ein warmer Akkord */
+  rauschKnall(): void {
+    const c = this.on; if (!c) return; const t = c.currentTime, S = this.sfx;
+    this.tone(S, 120, t, 1.9, 0.85, 'sine', { to: 27 }); this.tone(S, 210, t, 0.45, 0.35, 'triangle', { to: 62, lp: 800 }); this.hiss(t, 0.35, 0.6, 2400, 300, 0.4, 'lowpass'); this.hiss(t + 0.05, 2.6, 0.5, 700, 55, 0.4, 'lowpass');
+    for (let i = 0; i < 8; i++) this.hiss(t + 0.35 + i * 0.13 + 0.08 * Math.random(), 0.1, 0.1 * (1 - i / 10), 420 + 500 * Math.random(), 160, 0.8);
+    CHORDS[this.scale]![0]!.forEach((n, i) => this.tone(S, this.hz(n), t + 0.3 + i * 0.05, 2.6, 0.08, 'triangle', { att: 0.45, lp: 620, pan: (i - 1.5) * 0.4 }));
+  }
+  /** Goldbrocken: schweres, weiches Metall, dumpf angeschlagen; der letzte Treffer bricht ihn */
+  gold(aus: boolean): void { const c = this.on; if (!c) return; const t = c.currentTime, S = this.sfx; for (const [k, v] of [[1, 0.24], [1.51, 0.12], [2.32, 0.07]] as const) this.tone(S, 148 * k, t, aus ? 1.5 : 0.7, v, 'sine', { to: 144 * k, att: 0.006 }); this.tone(S, 120, t, 0.3, 0.3, 'sine', { to: 48 }); if (aus) { this.shatter(); this.arp(2, 4, 0.13, 0.08); } }
+  /** Trümmerschauer: ein Rauschen zieht vorbei */
+  schauer(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 2.8, 0.2, 170, 620, 0.5, 'lowpass'); this.tone(this.sfx, 74, t, 1.8, 0.2, 'sine', { to: 52, att: 0.5 }); }
   dash(): void { const c = this.on; if (!c) return; this.hiss(c.currentTime, 0.45, 0.24, 260, 1500, 0.8); }
   /** Flut: eine Welle, die anschwillt und ausrollt */
   flut(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 1.5, 0.3, 240, 1100, 0.7); this.hiss(t + 1, 1.4, 0.16, 1500, 320, 0.7); this.tone(this.sfx, this.hz(this.deg(0)) / 2, t, 1.8, 0.2, 'sine', { att: 0.5 }); }

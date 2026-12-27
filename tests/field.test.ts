@@ -3,6 +3,9 @@ import { baseParams, botInput, canEat, coreRadius, Field, type FieldEvent, type 
 import { Game } from '../src/core/game';
 import { Rng } from '../src/core/rng';
 import { newState } from '../src/core/state';
+import { stage } from '../src/core/data/stages';
+import { d } from '../src/core/num';
+import { measure } from '../src/sim/fieldbot';
 
 function play(p: FieldParams, sec: number, active: boolean, seed = 5): { units: number; n: number; ev: FieldEvent[]; f: Field } {
   const f = new Field(new Rng(seed)); f.populate(p);
@@ -74,4 +77,35 @@ describe('Spielfeld', () => {
     expect(r.f.items.length).toBeLessThan(260); for (const i of r.f.items) expect(Number.isFinite(i.x + i.y + i.r)).toBe(true);
     expect(r.ev.some((e) => e.t === 'break')).toBe(true);
   });
+});
+describe('Rausch', () => {
+  const p: FieldParams = { ...baseParams(), rausch: true, laden: 30 };
+  const bis = (f: Field, t: FieldEvent['t'], sec: number, q = p, on = true): FieldEvent | undefined => { let inp = botInput(f, q); for (let k = 0; k < sec * 60; k++) { if (k % 15 === 0) inp = botInput(f, q); const e = f.step(1 / 60, { ...inp, on }, q).find((x) => x.t === t); if (e) return e; } return undefined; };
+  it('lädt sich mit laufender Serie auf, frisst dann auch Riesen und endet mit einer Belohnung', () => {
+    const f = new Field(new Rng(4)); f.populate(p); expect(bis(f, 'rausch', 60)).toBeTruthy(); expect(f.lad).toBe(0); expect(f.kann(3)).toBe(true);
+    let riesen = 0, sek = 0, ende: FieldEvent | undefined; const vor = f.serieBonus({ ...p, serieMax: 0 });
+    while (!ende && sek < 20) { sek += 1 / 60; for (const e of f.step(1 / 60, botInput(f, p), p)) { if (e.t === 'absorb' && e.it.k === 4) riesen++; if (e.t === 'rauschEnde') ende = e; } }
+    expect(sek).toBeGreaterThan(7); expect(sek).toBeLessThan(9); expect(riesen).toBeGreaterThan(0); expect(ende && ende.t === 'rauschEnde' && ende.units).toBeGreaterThan(1); expect(vor).toBe(1);
+    expect(f.kann(3)).toBe(false); expect(f.items.filter((i) => i.sp === 'gold').length).toBeGreaterThan(5); for (const i of f.items) expect(Number.isFinite(i.x + i.y + i.vx)).toBe(true);
+  });
+  it('beginnt nie ohne Finger und wartet hinter Menüs, ohne dass etwas verloren geht', () => {
+    const f = new Field(new Rng(4)); f.populate(p); f.lad = 1; expect(bis(f, 'rausch', 30, p, false)).toBeUndefined(); expect(f.lad).toBe(1); f.pause = true; expect(bis(f, 'rausch', 5)).toBeUndefined();
+    f.pause = false; expect(bis(f, 'rausch', 10)).toBeTruthy(); f.pause = true; const t = f.rauschT; bis(f, 'rauschEnde', 20); expect(f.rauschT).toBe(t); f.pause = false; expect(bis(f, 'rauschEnde', 9)).toBeTruthy();
+  });
+  it('jeder Rausch in Folge hebt die Serie weiter, auch am Anschlag', () => {
+    const f = new Field(new Rng(1)), w: number[] = []; f.heat = 200; for (const n of [0, 1, 2, 5, 10, 40]) { f.tief = n; w.push(f.serieBonus(p)); } for (let i = 1; i < w.length; i++) expect(w[i]! - w[i - 1]!).toBeGreaterThan(0.02);
+    f.items = []; f.heat = 3; f.tief = 10; for (let i = 0; i < 60; i++) { const v = f.tief; f.items = []; f.step(1 / 60, { on: false, dx: 0, dy: 0 }, { ...p, spawn: 0 }); expect(v - f.tief).toBeLessThan(0.02); } // klingt sanft ab
+  });
+  it('der Goldbrocken braucht drei Treffer, gibt dann Gold und Ladung und geht nie verloren', () => {
+    const q = { ...p, spawn: 0.3 }, f = new Field(new Rng(6)); f.populate(q); const b = f.spawnSpecial('brocken'); let n = 0, aus = 0, l0 = 0;
+    for (let k = 0; k < 60 * 90 && !aus; k++) { const d = Math.hypot(b.x - f.x, b.y - f.y); expect(d).toBeLessThan(30); l0 = f.lad; for (const e of f.step(1 / 60, { on: true, dx: (b.x - f.x) / d, dy: (b.y - f.y) / d }, q)) if (e.t === 'gold') { n++; if (e.n <= 0) aus++; } }
+    expect(aus).toBe(1); if (f.rauschT <= 0) expect(n).toBe(3); expect(f.lad >= Math.min(1, l0 + 0.3) || f.rauschT > 0).toBe(true); expect(f.count('brocken')).toBe(0); expect(f.count('gold')).toBeGreaterThan(5);
+    f.spawnSpecial('brocken'); f.zoomOut(q); expect(f.count('brocken')).toBe(1); for (let k = 0; k < 60 * 40; k++) f.step(1 / 60, { on: true, dx: 1, dy: 0 }, { ...q, rausch: false }); expect(f.count('brocken')).toBe(1);
+  });
+  it('alle 500 Dinge einer Serie zieht ein Schauer durch', () => {
+    const q = { ...p, rausch: false, schauer: true }, f = new Field(new Rng(2)); f.populate(q); f.serieN = 495; f.heat = 40; expect(bis(f, 'schauer', 20, q)).toBeTruthy(); let n = 0; const da = new Set<number>(); for (let k = 0; k < 60 * 4; k++) { f.step(1 / 60, botInput(f, q), q); for (const i of f.items) if (i.data === 7) da.add(i.id); } n = da.size; expect(n).toBeGreaterThan(20);
+  });
+  it('Anzeige, Formel und echtes Feld stimmen mit Rausch, Gold und Schauer überein', () => {
+    for (const st of [1, 4, 7, 10]) { const s = newState(0, 1); s.stage = s.bestStage = st; s.mass = d(10).pow(stage(st).lg + 0.45 * (stage(st + 1).lg - stage(st).lg)); s.skills = { ur: 1, s2: 4, s3: 3, e1: 5, e2: 3 }; const g = new Game(s), r = (measure(g, 156, 1) + measure(g, 156, 2)) / 2 / g.activeUnits(); expect(r, 'Stufe ' + st).toBeGreaterThan(0.8); expect(r, 'Stufe ' + st).toBeLessThan(1.25); }
+  }, 30000);
 });

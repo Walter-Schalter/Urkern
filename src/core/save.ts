@@ -28,6 +28,8 @@ const MIGRATIONS: Record<number, (s: Json) => void> = {
   3: (s) => { if (Number(s.stage) >= 3) s.nebel = [5, 1, 0]; },
   // 4 → 5: Urknall. Fehlende Felder füllt fill()
   4: () => {},
+  // 5 → 6: Rausch. Fehlende Felder füllt fill()
+  5: () => {},
 };
 
 export function deserialize(text: string): State {

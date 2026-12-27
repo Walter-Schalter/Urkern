@@ -3,7 +3,7 @@ import { Decimal, D, D0, lg, pow10 } from './num';
 import { Rng } from './rng';
 import { State } from './state';
 import { STAGES, stage, stageAt, stageProgress, Rule } from './data/stages';
-import { baseParams, FieldParams } from './field';
+import { baseParams, FieldParams, RAUSCH, tiefBonus } from './field';
 import { SKILL, Skill, SKILLS, WEG_VON } from './data/skills';
 import { computeStats, Stats } from './stats';
 import { AUTO, STERN, Stern, STERNE, sternLg } from './data/sterne';
@@ -217,11 +217,26 @@ export class Game {
     u *= (hat('c5') ? 1.21 : 1) * (hat('d4') ? 1.16 : 1) * (hat('c6') ? FEDER : 1) * (1 + 0.075 * (this.hat('c1') + this.hat('c7')));
     return BAL.activeUnits * serie * u * (1 + t.echo);
   }
-  activeUnits(): number { return this.expected() * (1 + this.st.aktiv) * this.morgen(); }
+  /** Schnitt über einen ganzen Kreislauf aus Aufladen und Rausch, Goldbrocken und Schauer eingerechnet */
+  activeUnits(): number { return this.grundUnits() * this.rauschMittel(); }
+  /** Zwischen zwei Rauschen */
+  grundUnits(): number { return this.expected() * this.einsaug() * this.fundAnteil(); }
+  /** Faktor auf alles selbst Eingesaugte. Mit dem Rausch kommt vieles auf einmal, dafür zählt das Einzelne etwas weniger: Das Tempo im Ganzen bleibt. */
+  einsaug(): number { return (1 + this.st.aktiv) * this.morgen() * (this.rauschDa() ? BAL.rausch.netto / (this.rauschMittel() * this.fundAnteil()) : 1); }
+  rauschDa(): boolean { return this.s.bestStage >= 1; }
+  private fundAnteil(): number { return 1 + (this.s.bestStage >= 2 ? BAL.rausch.gold * BAL.rausch.goldTakt * 0.9 : 0) + (this.s.bestStage >= 3 ? BAL.rausch.schauer : 0); }
+  /** Schatz eines zerplatzten Goldbrockens, vor allen Faktoren aufs Einsaugen */
+  goldUnits(): number { return this.expected() * BAL.rausch.gold; }
+  /** Im Rausch strömt so viel mehr herein, und so viele Sekunden Grundstrom ist die Explosion wert. Gemessen am echten Feld: Wo sich Großes ohnehin zerbrechen lässt, ist der Unterschied kleiner. */
+  rauschWert(): { rate: number; lohn: number } { const n = this.s.stage, rate = 1 + (n < 5 ? 2.9 : n < 9 ? 2.05 : 1.55) * Math.pow(1 + this.st.reach, -0.3); return { rate, lohn: RAUSCH.anteil * RAUSCH.dauer * rate + BAL.rausch.lohn }; }
+  rauschMittel(): number { if (!this.rauschDa()) return 1; const w = this.rauschWert(), z = BAL.rausch.laden; return (z + RAUSCH.dauer * w.rate + w.lohn) / (z + RAUSCH.dauer); }
+  /** Serie vertieft durch n Rausche in Folge */
+  tiefe(n: number): number { const m = 1 + this.st.serie; return (1 + 0.97 * m * (1 + tiefBonus(n))) / (1 + 0.97 * m); }
+  /** läuft gerade ein Rausch? für die Anzeige */ rausch = false;
   private morgen(): number { return this.s.morgen > 0 ? 2 : 1; }
   /** Ohne Finger und geschlossen: fest gekoppelt, damit aktiv je nach Weg 2,4- bis 3,6-mal so schnell ist */
   passiveUnits(): number { return this.expected() * BAL.passive * this.afkMult(); }
-  matterPerSec(): D { return this.unitMass().mul(this.matterPerMass()).mul(this.passiveUnits() + this.swing * this.activeUnits()); }
+  matterPerSec(): D { return this.unitMass().mul(this.matterPerMass()).mul(this.passiveUnits() + this.swing * this.grundUnits() * (this.rausch ? this.rauschWert().rate : 1)); }
 
   // ---- Fortschritt
   lgMass(): number { return Math.max(0, lg(this.s.mass)); }
@@ -257,6 +272,7 @@ export class Game {
     p.chain = rs.includes('kette') || !!this.hat('c10');
     p.schubWelle = !!this.hat('c3'); p.schuebe = 1 + this.hat('c4'); p.maul = this.hat('c5') ? 0.3 : 0; p.feder = !!this.hat('c6');
     p.boden = this.hat('d1') ? 1 / 3 : 0; p.funkenJe = this.hat('d3') ? 40 : 0; p.schwung = this.hat('d4') ? 0.3 : 0; p.crescendo = !!this.hat('d5');
+    const best = this.s.bestStage; p.rausch = this.rauschDa(); p.laden = BAL.rausch.laden; p.brocken = best >= 2 ? BAL.rausch.goldTakt : 0; p.schauer = best >= 3;
     p.births = rs.includes('geburt');
     p.current = rs.includes('strom');
     p.lens = rs.includes('linse');
@@ -277,7 +293,7 @@ export class Game {
     const t = this.st, r = this.rng;
     const echo = t.echo > 0 && r.chance(t.echo), gold = sp === '' && t.gold > 0 && r.chance(t.gold);
     let u = units * (1 + (sp === 'funkel' ? t.funkelWert : sp === 'bruch' ? t.brocken : 0)) + bonusUnits * (1 + t.perlenWert);
-    u *= (1 + t.aktiv) * this.morgen() * (echo ? 2 : 1) * (gold ? GOLD : 1);
+    u *= this.einsaug() * (echo ? 2 : 1) * (gold ? GOLD : 1);
     if (idle) this.idleDebt += u;
     return { matter: this.gain(u, !idle).matter, echo, gold };
   }

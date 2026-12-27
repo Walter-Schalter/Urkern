@@ -5,7 +5,7 @@ import { U } from './mat';
 /** Staubwolken: deckend gemischt statt leuchtend, vom Hauptlicht gestreift. Ein Zeichenaufruf, Bewegung rechnet der Shader. */
 export class Staub extends THREE.InstancedMesh {
   private i = 0; private von: THREE.InstancedBufferAttribute; private weg: THREE.InstancedBufferAttribute; private c: THREE.InstancedBufferAttribute; private neu = false; private k = new THREE.Color(); private bis = -1;
-  constructor(readonly cap = 130) {
+  constructor(readonly cap = 200) {
     super(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: U,
       vertexShader: `attribute vec4 iV,iW,iC; uniform float uT; varying vec2 v; varying vec4 k; varying float a,z,li; void main(){ v=position.xy; k=iC; a=(uT-iV.z)/iW.w; if(a<0.||a>=1.||iW.w<=0.){ gl_Position=vec4(9.); return; }

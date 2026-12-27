@@ -21,7 +21,8 @@ const NEBEL1: KindDef = { ...NEBEL, a: '#d8fff8', b: '#1fb8e8', glow: 0.4 }; con
 const KEIM: KindDef = { name: 'Welt', geo: 'huelle', pat: 'gelaende', a: '#8af0a0', b: '#2a7aff', glow: 0.1 };
 const TOR: KindDef = { name: 'Portal', geo: 'loch', pat: 'loch', a: '#ffe8ff', b: '#a03aff', glow: 1 };
 /** Besonderes an realistischen Orten */
-const ECHT: Record<string, Fels> = { funkel: 'gold', komet: 'eis', perle: 'perle' };
+const ECHT: Record<string, Fels> = { funkel: 'gold', komet: 'eis', perle: 'perle', brocken: 'nugget', gold: 'nugget' };
+const GOLD: KindDef = { name: 'Goldbrocken', geo: 'rock', pat: 'metall', a: '#ffe08a', b: '#b8741a', glow: 0.25 };
 const TEIL: KindDef = { name: 'Bruchstück', geo: 'rock', pat: 'facette', a: '#ffffff', b: '#888888', glow: 0 };
 const LINSE: KindDef = { name: 'Linse', geo: 'bubble', pat: 'kosmos', a: '#d0fff0', b: '#1fb890', glow: 0.2 };
 
@@ -44,6 +45,16 @@ export class ItemsView extends THREE.Group {
     for (let k = 0; k < n && this.teile.length < 60; k++) { const b = a + ((k + 0.5) / n - 0.5) * 2.5 + (Math.random() - 0.5) * 0.3, v = (3 + 1.6 * i.k) * (0.55 + 0.7 * Math.random()) * (this.echt ? (k ? 1.9 : 1.3) : 1); this.teile.push({ key, hue: i.hue % 3, x: Math.cos(b) * f.r, y: Math.sin(b) * f.r, vx: Math.cos(b) * v, vy: Math.sin(b) * v, r: Math.min(0.42, Math.max(0.1, i.r) * (0.3 + 0.34 * Math.random())) * (this.echt ? (k < 1 + i.k / 3 ? 1.25 : 0.2 + 0.45 * Math.random() ** 2) : 1), s: Math.random(), t: 0, d: (0.5 + 0.35 * Math.random()) * (this.echt ? 2.1 : 1) }); }
   }
 
+  /** Explosion: Trümmer rundum, bunt gemischt aus allem, was der Ort hergibt */
+  trumm(f: Field, n: number): void {
+    const K = ['1', '2', '3', '4'].flatMap((k) => (this.auch.has(k) ? [k, k + 'b'] : [k])); for (let k = 0; k < n && this.teile.length < 60; k++) { const b = (k / n) * 6.283 + Math.random() * 0.3, v = 6 + 11 * Math.random(); this.teile.push({ key: K[k % K.length]!, hue: k % 3, x: Math.cos(b) * f.r, y: Math.sin(b) * f.r, vx: Math.cos(b) * v, vy: Math.sin(b) * v, r: 0.09 + 0.3 * Math.random() ** 2, s: Math.random(), t: 0, d: (0.8 + 0.7 * Math.random()) * (this.echt ? 1.7 : 1) }); }
+  }
+  /** Ein Riese zerreißt auf dem Weg zum Kern: Brocken lösen sich und stürzen voraus */
+  private reisse(i: Item, f: Field, r: number, key: string): void {
+    if (this.teile.length >= 60) return; const b = Math.random() * 6.283, x = i.x - f.x + Math.cos(b) * r * 0.8, y = i.y - f.y + Math.sin(b) * r * 0.8, w = Math.hypot(x, y) || 1, v = 3 + 3 * Math.random();
+    this.teile.push({ key, hue: i.hue % 3, x, y, vx: (-x / w) * v + i.vx * 0.3 - (y / w) * 2.5 * i.spin, vy: (-y / w) * v + i.vy * 0.3 + (x / w) * 2.5 * i.spin, r: 0.12 + 0.24 * Math.random(), s: Math.random(), t: 0, d: 0.9 });
+  }
+
   /** Dinge der alten Größenordnung: schrumpfen mit und fallen am Ende in den Kern */
   private past: THREE.Group | null = null; private px = 0; private py = 0;
   dropPast(): void { if (!this.past) return; for (const m of [...this.past.children]) (m as ToonMesh | FelsMesh).free(); this.remove(this.past); this.past = null; }
@@ -64,12 +75,12 @@ export class ItemsView extends THREE.Group {
     const lift = n > 0 && !st.krumen ? 0.24 : 0;
     const list: [string, KindDef, number, number][] = [
       ['0', crumb, 90, lift], ['1', st.kinds[0], 80, 0], ['2', st.kinds[1], 50, 0], ['3', st.kinds[2], 36, 0], ['4', st.giant, 14, 0],
-      ['funkel', FUNKEL, 24, 0], ['komet', KOMET, 40, 0], ['perle', PERLE, 40, 0], ['nebel', NEBEL, 6, 0], ['nebel1', NEBEL1, 4, 0], ['nebel2', NEBEL2, 4, 0], ['welt', KEIM, 4, 0], ['portal', TOR, 2, 0], ['linse', LINSE, 2, 0], ['teil', TEIL, 60, 0],
+      ['funkel', FUNKEL, 24, 0], ['komet', KOMET, 40, 0], ['perle', PERLE, 40, 0], ['nebel', NEBEL, 6, 0], ['nebel1', NEBEL1, 4, 0], ['nebel2', NEBEL2, 4, 0], ['welt', KEIM, 4, 0], ['portal', TOR, 2, 0], ['linse', LINSE, 2, 0], ['teil', TEIL, 60, 0], ['brocken', GOLD, 2, 0], ['gold', GOLD, 40, 0],
     ];
     this.auch.clear();
     for (const [key, k, cap] of [...list]) if (k.auch) { this.auch.add(key); list.push([key + 'b', k.auch, cap, 0]); }
     for (const [key, k, cap, up] of list) {
-      const fels = st.echt ? k.fels ?? ECHT[key] ?? null : null, klein = key[0] === '0' || key[0] === '1' || key === 'teil';
+      const fels = st.echt ? k.fels ?? ECHT[key] ?? null : null, klein = key[0] === '0' || key[0] === '1' || key === 'teil' || key === 'gold';
       const mesh = fels ? null : new ToonMesh(itemGeo(k.geo, klein), k.pat, cap); if (mesh) { mesh.visible = false; this.add(mesh); }
       const v = [0, 0.05, -0.065], li = [0, -0.07, 0.03];
       this.slots.set(key, { mesh, fels, cap, fein: klein ? 0 : 1, hell: k.pat === 'stern' || k.pat === 'strahl' ? 0.55 : 0, glow: k.glow, n: 0, a: v.map((h, j) => shift(k.a, h, up, up + li[j]!)), b: v.map((h, j) => shift(k.b, h * 1.4, up, up + li[j]!)) });
@@ -83,7 +94,7 @@ export class ItemsView extends THREE.Group {
     const C = [['#8ae6ff', '#1f6cff'], ['#ffe98a', '#ff9a1f'], ['#ff9ad8', '#e0288a']];
     for (const k of ['0', '1', '2', '3', '0b', '1b', '2b', '3b']) { const s = this.slots.get(k); if (!s) continue; s.a = C.map((x) => col(x[0]!)); s.b = C.map((x) => col(x[1]!)); }
   }
-  key(i: Item): string { return i.sp === '' ? (this.auch.has(String(i.k)) && (i.seed * 7.3) % 1 > 0.52 ? i.k + 'b' : String(i.k)) : i.sp === 'gold' ? 'funkel' : i.sp === 'nebel' && i.hits ? 'nebel' + i.hits : i.sp === 'stern' ? '1' : this.slots.has(i.sp) ? i.sp : '1'; }
+  key(i: Item): string { return i.sp === '' ? (this.auch.has(String(i.k)) && (i.seed * 7.3) % 1 > 0.52 ? i.k + 'b' : String(i.k)) : i.sp === 'nebel' && i.hits ? 'nebel' + i.hits : i.sp === 'stern' ? '1' : this.slots.has(i.sp) ? i.sp : '1'; }
   sorte(i: Item): Fels | null { return this.slots.get(this.key(i))?.fels ?? null; }
   color(i: Item): THREE.Color { const s = this.slots.get(this.key(i))!; return s.a[i.hue % 3]!; }
 
@@ -101,7 +112,9 @@ export class ItemsView extends THREE.Group {
       const near = i.caught > 0 ? Math.min(1, Math.max(0, i.dist / f.r - 0.75) * 2.4) : 1;
       let r = i.r * born * (i.caught > 0 ? 0.62 + 0.38 * near : 1);
       if (s.fels && c > 0) r = i.r * born * (0.86 + 0.14 * near); // Stein schrumpft nicht, er taucht ein
+      if (i.k === 4 && i.sp === '' && c > 0) { r *= 1 - 0.6 * c * c; if (Math.random() < dt * 26) this.reisse(i, f, r, this.key(i)); }
       if (i.sp === '' && i.k < 4) r *= this.gross;
+      if (i.data === 7 && s.fels && c === 0 && Math.random() < dt * 5) this.staub.puff(i.x, i.y, i.vx * 0.5, i.vy * 0.5, r * 0.8, 0.8, felsStaub(s.fels), 0.2);
       if (i.wob > 0.01 && !s.fels) r *= 1 + 0.1 * i.wob * Math.sin(i.age * 34);
       if (i.sp === 'funkel') r *= 1 + 0.18 * Math.sin(t * 9 + i.seed * 9);
       const sp = Math.hypot(i.vx, i.vy);
@@ -119,7 +132,7 @@ export class ItemsView extends THREE.Group {
         this.halo.copy(s.b[0]!).lerp(s.a[0]!, 0.4);
         if (c > 0) { if (i.k > 0 && Math.random() < dt * 26 * (0.4 + i.k * 0.4)) this.staub.puff(i.x + (Math.random() - 0.5) * r, i.y + (Math.random() - 0.5) * r, i.vx * 0.3, i.vy * 0.3, r * 0.5, 0.7, felsStaub(s.fels), 0.3); }
         if (i.sp === 'funkel' || i.sp === 'komet') this.spuren.mark(i.id, i.x, i.y, r * 0.6, this.halo, 0.35, true);
-        if (i.sp) this.glows.put(i.x, i.y, z - 0.05, r * 2.6, this.halo, 0.42); else if (eat) this.glows.put(i.x, i.y, z - 0.05, r * 1.9, this.halo, 0.05 + 0.25 * c);
+        if (i.sp) this.glows.put(i.x, i.y, z - 0.05, r * 2.6, this.halo, i.sp === 'gold' || i.sp === 'brocken' ? 0.26 : 0.42); else if (eat) this.glows.put(i.x, i.y, z - 0.05, r * 1.9, this.halo, 0.05 + 0.25 * c);
         continue;
       }
       if (!s.mesh) continue;

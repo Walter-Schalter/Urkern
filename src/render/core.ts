@@ -123,7 +123,7 @@ type Up = (t: number, dt: number, energy: number) => void;
 export class CoreView extends THREE.Group {
   private ups: Up[] = [];
   readonly shape = new THREE.Group();
-  hit = 0;
+  hit = 0; /** Hitze vor und im Rausch, 0..1 */ glut = 0;
   /** Kern aus echtem Gestein */
   private stein: THREE.Object3D | null = null; private drall = new V3(0.05, 0.16, 0.03); private dreh = new THREE.Quaternion(); private achse = new V3();
   /** Treffer bei Winkel a mit Wucht k: Der Brocken bekommt einen Stoß zur Seite */
@@ -206,7 +206,7 @@ export class CoreView extends THREE.Group {
     // Ein echter Brocken: Schmelzkruste mit Daumenmulden, darunter Glut in den Rissen. Er rollt träge und bekommt bei Treffern Drall.
     const m = felsKern(kernForm('kruste', 2), 27, 'glut', 'kruste', 0.72, '#968a86', FELSTREFFER); this.shape.add(m); this.stein = m;
     const c = corona(C, B), k = (c.material as THREE.ShaderMaterial).uniforms.k!; c.scale.setScalar(2.2); this.add(c);
-    this.ups.push((_t, _dt, e) => { k.value = 0.1 + 0.14 * e + 0.12 * this.hit; (m.material.uniforms.kI!.value as THREE.Vector4).y = Math.min(1.15, 0.8 + 0.4 * e + 0.3 * this.hit); });
+    this.ups.push((_t, _dt, e) => { k.value = 0.1 + 0.14 * e + 0.12 * this.hit; (m.material.uniforms.kI!.value as THREE.Vector4).y = Math.min(1.15, 0.8 + 0.4 * e + 0.3 * this.hit) + 0.28 * this.glut; });
     this.shape.add(points(26, (i, v, k) => { v.setFromSphericalCoords(1.1 + 0.45 * ((i * 0.37) % 1), i * 2.4, i * 1.1); k.set(i % 3 ? B : C); return 0.05 + 0.08 * ((i * 0.61) % 1); }, 0.5));
   }
   b_asteroid(A: string, B: string, C: string): void {

@@ -133,6 +133,7 @@ const SORTEN: Record<Fels, Sorte> = {
   schlacke: { arten: ['klumpen', 'bruch', 'blasig', 'klumpen'], staub: '#54433c', spiele: [{ a: 'glut', b: 'basalt', m: 0.45, t: '#b0a6a2', g: 0.9 }, { a: 'glut', b: 'basalt', m: 0.3, t: '#a89a94', g: 0.7 }, { a: 'glut', b: 'kruste', m: 0.5, t: '#b8a294', g: 0.8 }] },
   riese: { arten: ['riese', 'doppel', 'bruch', 'blasig', 'kruste', 'eisen'], staub: '#7c6a5c', spiele: [{ a: 'regolith', b: 'chondrit', m: 0.35, t: '#b8a698' }, { a: 'kruste', b: 'regolith', m: 0.4, t: '#b09080' }, { a: 'basalt', b: 'glut', m: 0.3, t: '#8c8480', g: 0.35 }, { a: 'chondrit', b: 'kruste', m: 0.5, t: '#c0b8b0' }, { a: 'eisen', b: 'kruste', m: 0.6, t: '#b8a898' }] },
   gold: { arten: ['kristall'], staub: '#e8b860', spiele: [{ a: 'amethyst', b: 'amethyst', m: 0, t: '#ffd070', g: 0.12 }] },
+  nugget: { arten: ['klumpen', 'eisen', 'klumpen'], staub: '#c89a4c', spiele: [{ a: 'eisen', b: 'kruste', m: 0.12, t: '#ffc65a' }, { a: 'eisen', b: 'bruch', m: 0.16, t: '#ffb840' }] },
   eis: { arten: ['bruch', 'splitter'], staub: '#bcd4e4', spiele: [{ a: 'eis', b: 'regolith', m: 0.22, t: '#f0f6ff' }, { a: 'eis', b: 'basalt', m: 0.3, t: '#e4eefa' }] },
   perle: { arten: ['kugel'], staub: '#d8b080', spiele: [{ a: 'eisen', b: 'eisen', m: 0, t: '#ffd8a0' }] },
 };

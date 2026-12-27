@@ -10,7 +10,7 @@ export type Pat = 'glatt' | 'wirbel' | 'band' | 'fleck' | 'riss' | 'krater' | 'f
   | 'quark' | 'hof' | 'geode' | 'stern' | 'strahl' | 'nebel' | 'galaxie' | 'staubring' | 'loch' | 'kosmos';
 
 /** Sorten aus echtem Gestein, siehe src/render/fels.ts */
-export type Fels = 'splitt' | 'chondrit' | 'basalt' | 'eisen' | 'kruste' | 'schlacke' | 'riese' | 'gold' | 'eis' | 'perle';
+export type Fels = 'splitt' | 'chondrit' | 'basalt' | 'eisen' | 'kruste' | 'schlacke' | 'riese' | 'gold' | 'nugget' | 'eis' | 'perle';
 export interface KindDef { name: string; geo: Geo; pat: Pat; a: string; b: string; glow: number;
   /** Zweite Sorte derselben Größe, damit nicht alles gleich aussieht */
   auch?: KindDef;

@@ -1,3 +1,5 @@
+import { BAL } from '../core/balance';
+import { RAUSCH } from '../core/field';
 import { Game } from '../core/game';
 import { newState } from '../core/state';
 import type { Fund } from '../core/welten';
@@ -28,8 +30,9 @@ export interface Log {
   maxNew: number; maxNewAt: number;
   /** geöffnete Nebel und dabei neue Arten */
   funde: number; arten: number;
+  /** erlebte Rausche */ rausch: number;
 }
-const newLog = (): Log => ({ urknalle: [], sterne: 0, lang: [], neues: [], stage: [], buys: 0, maxGap: 0, maxGapAt: 0, maxNew: 0, maxNewAt: 0, funde: 0, arten: 0 });
+const newLog = (): Log => ({ urknalle: [], sterne: 0, lang: [], neues: [], stage: [], buys: 0, maxGap: 0, maxGapAt: 0, maxNew: 0, maxNewAt: 0, funde: 0, arten: 0, rausch: 0 });
 
 /** Spielt mit denselben Regeln wie das Spiel: aktive Minuten, dazwischen dieselbe AFK-Rechnung */
 export class Sim {
@@ -57,9 +60,18 @@ export class Sim {
       const first = g.level(c.id) === 0; g.buySkill(c.id); this.log.buys++; this.lastBuy = this.active; if (first) this.news();
     }
   }
+  /** Ladung (bleibt über Pausen erhalten), Restzeit und Rausche in Folge, wie im echten Feld */
+  private lad = 0; private rT = 0; private folge = 0;
+  /** Was ein Mensch in dt Sekunden einsaugt: Grundstrom, im Rausch viel mehr, am Ende die Explosion */
+  private strom(dt: number): number {
+    const g = this.g, u = g.grundUnits() * g.tiefe(this.folge); if (!g.rauschDa()) return u * dt;
+    if (this.rT <= 0) { this.lad += dt / BAL.rausch.laden; if (this.lad >= 1) { this.lad = 0; this.rT = RAUSCH.dauer; this.folge++; this.log.rausch++; } return u * dt; }
+    const w = g.rauschWert(), q = Math.min(dt, this.rT); this.rT -= dt; return u * (q * w.rate + dt - q + (this.rT <= 0 ? w.lohn : 0));
+  }
   play(sec: number, dt = 2): void {
+    this.folge = 0; // nach einer Pause beginnt die Serie neu
     for (let t = 0; t < sec; t += dt) {
-      this.kauf0 = this.g.s.stats.skills; this.g.serie = 0.85; this.g.gain(this.g.activeUnits() * dt, true); if (this.g.hat('d7')) this.nebel += (1.6 * dt) / 250; if (this.nebel >= 1) { this.nebel--; this.g.s.nebel[0]!++; } this.g.tick(dt, 1); this.active += dt; this.total += dt; const auto = this.g.s.stats.skills - this.kauf0; if (auto > 0) { this.log.buys += auto; this.lastBuy = this.active; } /* Kluge Hände */ this.events();
+      this.kauf0 = this.g.s.stats.skills; this.g.serie = 0.85; this.g.gain(this.strom(dt), true); if (this.g.hat('d7')) this.nebel += (1.6 * dt) / 250; if (this.nebel >= 1) { this.nebel--; this.g.s.nebel[0]!++; } this.g.tick(dt, 1); this.active += dt; this.total += dt; const auto = this.g.s.stats.skills - this.kauf0; if (auto > 0) { this.log.buys += auto; this.lastBuy = this.active; } /* Kluge Hände */ this.events();
       if (this.g.s.stage < 1) this.lastBuy = this.active; // vorher gibt es noch keinen Skilltree
       const gap = this.active - this.lastBuy, nw = this.active - this.lastNew;
       if (gap > this.log.maxGap) { this.log.maxGap = gap; this.log.maxGapAt = this.active; } if (nw > this.log.maxNew) { this.log.maxNew = nw; this.log.maxNewAt = this.active; }

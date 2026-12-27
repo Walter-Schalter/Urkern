@@ -10,6 +10,8 @@ export const BAL = {
   activeUnits: 0.73,
   /** Anteile der Extras am Einsaugen, relativ zum Grundstrom (gemessen) */
   field: { kette: 2.1, puls: 0.03, fern: 0.1, funkel: 0.032, perle: 0.03, perleSchatz: 1.6, bruch: 0.2, flut: 0.26, ring: 0.24, eruption: 0.16, funkenJe: 0.032, klein: 1.32, gross: 0.7 },
+  /** Rausch: Sekunden zum Aufladen, Grundlohn der Explosion in Sekunden Grundstrom, netto = Tempo im Ganzen gegenüber einem Spiel ohne Rausch; Goldbrocken je Sekunde, sein Schatz in Sekunden Grundstrom, Anteil der Schauer am Grundstrom (gemessen) */
+  rausch: { laden: 70, lohn: 1.5, netto: 0.96, goldTakt: 1 / 170, gold: 14, schauer: 0.015 },
   /** Ertrag je Stärkepunkt einer eingesetzten Welt */
   welt: 0.02,
   /** Nebel je Sekunde: aktiv etwa alle 55 s, in Ruhe etwa alle 15 min; Weltkeime aktiv alle 4 min */

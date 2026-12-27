@@ -7,7 +7,7 @@ import { Rng } from './rng';
 export type Klass = 0 | 1 | 2 | 3 | 4; // Krümel, klein, mittel, groß, Riese
 export const RIESE: Klass = 4;
 
-export type Special = '' | 'perle' | 'funkel' | 'nebel' | 'welt' | 'kind' | 'komet' | 'stern' | 'portal' | 'linse' | 'gold';
+export type Special = '' | 'perle' | 'funkel' | 'nebel' | 'welt' | 'kind' | 'komet' | 'stern' | 'portal' | 'linse' | 'gold' | 'brocken';
 
 export interface Item {
   id: number; k: Klass; sp: Special;
@@ -40,7 +40,11 @@ export type FieldEvent =
   | { t: 'birth'; x: number; y: number }
   | { t: 'chain'; hue: number; n: number; x: number; y: number }
   | { t: 'lens'; it: Item }
-  | { t: 'portal'; it: Item };
+  | { t: 'portal'; it: Item }
+  /** Rausch beginnt; Rausch endet mit einer Explosion, units = Belohnung obendrauf */
+  | { t: 'rausch' } | { t: 'rauschEnde'; units: number }
+  /** Goldbrocken getroffen (n = übrige Treffer, 0 = zerplatzt); Trümmerschauer zieht durchs Feld */
+  | { t: 'gold'; it: Item; n: number; nx: number; ny: number } | { t: 'schauer'; n: number };
 
 export interface FieldParams {
   reach: number; speed: number; serieMax: number; serieHold: number;
@@ -62,12 +66,14 @@ export interface FieldParams {
   schubWelle: boolean; schuebe: number; maul: number; feder: boolean; perlenTakt: number;
   /** Serie: fällt nie unter diesen Anteil des Höchststands, Splitter je so viele Dinge, Tempo bei voller Serie, zweiter Anstieg */
   boden: number; funkenJe: number; schwung: number; crescendo: boolean;
+  /** Rausch: an, Sekunden zum Aufladen bei laufender Serie; Goldbrocken je Sekunde; Trümmerschauer alle 500 Dinge einer Serie */
+  rausch: boolean; laden: number; brocken: number; schauer: boolean;
 }
 export const baseParams = (): FieldParams => ({
   reach: 1, speed: 1, serieMax: 1, serieHold: 1, growth: 0, spawn: 1, funkel: 0, nebel: 0, welt: 0,
   dash: false, crack: false, ring: false, eruption: false, helpers: 0, chain: false, births: false,
   current: false, lens: false, portal: false, far: 1, perlen: false, flut: false, luft: false, dashTime: 1, wave: 0, pulse: 0,
-  schubWelle: false, schuebe: 1, maul: 0, feder: false, perlenTakt: 1, boden: 0, funkenJe: 0, schwung: 0, crescendo: false,
+  schubWelle: false, schuebe: 1, maul: 0, feder: false, perlenTakt: 1, boden: 0, funkenJe: 0, schwung: 0, crescendo: false, rausch: false, laden: 70, brocken: 0, schauer: false,
 });
 
 export interface FieldInput { on: boolean; dx: number; dy: number }
@@ -77,6 +83,11 @@ const KLASS_R: [number, number][] = [[0.1, 0.17], [0.22, 0.36], [0.44, 0.62], [0
 const KLASS_U = [1, 2, 4.6, 11, 30];
 /** gemessen mit dem Feld-Bot (tests/field.test.ts): ein ordentlicher Spieler erreicht etwa 2/3 Einheit/s */
 export const UNIT_NORM = 0.0259;
+
+/** Rausch: Dauer in Sekunden, wie viel mehr jedes Ding zählt, Anteil der Beute und Einheiten, die die Explosion obendrauf gibt */
+export const RAUSCH = { dauer: 8, wert: 1.2, anteil: 0.45, lohn: 26, /** Treffer bis der Goldbrocken zerplatzt, Ladung für den Rausch */ treffer: 3, ladung: 0.35, /** Dinge je Schauer */ schauer: 26, takt: 500 };
+/** Jeder Rausch vertieft die laufende Serie: Der Bonus wächst auch am Anschlag weiter, immer langsamer, nie zu Ende */
+export const tiefBonus = (n: number): number => 0.07 * Math.log2(1 + n);
 
 /** Der Kern ist der Star: 25 bis 30 % der Bildbreite (10 Einheiten) */
 export const coreRadius = (growth: number): number => 1.25 + 0.27 * Math.pow(Math.min(1, Math.max(0, growth)), 0.8);
@@ -106,17 +117,64 @@ export class Field {
   strands = new Map<number, number>();
   constructor(public rng: Rng) {}
 
-  serieBonus(p: FieldParams): number { return 1 + p.serieMax * (1 - Math.exp(-this.heat / 26) + (p.crescendo ? 0.45 * (1 - Math.exp(-Math.max(0, this.heat - 60) / 70)) : 0)); }
+  serieBonus(p: FieldParams): number { const voll = 1 - Math.exp(-this.heat / 26); return 1 + p.serieMax * (voll * (1 + tiefBonus(this.tief)) + (p.crescendo ? 0.45 * (1 - Math.exp(-Math.max(0, this.heat - 60) / 70)) : 0)); }
   /** Höchste Wärme der Serie in diesem Run */
   heatMax = 0; private maul = 0; private schuebe = 1;
   /** Passt es ins Maul? */
-  kann(r: number): boolean { return canEat(this.r, r - this.maul); }
-  reachR(p: FieldParams): number { return this.r + 1.15 * p.reach + (this.dashT > 0 ? 0.5 : 0); }
+  kann(r: number): boolean { return this.rauschT > 0 || canEat(this.r, r - this.maul); }
+  reachR(p: FieldParams): number { return this.r + 1.15 * p.reach + (this.dashT > 0 ? 0.5 : 0) + (this.rauschT > 0 ? 1.1 : 0); }
+
+  // ---- Rausch: Eine laufende Serie lädt ihn auf, dann passt für ein paar Sekunden alles ins Maul
+  /** Ladung 0..1, übrige Sekunden, Tiefe der Serie (Rausche in Folge), Beute des laufenden Rauschs */
+  lad = 0; rauschT = 0; tief = 0; private beute = 0;
+  /** Menü offen oder Aufstieg: Der Rausch wartet, nichts läuft davon */
+  pause = false;
+  private rauschen(dt: number, on: boolean, p: FieldParams): void {
+    if (this.heat < 5) this.tief *= Math.exp(-dt * 0.03);
+    if (!p.rausch || this.pause) return;
+    if (this.rauschT > 0) { if ((this.rauschT -= dt * (on ? 1 : 0.35)) <= 0) this.explodiere(p); return; }
+    this.lad = Math.min(1, this.lad + (dt / p.laden) * Math.max(0, Math.min(1, (this.heat - 8) / 24)));
+    // beginnt von selbst, aber nur unter dem Finger
+    if (this.lad >= 1 && on && this.swing > 0.5) { this.lad = 0; this.rauschT = RAUSCH.dauer; this.beute = 0; this.tief++; this.events.push({ t: 'rausch' }); }
+  }
+  private explodiere(p: FieldParams): void {
+    this.rauschT = 0; const b = UNIT_NORM * this.serieBonus(p); this.events.push({ t: 'rauschEnde', units: RAUSCH.anteil * this.beute + RAUSCH.lohn * b });
+    for (const i of this.items) {
+      const dx = i.x - this.x, dy = i.y - this.y, d = Math.hypot(dx, dy) || 1;
+      // Riesen, die nicht mehr ganz da waren, kommen noch an; alles andere fliegt mit der Druckwelle davon
+      if (i.caught === 0) { const v = (i.k === 4 ? 1.2 : 7) * Math.exp(-d / 7); i.vx += (dx / d) * v; i.vy += (dy / d) * v; i.wob = Math.min(1, i.wob + 0.5); }
+    }
+    for (let n = 0; n < 9; n++) this.goldstueck(this.x, this.y, (n / 9) * 6.28 + this.rng.next() * 0.5, this.r * 1.1, 6 + 3 * this.rng.next());
+  }
+  private goldstueck(x: number, y: number, a: number, r: number, v: number): void { const it = this.make(0, x + Math.cos(a) * r, y + Math.sin(a) * r, 'gold'); it.vx = Math.cos(a) * v; it.vy = Math.sin(a) * v; }
+  /** Der Goldbrocken weicht aus, wird müde und platzt nach ein paar Treffern. Er geht nie verloren. */
+  private jage(i: Item, dx: number, dy: number, d: number, dt: number): boolean {
+    const zeit = i.age - Math.max(0, i.prall), wach = Math.max(0.22, 1 - 0.09 * zeit), min = this.r + i.r * 0.9;
+    if (d < 3.8) { const f = 11 * wach * (1 - d / 3.8); i.vx += (dx / d - (dy / d) * 0.7 * i.spin) * f * dt; i.vy += (dy / d + (dx / d) * 0.7 * i.spin) * f * dt; }
+    else if (d > 4.2) { i.vx -= (dx / d) * dt * 1.6; i.vy -= (dy / d) * dt * 1.6; }
+    const s = Math.hypot(i.vx, i.vy), mx = i.age - i.prall < 0.5 ? 8 : 3.7 * wach + 0.5; if (s > mx) { i.vx *= mx / s; i.vy *= mx / s; }
+    if (d < min && i.age - i.prall > 0.45) {
+      const nx = dx / d, ny = dy / d, n = this.rauschT > 0 ? 0 : RAUSCH.treffer - ++i.hits; i.prall = i.age; i.wob = 1; this.heat = Math.min(200, this.heat + 4); this.sinceEat = 0;
+      this.events.push({ t: 'gold', it: i, n, nx, ny });
+      for (let k = 0, l = n <= 0 ? 12 : 3; k < l; k++) this.streu.push([i.x, i.y, n <= 0 ? (k / l) * 6.28 : Math.atan2(ny, nx) + (k - 1) * 0.8, i.r * 0.7, 3 + 2 * this.rng.next()]);
+      if (n <= 0) { if (this.rauschT <= 0) this.lad = Math.min(1, this.lad + RAUSCH.ladung); return false; }
+      i.vx = nx * 8; i.vy = ny * 8; this.vx -= nx * 1.5; this.vy -= ny * 1.5; i.vr = (this.rng.next() - 0.5) * 9;
+    }
+    i.x += i.vx * dt; i.y += i.vy * dt; return true;
+  }
+  private streu: [number, number, number, number, number][] = [];
+  /** Trümmerschauer: ein dichter Strom kleiner Dinge zieht quer am Kern vorbei */
+  private strom = 0; private stromA = 0; private stromT = 0;
+  private schauer(dt: number): void {
+    if (this.strom <= 0 || (this.stromT -= dt) > 0) return; this.strom--; this.stromT = 0.11;
+    const g = this.rng, a = this.stromA, q = g.range(-1.5, 1.5) + g.range(-0.8, 0.8), l = Math.min(this.halfW / Math.max(0.25, Math.abs(Math.cos(a))), this.halfH / Math.max(0.25, Math.abs(Math.sin(a)))) + 1.6, v = g.range(3.6, 5);
+    const it = this.make(g.chance(0.6) ? 1 : g.chance(0.4) ? 2 : 0, this.x - Math.cos(a) * l - Math.sin(a) * q, this.y - Math.sin(a) * l + Math.cos(a) * q); it.vx = Math.cos(a) * v; it.vy = Math.sin(a) * v; it.data = 7; it.vr *= 2.5; it.r = Math.min(it.r, 0.55);
+  }
 
   make(k: Klass, x: number, y: number, sp: Special = ''): Item {
     const g = this.rng;
     const [a, b] = KLASS_R[k]!;
-    const r = sp === 'funkel' || sp === 'gold' ? 0.17 : sp === 'nebel' ? 0.5 : sp === 'welt' ? 0.5 : g.range(a, b);
+    const r = sp === 'funkel' || sp === 'gold' ? 0.17 : sp === 'nebel' ? 0.5 : sp === 'welt' ? 0.5 : sp === 'brocken' ? 0.62 : g.range(a, b);
     const sl = k === 4 ? 0.12 : 0.5;
     const it: Item = {
       id: this.nextId++, k, sp, x, y, vx: g.range(-sl, sl), vy: g.range(-sl, sl), r, units: KLASS_U[k]! * (0.85 + 0.3 * g.next()),
@@ -124,7 +182,8 @@ export class Field {
       caught: 0, dist: 0, ang: 0, d0: 1, spin: g.chance(0.5) ? 1 : -1, wob: 0, hits: 0, data: 0, prall: -9,
     };
     if (sp === 'funkel') it.units = 14;
-    if (sp === 'gold') it.units = 5;
+    if (sp === 'gold') { it.units = 5; it.r = 0.13 + 0.09 * it.seed; }
+    if (sp === 'brocken') it.units = 14;
     if (sp === 'perle') { it.r = 0.2; it.units = 1.6; it.vx = it.vy = 0; }
     if (sp === 'komet') { it.units = 9; it.r = 0.26; }
     if (sp === 'nebel' || sp === 'welt' || sp === 'portal' || sp === 'linse') it.units = 0;
@@ -178,7 +237,7 @@ export class Field {
   /** Beim Aufstieg: alles schrumpft weg, neue Größenordnung */
   zoomOut(p: FieldParams): void {
     // Die alten Dinge zeigt die Grafik schrumpfend weiter, das Feld beginnt frisch
-    this.r = coreRadius(p.growth); this.populate(p);
+    const gold = this.count('brocken') > 0; this.strom = 0; this.r = coreRadius(p.growth); this.populate(p); if (gold) this.spawnSpecial('brocken'); // der Goldbrocken kommt mit
   }
 
   dash(p: FieldParams): boolean {
@@ -229,11 +288,13 @@ export class Field {
     if (!special) {
       this.heat = Math.min(200, this.heat + 0.75 + 0.25 * i.k);
       this.sinceEat = 0; this.serieN++; this.heatMax = Math.max(this.heatMax, this.heat);
+      if (p.schauer && this.strom <= 0 && this.serieN % RAUSCH.takt === 0) { this.strom = RAUSCH.schauer; this.stromA = this.rng.range(0, 6.28); this.events.push({ t: 'schauer', n: this.serieN }); }
       if (p.funkenJe && this.serieN % p.funkenJe === 0 && this.count('funkel') < 4) this.neu.push('funkel');
     }
     const bonus = this.serieBonus(p);
     let units = i.units * UNIT_NORM * bonus;
     if (p.lens && i.data === 2) units *= 2;
+    if (this.rauschT > 0) { units *= RAUSCH.wert; this.beute += units; }
     let schatz = 0;
     if (i.sp === 'perle') {
       const left = (this.strands.get(i.data) ?? 1) - 1; this.strands.set(i.data, left);
@@ -268,12 +329,13 @@ export class Field {
       for (const i of this.items) if (i.caught === 0 && i.sp === '' && this.kann(i.r)) { const dx = this.x - i.x, dy = this.y - i.y, d = Math.hypot(dx, dy) || 1, v = 2.2 + 0.25 * d; i.vx = (dx / d) * v; i.vy = (dy / d) * v; }
     }
     const g = this.rng;
-    const tr = coreRadius(p.growth);
+    this.rauschen(dt, input.on, p); const rausch = this.rauschT > 0;
+    const tr = coreRadius(p.growth) * (rausch ? 1.16 : 1);
     this.r += (tr - this.r) * Math.min(1, dt * 3);
     const R = this.reachR(p);
 
     // --- Kern bewegen
-    const vmax = 5.4 * p.speed * (1 + p.schwung * (1 - Math.exp(-this.heat / 40)));
+    const vmax = 5.4 * (rausch ? 1.3 : 1) * p.speed * (1 + p.schwung * (1 - Math.exp(-this.heat / 40)));
     let tx = 0, ty = 0;
     let resp = 7;
     if (input.on) {
@@ -333,7 +395,7 @@ export class Field {
       i.age += dt; i.rot += i.vr * dt; i.wob *= Math.exp(-dt * 3.2);
       if (i.caught > 0) {
         // Spirale: Abstand fällt beschleunigt, Winkel dreht schneller je näher
-        i.caught += dt / (0.34 + 0.09 * i.d0 + 0.06 * i.k);
+        i.caught += dt / (0.34 + 0.09 * i.d0 + (i.k === 4 ? 0.4 : 0.06 * i.k));
         const c = Math.min(1, i.caught);
         const wind = c < 0.16 ? -0.35 * Math.sin((c / 0.16) * Math.PI) * 0.12 : 0; // kurzes Zurückweichen
         i.dist = i.d0 * (1 - c * c * (1.6 - 0.6 * c)) - i.d0 * wind;
@@ -345,8 +407,9 @@ export class Field {
         kept.push(i); continue;
       }
       const dx = i.x - this.x, dy = i.y - this.y, d = Math.hypot(dx, dy) || 1e-3;
-      if ((i.sp === 'nebel' || i.sp === 'welt') && (Math.abs(dx) > limX || Math.abs(dy) > limY)) { [i.x, i.y] = this.rimPoint(); i.age = 0; kept.push(i); continue; } // geht nie verloren, taucht wieder auf
+      if ((i.sp === 'nebel' || i.sp === 'welt' || i.sp === 'brocken') && (Math.abs(dx) > limX || Math.abs(dy) > limY)) { [i.x, i.y] = this.rimPoint(); i.age = 0; kept.push(i); continue; } // geht nie verloren, taucht wieder auf
       if (Math.abs(dx) > limX || Math.abs(dy) > limY) { if (i.sp === 'perle') { if (Math.hypot(dx, dy) < limY + 9) { kept.push(i); continue; } this.strands.delete(i.data); } if (i.sp !== 'portal' && i.sp !== 'linse' || i.age > 5) continue; }
+      if (i.sp === 'brocken') { if (this.jage(i, dx, dy, d, dt)) kept.push(i); continue; }
       const edible = this.kann(i.r) || (i.sp !== '' && i.sp !== 'portal' && i.sp !== 'linse');
 
       if (i.sp === 'linse' || i.sp === 'portal') {
@@ -405,12 +468,14 @@ export class Field {
           }
         }
       }
-      if (i.sp === 'perle') { i.vx *= 1 - dt; i.vy *= 1 - dt; } else if (i.sp !== 'funkel' && i.sp !== 'komet') { const q = Math.exp(-dt * 0.35); const s = Math.hypot(i.vx, i.vy); if (s > 0.35) { i.vx *= q; i.vy *= q; } }
+      if (i.sp === 'perle') { i.vx *= 1 - dt; i.vy *= 1 - dt; } else if (i.sp !== 'funkel' && i.sp !== 'komet' && i.data !== 7) { const q = Math.exp(-dt * 0.35); const s = Math.hypot(i.vx, i.vy); if (s > 0.35) { i.vx *= q; i.vy *= q; } }
       i.x += i.vx * dt; i.y += i.vy * dt;
       kept.push(i);
     }
     this.items = kept;
     for (const sp of this.neu.splice(0)) this.spawnSpecial(sp);
+    for (const [x, y, a, r, v] of this.streu.splice(0)) this.goldstueck(x, y, a, r, v);
+    this.schauer(dt);
 
     // --- Nachschub
     const want = this.target(p);
@@ -423,6 +488,7 @@ export class Field {
       const a = Math.atan2(this.y - y, this.x - x) + g.range(-1, 1);
       if (k < 4) { it.vx += Math.cos(a) * 0.35; it.vy += Math.sin(a) * 0.35; }
     }
+    if (p.brocken > 0 && input.on && !this.pause && g.chance(dt * p.brocken) && this.count('brocken') < 1) this.spawnSpecial('brocken');
     if (p.funkel > 0 && g.chance(dt * p.funkel) && this.count('funkel') < 3) { const [x, y] = this.inner(); this.make(0, x, y, 'funkel'); }
     if (p.lens && g.chance(dt / 14) && this.count('linse') < 1) { const [x, y] = this.rimPoint(); this.make(2, x, y, 'linse'); }
     if (p.portal && g.chance(dt / 40) && this.count('portal') < 1) { const [x, y] = this.rimPoint(); this.make(2, x, y, 'portal'); }
@@ -469,7 +535,7 @@ export class Field {
   }
 
   /** etwas Besonderes am Bildrand erscheinen lassen */
-  spawnSpecial(sp: Special): Item { const [x, y] = this.inner(); return this.make(1, x, y, sp); }
+  spawnSpecial(sp: Special): Item { const [x, y] = this.inner(); return this.make(sp === 'brocken' ? 2 : 1, x, y, sp); }
 }
 
 /** Einfacher Spieler: steuert das wertvollste nahe Ding an. Für Tests und Kalibrierung. */
