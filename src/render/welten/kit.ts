@@ -235,6 +235,9 @@ const MF: Record<number, FunkenOpt> = {
   9: { n: 40, c: '#ffa8d4', c2: '#ffe0ee', art: 'fall', size: 1.7, r: 1.35 }, 10: { n: 26, c: '#9af4ff', c2: '#c8b0ff', art: 'steig', size: 1.7 }, 11: { n: 22, c: '#ff3a70', c2: '#2af4ff', art: 'glueh', size: 1.6, r: 1.25 }, 12: { n: 34, c: '#ffe09a', c2: '#a8c0ff', art: 'glueh', size: 2.4, r: 1.35 },
 };
 const geos = new Map<string, { g: G; b: Bau }>();
+/** Three wirft ein Shader-Programm weg, sobald kein Stoff es mehr nutzt, und übersetzt es beim nächsten Mal neu. Darum bleibt je Programm und Ort (Bild, Umlauf, Bühne) ein Stoff liegen. */
+const anker = new Map<string, THREE.ShaderMaterial>();
+function weg(m: THREE.ShaderMaterial, ort: number): void { const k = ort + m.fragmentShader; if (anker.has(k)) m.dispose(); else anker.set(k, m); }
 /** eine Welt zum Anzeigen; fein 1 = Nahansicht, etwa 0.4 = Umlaufbahn */
 export class WeltView extends THREE.Group {
   readonly dreher = new THREE.Group(); readonly netz: THREE.Mesh; private mat: THREE.ShaderMaterial; private extra: (THREE.Mesh | THREE.Points)[] = []; private mf: THREE.Points[] = [];
@@ -251,12 +254,12 @@ export class WeltView extends THREE.Group {
   mutation(m: number[]): void {
     // Ringe nehmen die Farben der Mutation an
     this.bau.ringe.forEach((r, i) => { const x = this.extra[i]!.material as THREE.ShaderMaterial, q = m.length ? MF[m[0]!] : undefined; (x.uniforms.a!.value as THREE.Color).set(r.c); (x.uniforms.b!.value as THREE.Color).set(r.c2); if (q && m[0] !== 1) { (x.uniforms.a!.value as THREE.Color).lerp(new THREE.Color(q.c), 0.8); (x.uniforms.b!.value as THREE.Color).lerp(new THREE.Color(q.c2 ?? q.c), 0.55).multiplyScalar(m[0] === 5 ? 0.6 : 0.85); } });
-    const u = this.mat.uniforms.uMut!.value as Int32Array; u[0] = m[0] ?? 0; u[1] = m[1] ?? 0; for (const x of this.mf) { this.remove(x); x.geometry.dispose(); (x.material as THREE.Material).dispose(); } this.mf = [];
+    const u = this.mat.uniforms.uMut!.value as Int32Array; u[0] = m[0] ?? 0; u[1] = m[1] ?? 0; for (const x of this.mf) { this.remove(x); x.geometry.dispose(); weg(x.material as THREE.ShaderMaterial, this.fein); } this.mf = [];
     if (this.fein > 0.7) for (const x of m) if (MF[x]) { const f = funkenPunkte(MF[x]!); this.mf.push(f); this.add(f); }
   }
   set blitz(x: number) { this.mat.uniforms.uBlitz!.value = x; }
   set schatten(on: boolean) { this.mat.uniforms.uSil!.value = on ? 1 : 0; for (const x of [...this.extra, ...this.mf]) x.visible = !on; }
   set px(v: number) { for (const x of [...this.extra, ...this.mf]) { const u = (x.material as THREE.ShaderMaterial).uniforms.px; if (u) u.value = v; } }
   update(dt: number): void { this.netz.rotation.y += dt * this.bau.tempo; const w = this.extra.find((x) => x.renderOrder === 1); if (w) w.rotation.y += dt * (this.bau.tempo * 1.25 + 0.02); }
-  free(): void { this.mat.dispose(); for (const x of [...this.extra, ...this.mf]) { x.geometry.dispose(); (x.material as THREE.Material).dispose(); } }
+  free(): void { weg(this.mat, this.fein); for (const x of [...this.extra, ...this.mf]) { x.geometry.dispose(); weg(x.material as THREE.ShaderMaterial, this.fein); } }
 }
