@@ -16,6 +16,8 @@ M = {
   'amethyst': (2, 1, 262, 270, 105, 76, 34, 1.0),
   'regolith': (0, 2, 215, 235, 105, 80, 30, .9),
   'bruch':    (3, 3, 330, 300, 92, 70, 28, .9),
+  'granit':   (3, 1, 225, 235, 92, 74, 40, .8),
+  'staub':    (2, 3, 255, 262, 88, 74, 40, .9),
 }
 def weich(a, r):
     if r <= 0: return a
@@ -69,4 +71,4 @@ if __name__ == '__main__':
     with ProcessPoolExecutor(4) as ex: t = list(ex.map(eine, M))
     import os; os.makedirs('src/render/tex', exist_ok=True); Image.fromarray(np.concatenate(t)).save('src/render/tex/gestein.webp', quality=72, method=6)
     print(list(M), os.path.getsize('src/render/tex/gestein.webp') // 1024, 'KB')
-    if len(sys.argv) > 1: Image.fromarray(np.concatenate([np.concatenate([np.tile(x, (2, 2, 1))[::2, ::2] for x in t[i:i + 3]], 1) for i in range(0, len(t), 3)])).save(sys.argv[1])
+    if len(sys.argv) > 1: Image.fromarray(np.concatenate([np.concatenate([np.tile(x, (2, 2, 1))[::2, ::2] for x in (t + [t[0] * 0] * 2)[i:i + 3]], 1) for i in range(0, len(t), 3)])).save(sys.argv[1])

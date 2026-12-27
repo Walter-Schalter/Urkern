@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import { FAM, weltView } from '../../src/render/welten';
 import { U } from '../../src/render/mat';
+import { maleRausch } from '../../src/render/rauschbild';
 THREE.ColorManagement.enabled = false;
-const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c') as HTMLCanvasElement, antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.debug.checkShaderErrors = true;
+const r = new THREE.WebGLRenderer({ canvas: document.getElementById('c') as HTMLCanvasElement, antialias: true, preserveDrawingBuffer: true }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.debug.checkShaderErrors = true; maleRausch(r);
 /** Kacheln zeichnen: [Welt, Mutationen, Drehung] */
 (window as unknown as Record<string, unknown>).zeige = (list: [string, number[], number, boolean?][], cols: number, px: number, fein: number): string[] => {
   const rows = Math.ceil(list.length / cols); r.setSize(cols * px, rows * px, false); r.setScissorTest(true); r.setClearColor('#0a0a1c'); U.uT.value = 3; const info: string[] = [];

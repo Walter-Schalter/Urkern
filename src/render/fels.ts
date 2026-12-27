@@ -12,10 +12,10 @@ import url from './tex/gestein.webp?url';
  * 2. Ein Regal erzeugter Bruchformen in einer Datentextur: Jedes Stück eines Zeichenaufrufs kann eine andere Form haben.
  * 3. Ein Shader mit einem harten Hauptlicht, der je Stück zwei Stoffe mischt und auf die Form projiziert.
  */
-const STOFF = { chondrit: 0, kruste: 1, basalt: 2, glut: 3, eisen: 4, eis: 5, amethyst: 6, regolith: 7, bruch: 8 } as const;
+const STOFF = { chondrit: 0, kruste: 1, basalt: 2, glut: 3, eisen: 4, eis: 5, amethyst: 6, regolith: 7, bruch: 8, granit: 9, staub: 10 } as const;
 type Stoff = keyof typeof STOFF;
 /** Rauheit, Metall, Relief, Helligkeit */
-const EIG: Record<Stoff, [number, number, number, number]> = { chondrit: [0.82, 0, 0.7, 1], kruste: [0.55, 0.08, 1, 1], basalt: [0.88, 0, 1.15, 1.1], glut: [0.86, 0, 1.1, 1.2], eisen: [0.34, 0.9, 0.55, 1.1], eis: [0.16, 0, 0.7, 0.42], amethyst: [0.12, 0, 0.6, 1], regolith: [0.95, 0, 0.5, 0.95], bruch: [0.8, 0, 1, 1] };
+const EIG: Record<Stoff, [number, number, number, number]> = { chondrit: [0.82, 0, 0.7, 1], kruste: [0.55, 0.08, 1, 1], basalt: [0.88, 0, 1.15, 1.1], glut: [0.86, 0, 1.1, 1.2], eisen: [0.34, 0.9, 0.55, 1.1], eis: [0.16, 0, 0.7, 0.42], amethyst: [0.12, 0, 0.6, 1], regolith: [0.95, 0, 0.5, 0.95], bruch: [0.8, 0, 1, 1], granit: [0.3, 0, 0.35, 1], staub: [0.97, 0, 1.3, 0.9] };
 const N = Object.keys(STOFF).length;
 const grau = (): THREE.DataArrayTexture => { const t = new THREE.DataArrayTexture(new Uint8Array(4 * N).fill(110), 1, 1, N); t.needsUpdate = true; return t; };
 const TEX = { value: grau() };
@@ -51,8 +51,8 @@ export async function ladeGestein(r: THREE.WebGLRenderer): Promise<void> {
 }
 
 // ---- Formen
-type Art = 'bruch' | 'splitter' | 'platte' | 'kruste' | 'eisen' | 'klumpen' | 'blasig' | 'riese' | 'doppel' | 'kristall' | 'kiesel' | 'kugel';
-const ARTEN: Art[] = ['bruch', 'splitter', 'platte', 'kruste', 'eisen', 'klumpen', 'blasig', 'riese', 'doppel', 'kristall', 'kiesel', 'kugel'];
+type Art = 'bruch' | 'splitter' | 'platte' | 'kruste' | 'eisen' | 'klumpen' | 'blasig' | 'riese' | 'doppel' | 'kristall' | 'kiesel' | 'kugel' | 'flocke' | 'wuerfel' | 'nadel' | 'pollen' | 'krater';
+const ARTEN: Art[] = ['bruch', 'splitter', 'platte', 'kruste', 'eisen', 'klumpen', 'blasig', 'riese', 'doppel', 'kristall', 'kiesel', 'kugel', 'flocke', 'wuerfel', 'nadel', 'pollen', 'krater'];
 /** Je Art so viele verschiedene Stücke */
 const JE = 4, FORMEN = ARTEN.length * JE;
 const V = THREE.Vector3;
@@ -76,10 +76,16 @@ function form(art: Art, seed: number): R {
   else if (art === 'doppel') { K = [[0.46, 0.1, 0, 0.56], [-0.5, -0.12, 0.06, 0.46]]; M = mulden(10, 0.14, 0.36, 0.24, 0.08); rauh = 0.03; }
   else if (art === 'kristall') { const w = g.range(0.36, 0.46); for (let i = 0; i < 6; i++) { const a = i * 1.0472; E.push(Math.cos(a) / w, 0, Math.sin(a) / w); for (const s of [1, -1]) { const h = g.range(0.92, 1.05), k = [Math.cos(a) * 0.8, s * 0.62, Math.sin(a) * 0.8]; E.push(k[0]! / (0.62 * h), k[1]! / (0.62 * h), k[2]! / (0.62 * h)); } } rauh = 0.006; wo = 0; rund = 80; }
   else if (art === 'kiesel') { wo = 0.12; E = ebenen(5, 0.9, 1.1, 1.1, 0.8, 0.9); rund = 7; rauh = 0.008; }
+  else if (art === 'flocke') { K = Array.from({ length: 22 }, () => { const d = dir().multiplyScalar(g.range(0.35, 0.82)); return [d.x, d.y, d.z, g.range(0.16, 0.36)]; }); rauh = 0.11; }
+  else if (art === 'wuerfel') { const a = g.range(0.62, 0.72); for (const [x, y, z] of [[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const) for (const q of [1, -1]) { const w = a * g.range(0.9, 1.1); E.push((q * x) / w, (q * y) / w, (q * z) / w); } E.push(...ebenen(2, 0.86, 0.98)); rund = 90; rauh = 0.006; wo = 0; }
+  else if (art === 'nadel') { E = ebenen(12, 0.85, 1, 1.35, 0.3, 0.3); rund = 50; rauh = 0.03; wo = 0.03; }
+  else if (art === 'pollen') { rauh = 0.012; wo = 0; M = Array.from({ length: 34 }, (_, i) => { const u = Math.acos(1 - (2 * (i + 0.5)) / 34), w = i * 2.4; return [Math.sin(u) * Math.cos(w), Math.cos(u), Math.sin(u) * Math.sin(w), 0.17, -0.34, 0, Math.cos(0.3)]; }); }
+  else if (art === 'krater') { wo = 0.1; M = mulden(24, 0.12, 0.7, 0.17, 0.07); rauh = 0.012; }
   else { rauh = 0; wo = 0; }
   return (x, y, z) => {
     let r = 1;
     if (E.length) { let s = 0; for (let i = 0; i < E.length; i += 3) { const q = x * E[i]! + y * E[i + 1]! + z * E[i + 2]!; if (q > 0.05) s += Math.exp(rund * (q - 1)); } r = 1 / Math.max(0.55, 1 + Math.log(Math.max(1e-9, s)) / rund); }
+    if (art === 'pollen') r = 0.7;
     if (K.length) { r = 0.3; for (const k of K) { const b = x * k[0]! + y * k[1]! + z * k[2]!, d = b * b - k[0]! ** 2 - k[1]! ** 2 - k[2]! ** 2 + k[3]! ** 2; if (d > 0) r = Math.max(r, b + Math.sqrt(d)); } }
     if (wo) r += wo * nz(x * 1.7, y * 1.7, z * 1.7);
     for (const m of M) { const c = x * m[0]! + y * m[1]! + z * m[2]!; if (c < m[6]!) continue; const q = Math.acos(Math.min(1, c)) / m[3]!; r += q < 1 ? -m[4]! * (1 - q * q) : 0; r += m[5]! * Math.exp(-(((q - 1) * 4.5) ** 2)); }
@@ -89,14 +95,15 @@ function form(art: Art, seed: number): R {
 }
 /** Kugelnetz mit gemeinsamen Ecken */
 function netz(detail: number): { dir: Float32Array; ix: number[] } {
-  const p = new THREE.IcosahedronGeometry(1, detail).attributes.position as THREE.BufferAttribute, da = new Map<string, number>(), dir: number[] = [], ix: number[] = [];
-  for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) * 4e3)},${Math.round(p.getY(i) * 4e3)},${Math.round(p.getZ(i) * 4e3)}`; let j = da.get(k); if (j === undefined) { j = dir.length / 3; da.set(k, j); dir.push(p.getX(i), p.getY(i), p.getZ(i)); } ix.push(j); }
+  const p = new THREE.IcosahedronGeometry(1, detail).attributes.position as THREE.BufferAttribute, da = new Map<number, number>(), dir: number[] = [], ix: number[] = [];
+  for (let i = 0; i < p.count; i++) { const k = ((Math.round(p.getX(i) * 4e3) + 4000) * 8192 + Math.round(p.getY(i) * 4e3) + 4000) * 8192 + Math.round(p.getZ(i) * 4e3) + 4000; let j = da.get(k); if (j === undefined) { j = dir.length / 3; da.set(k, j); dir.push(p.getX(i), p.getY(i), p.getZ(i)); } ix.push(j); }
   return { dir: new Float32Array(dir), ix };
 }
 /** Ecken, Normalen und Höhlung (über 0 = Kante, unter 0 = Kehle) einer Form */
-function backe(f: R, dir: Float32Array, ix: number[], P: Float32Array, Nr: Float32Array, o: number): void {
-  const n = dir.length / 3, S = new Float32Array(n * 4);
-  for (let i = 0; i < n; i++) { const x = dir[i * 3]!, y = dir[i * 3 + 1]!, z = dir[i * 3 + 2]!, r = f(x, y, z), k = (o + i) * 4; P[k] = x * r; P[k + 1] = y * r; P[k + 2] = z * r; Nr[k] = Nr[k + 1] = Nr[k + 2] = 0; }
+function ecken(f: R, dir: Float32Array, P: Float32Array, o: number, von: number, bis: number): void { for (let i = von; i < bis; i++) { const x = dir[i * 3]!, y = dir[i * 3 + 1]!, z = dir[i * 3 + 2]!, r = f(x, y, z), k = (o + i) * 4; P[k] = x * r; P[k + 1] = y * r; P[k + 2] = z * r; } }
+function backe(f: R | null, dir: Float32Array, ix: number[], P: Float32Array, Nr: Float32Array, o: number): void {
+  const n = dir.length / 3, S = new Float32Array(n * 4); if (f) ecken(f, dir, P, o, 0, n);
+  for (let i = o * 4; i < (o + n) * 4; i++) Nr[i] = 0;
   for (let t = 0; t < ix.length; t += 3) {
     const T = [ix[t]!, ix[t + 1]!, ix[t + 2]!], [a, b, c] = T.map((i) => (o + i) * 4) as [number, number, number], ux = P[b]! - P[a]!, uy = P[b + 1]! - P[a + 1]!, uz = P[b + 2]! - P[a + 2]!, vx = P[c]! - P[a]!, vy = P[c + 1]! - P[a + 1]!, vz = P[c + 2]! - P[a + 2]!, nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     for (const k of [a, b, c]) { Nr[k]! += nx; Nr[k + 1]! += ny; Nr[k + 2]! += nz; }
@@ -134,10 +141,29 @@ const SORTEN: Record<Fels, Sorte> = {
   riese: { arten: ['riese', 'doppel', 'bruch', 'blasig', 'kruste', 'eisen'], staub: '#7c6a5c', spiele: [{ a: 'regolith', b: 'chondrit', m: 0.35, t: '#b8a698' }, { a: 'kruste', b: 'regolith', m: 0.4, t: '#b09080' }, { a: 'basalt', b: 'glut', m: 0.3, t: '#8c8480', g: 0.35 }, { a: 'chondrit', b: 'kruste', m: 0.5, t: '#c0b8b0' }, { a: 'eisen', b: 'kruste', m: 0.6, t: '#b8a898' }] },
   gold: { arten: ['kristall'], staub: '#e8b860', spiele: [{ a: 'amethyst', b: 'amethyst', m: 0, t: '#ffd070', g: 0.12 }] },
   nugget: { arten: ['klumpen', 'eisen', 'klumpen'], staub: '#c89a4c', spiele: [{ a: 'eisen', b: 'kruste', m: 0.12, t: '#ffc65a' }, { a: 'eisen', b: 'bruch', m: 0.16, t: '#ffb840' }] },
-  eis: { arten: ['bruch', 'splitter'], staub: '#bcd4e4', spiele: [{ a: 'eis', b: 'regolith', m: 0.22, t: '#f0f6ff' }, { a: 'eis', b: 'basalt', m: 0.3, t: '#e4eefa' }] },
+  eis: { arten: ['bruch', 'splitter'], staub: '#bcd4e4', spiele: [{ a: 'eis', b: 'regolith', m: 0.24, t: '#fbe8d8' }, { a: 'eis', b: 'bruch', m: 0.36, t: '#f4e2d4' }] },
+  russ: { arten: ['flocke'], staub: '#4a4440', spiele: [{ a: 'staub', b: 'staub', m: 0, t: '#c4beb8' }, { a: 'staub', b: 'basalt', m: 0.3, t: '#8a8684' }, { a: 'staub', b: 'kruste', m: 0.3, t: '#b89c88' }] },
+  faser: { arten: ['nadel'], staub: '#8a7a70', spiele: [{ a: 'bruch', b: 'staub', m: 0.35, t: '#d0a898' }, { a: 'staub', b: 'bruch', m: 0.35, t: '#a8b0c0' }, { a: 'bruch', b: 'granit', m: 0.4, t: '#e0d4b8' }] },
+  eisnadel: { arten: ['nadel', 'nadel', 'splitter'], staub: '#bcd4e4', spiele: [{ a: 'eis', b: 'eis', m: 0, t: '#fbe8d8' }, { a: 'eis', b: 'bruch', m: 0.25, t: '#f0dccc' }] },
+  pollen: { arten: ['pollen'], staub: '#c0a050', spiele: [{ a: 'granit', b: 'staub', m: 0.3, t: '#e8b850' }, { a: 'granit', b: 'bruch', m: 0.4, t: '#d89048' }, { a: 'bruch', b: 'staub', m: 0.4, t: '#d8c878' }] },
+  salz: { arten: ['wuerfel'], staub: '#d0c8c8', spiele: [{ a: 'eis', b: 'eis', m: 0, t: '#ffe2cc' }, { a: 'eis', b: 'bruch', m: 0.45, t: '#ffd4c4' }, { a: 'bruch', b: 'eis', m: 0.5, t: '#f0ece8' }] },
+  balle: { arten: ['flocke', 'flocke', 'klumpen'], staub: '#6a5648', spiele: [{ a: 'staub', b: 'regolith', m: 0.35, t: '#c0a48c' }, { a: 'staub', b: 'kruste', m: 0.4, t: '#a08874' }, { a: 'staub', b: 'bruch', m: 0.25, t: '#a8a09c' }] },
+  kiesel: { arten: ['kiesel', 'kiesel', 'kiesel', 'kugel'], staub: '#a08c84', spiele: [{ a: 'granit', b: 'granit', m: 0, t: '#f0e0dc' }, { a: 'granit', b: 'bruch', m: 0.45, t: '#c8ccd4' }, { a: 'kruste', b: 'granit', m: 0.3, t: '#c8a898' }, { a: 'chondrit', b: 'granit', m: 0.4, t: '#b8c0b4' }, { a: 'basalt', b: 'bruch', m: 0.3, t: '#a8acb8' }] },
+  glas: { arten: ['kiesel', 'splitter', 'kiesel'], staub: '#a8c8c0', spiele: [{ a: 'eis', b: 'eis', m: 0, t: '#a0e8c8' }, { a: 'eis', b: 'eis', m: 0, t: '#a8d0f0' }, { a: 'eis', b: 'eis', m: 0, t: '#e8c890' }, { a: 'eis', b: 'eis', m: 0, t: '#e4f0ec' }] },
+  bernstein: { arten: ['kiesel', 'klumpen'], staub: '#c08a48', spiele: [{ a: 'eis', b: 'granit', m: 0.3, t: '#ffb060' }, { a: 'eis', b: 'kruste', m: 0.34, t: '#f09a48' }] },
+  druse: { arten: ['bruch', 'kristall', 'splitter'], staub: '#a89ab0', spiele: [{ a: 'amethyst', b: 'bruch', m: 0.42, t: '#e0e0ff' }, { a: 'amethyst', b: 'basalt', m: 0.45, t: '#ccccec' }, { a: 'amethyst', b: 'granit', m: 0.35, t: '#fff0f4' }] },
+  findling: { arten: ['riese', 'kiesel', 'bruch', 'kiesel'], staub: '#8a7a74', spiele: [{ a: 'granit', b: 'kruste', m: 0.35, t: '#b8a4a0' }, { a: 'granit', b: 'bruch', m: 0.45, t: '#a8a8ac' }, { a: 'bruch', b: 'granit', m: 0.4, t: '#b0a498' }] },
+  erz: { arten: ['eisen', 'bruch', 'kruste'], staub: '#7a5a44', spiele: [{ a: 'eisen', b: 'kruste', m: 0.45, t: '#e8a880' }, { a: 'eisen', b: 'bruch', m: 0.5, t: '#d0b8a8' }, { a: 'eisen', b: 'basalt', m: 0.5, t: '#c89070' }] },
+  silber: { arten: ['klumpen', 'eisen', 'bruch'], staub: '#9a9aa4', spiele: [{ a: 'eisen', b: 'regolith', m: 0.35, t: '#f0f2f8' }, { a: 'eisen', b: 'bruch', m: 0.45, t: '#dce0ea' }] },
+  tuerkis: { arten: ['bruch', 'klumpen', 'kristall'], staub: '#8aa8a4', spiele: [{ a: 'amethyst', b: 'regolith', m: 0.45, t: '#90f0dc' }, { a: 'amethyst', b: 'bruch', m: 0.5, t: '#a0d8e8' }] },
+  regolith: { arten: ['krater', 'doppel', 'riese', 'bruch'], staub: '#8c8078', spiele: [{ a: 'regolith', b: 'bruch', m: 0.35, t: '#d0c4b8' }, { a: 'regolith', b: 'chondrit', m: 0.4, t: '#b0a49c' }, { a: 'regolith', b: 'basalt', m: 0.35, t: '#a8a8ac' }] },
+  mondstein: { arten: ['krater', 'bruch', 'krater', 'platte'], staub: '#a4a4a8', spiele: [{ a: 'regolith', b: 'regolith', m: 0, t: '#e8e8ec' }, { a: 'regolith', b: 'basalt', m: 0.4, t: '#c4c8d0' }, { a: 'bruch', b: 'regolith', m: 0.5, t: '#d8d8dc' }] },
+  grauriese: { arten: ['krater', 'doppel', 'riese', 'krater', 'bruch'], staub: '#7c746c', spiele: [{ a: 'regolith', b: 'bruch', m: 0.35, t: '#a89c90' }, { a: 'regolith', b: 'basalt', m: 0.45, t: '#94908e' }, { a: 'basalt', b: 'regolith', m: 0.45, t: '#8c8c94' }, { a: 'chondrit', b: 'regolith', m: 0.5, t: '#a49888' }] },
   perle: { arten: ['kugel'], staub: '#d8b080', spiele: [{ a: 'eisen', b: 'eisen', m: 0, t: '#ffd8a0' }] },
 };
 export const felsStaub = (f: Fels): string => SORTEN[f].staub;
+/** Funken: Kristall und Eis glitzern kühl, Metall und Gestein glühen */
+export const felsGlut = (f: Fels): string => (/^(eis|eisnadel|glas|salz|silber|mondstein)$/.test(f) ? '#d4e6f4' : /^(gold|nugget|bernstein|pollen)$/.test(f) ? '#ffcc70' : /^(druse|tuerkis)$/.test(f) ? '#e4d4f4' : '#ff9a48');
 const h = (s: number, k: number): number => { const x = Math.sin(s * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); };
 
 // ---- Shader
@@ -149,7 +175,7 @@ const VERT = (kern: boolean): string => /* glsl */ `
     vP=q; vG=normalize(n); vF=F; vI=I; vec4 w=m*vec4(q,1.); vS=length(m[1].xyz); vW=w.xyz; mat3 k=mat3(m); vM=mat3(normalize(k[0]),normalize(k[1]),normalize(k[2])); vN=normalize(vM*normalize(n)); gl_Position=projectionMatrix*viewMatrix*w; }`;
 const FRAG = (kern: boolean, hits: string): string => /* glsl */ `
   precision highp sampler2DArray; uniform sampler2DArray tG; uniform vec4 uEig[${N}]; uniform vec3 uFarb[${N * 3}]; uniform float uT,uCorePow; uniform vec3 uCore,uCoreCol,uRim,uDeep,uFog;
-  varying vec3 vP,vG,vN,vW,vT; varying vec4 vF,vI; varying float vH,vS; varying mat3 vM; ${NOISE} ${hits}
+  varying vec3 vP,vG,vN,vW,vT; varying vec4 vF,vI; varying float vH,vS; varying mat3 vM; ${NOISE} ${kern ? 'uniform float uFein;' : ''} ${hits}
   // von drei Seiten projiziert, weich überblendet: keine Naht, keine Verzerrung
   // Seiten ohne Anteil werden nicht gelesen, das spart auf dem Handy die meisten Zugriffe
   // g = Steigung des Reliefs im Raum von p
@@ -158,7 +184,7 @@ const FRAG = (kern: boolean, hits: string): string => /* glsl */ `
   float ggx(float nh,float a){ float k=nh*nh*(a*a-1.)+1.; return a*a/(3.1416*k*k); }
   void main(){ float s=vF.w; vec3 N=normalize(vN),w=max(pow(abs(vG),vec3(5.))-.02,0.); w/=w.x+w.y+w.z+1e-5;
     // kleine Stücke zeigen einen größeren Ausschnitt, sonst verschwimmt das Muster zu Grau
-    float fein=${kern ? '.42' : '(mix(.2,.36,smoothstep(.2,1.2,vS))+.6*smoothstep(1.4,3.,vS))*(.8+.45*fract(s*9.7))'}; vec3 p=vP*fein+s*vec3(3.7,9.1,5.3);
+    float fein=${kern ? 'uFein' : '(mix(.2,.36,smoothstep(.2,1.2,vS))+.6*smoothstep(1.4,3.,vS))*(.8+.45*fract(s*9.7))'}; vec3 p=vP*fein+s*vec3(3.7,9.1,5.3);
     vec3 px=dFdx(p),py=dFdy(p); float g0=(n3(vP*1.9+s*31.)*.7+n3(vP*5.3+s*17.)*.3)*.84+.06; // erst die grobe Verteilung: meist reicht ein Stoff
     ${kern ? 'g0-=clamp(vH*5.,-.42,.12);' : ''} // beim Kern sitzt die Glut in den Spalten
     vec3 A=vec3(.5),B=A,gA=vec3(0.),gB=gA; if(vI.x-g0<.14) A=tri(p,px,py,w,vF.y,gA); if(vI.x-g0>-.14){ B=tri(p.yzx*1.13+.5,px.yzx*1.13,py.yzx*1.13,w.yzx,vF.z,gB); gB=gB.zxy; } float hA=dot(A,vec3(.3,.59,.11)),hB=dot(B,vec3(.3,.59,.11));
@@ -215,20 +241,35 @@ export class FelsMesh extends THREE.InstancedMesh {
   free(): void { this.geometry.dispose(); super.dispose(); }
 }
 
+/** Kerne aus Gestein: Form und Feinheit. Einmal in kleinen Schritten gerechnet, dann behalten, damit der Aufstieg nicht stockt */
+const KERNE = { staub: [() => flockenForm(4), 27], kiesel: [() => glattForm(3), 27], meteorit: [() => kernForm('kruste', 2), 27], asteroid: [() => kraterForm(2), 30] } as const;
+type Kern = keyof typeof KERNE;
+interface Rohling { dir: Float32Array; ix: number[]; P: Float32Array; Q: Float32Array; bis: number; fertig: boolean; f: R }
+const rohlinge = new Map<Kern, Rohling>();
+const rohling = (k: Kern): Rohling => { let r = rohlinge.get(k); if (!r) { const { dir, ix } = netz(KERNE[k][1]), n = dir.length / 3; rohlinge.set(k, r = { dir, ix, P: new Float32Array(n * 4), Q: new Float32Array(n * 4), bis: 0, fertig: false, f: KERNE[k][0]() }); } return r; };
+const STUECK = 600;
+function weiter(k: Kern): boolean { const r = rohling(k), n = r.dir.length / 3; if (r.bis < n) { const b = Math.min(n, r.bis + STUECK); ecken(r.f, r.dir, r.P, 0, r.bis, b); r.bis = b; } else if (!r.fertig) { backe(null, r.dir, r.ix, r.P, r.Q, 0); r.fertig = true; } return !r.fertig; }
+export function kernSchritte(k: string): (() => void)[] { return k in KERNE && !rohlinge.get(k as Kern)?.fertig ? Array.from({ length: 20 }, () => () => void weiter(k as Kern)) : []; }
 /** Ein einzelner großer Körper mit eigener Form: der Kern */
-export function felsKern(f: R, detail: number, a: Stoff, b: Stoff, misch: number, ton: string, hits: string): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
-  const { dir, ix } = netz(detail), n = dir.length / 3, P = new Float32Array(n * 4), Q = new Float32Array(n * 4), g = new THREE.BufferGeometry(); backe(f, dir, ix, P, Q, 0);
+export function felsKern(kern: Kern, a: Stoff, b: Stoff, misch: number, ton: string, hits: string, fein = 0.42): THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial> {
+  while (weiter(kern)); const { P, Q, ix } = rohling(kern), n = P.length / 4, g = new THREE.BufferGeometry();
   const drei = (x: Float32Array): THREE.BufferAttribute => { const o = new Float32Array(n * 3); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) o[i * 3 + k] = x[i * 4 + k]!; return new THREE.BufferAttribute(o, 3); };
   g.setAttribute('position', drei(P)); g.setAttribute('normal', drei(Q)); g.setAttribute('hoehl', new THREE.BufferAttribute(Float32Array.from({ length: n }, (_, i) => Q[i * 4 + 3]!), 1)); g.setIndex(ix);
-  const t = col(ton); return new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, tG: TEX, uEig, uFarb, kF: { value: new THREE.Vector4(0, STOFF[a], STOFF[b], 0.37) }, kI: { value: new THREE.Vector4(misch, 1, 1, 0) }, kT: { value: new THREE.Vector3(t.r, t.g, t.b) } }, vertexShader: VERT(true), fragmentShader: FRAG(true, hits) }));
+  const t = col(ton); return new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { ...U, tG: TEX, uEig, uFarb, kF: { value: new THREE.Vector4(0, STOFF[a], STOFF[b], 0.37) }, uFein: { value: fein }, kI: { value: new THREE.Vector4(misch, 1, 1, 0) }, kT: { value: new THREE.Vector3(t.r, t.g, t.b) } }, vertexShader: VERT(true), fragmentShader: FRAG(true, hits) }));
 }
+/** Staubflocke als Kern: ein lockeres Gewirr aus Körnern */
+function flockenForm(seed: number): R { const g = new Rng(seed), nz = vnoise(seed), K = Array.from({ length: 46 }, () => { const d = new V(g.range(-1, 1), g.range(-1, 1), g.range(-1, 1)).normalize().multiplyScalar(g.range(0.45, 0.84)); return [d.x, d.y, d.z, g.range(0.13, 0.3)]; }); return (x, y, z) => { let r = 0.5 + 0.12 * nz(x * 2, y * 2, z * 2); for (const k of K) { const b = x * k[0]! + y * k[1]! + z * k[2]!, d = b * b - k[0]! ** 2 - k[1]! ** 2 - k[2]! ** 2 + k[3]! ** 2; if (d > 0) r = Math.max(r, b + Math.sqrt(d)); } return r + 0.05 * nz(x * 9, y * 9, z * 9) + 0.035 * nz(x * 19, y * 19, z * 19); }; }
+/** Runder, vom Wasser geschliffener Stein */
+function glattForm(seed: number): R { const nz = vnoise(seed); return (x, y, z) => { const e = 1 / Math.sqrt((x / 1.1) ** 2 + (y / 0.86) ** 2 + (z / 0.95) ** 2); return e * (1 + 0.05 * nz(x * 1.4, y * 1.4, z * 1.4) + 0.004 * nz(x * 12, y * 12, z * 12)); }; }
+/** Asteroid: Kartoffel mit Kratern in allen Größen und losen Felsblöcken */
+function kraterForm(seed: number): R { const f = form('krater', seed), g = new Rng(seed * 77), nz = vnoise(seed + 5), B = Array.from({ length: 40 }, () => ({ d: new V(g.range(-1, 1), g.range(-1, 1), g.range(-1, 1)).normalize(), r: g.range(0.025, 0.07) })); return (x, y, z) => { let r = f(x, y, z) * (1 / Math.sqrt((x / 1.12) ** 2 + (y / 0.9) ** 2 + (z / 0.95) ** 2)); for (const b of B) { const q = Math.hypot(x - b.d.x, y - b.d.y, z - b.d.z) / b.r; if (q < 1) r += b.r * 0.7 * Math.sqrt(1 - q * q); } return r + 0.014 * nz(x * 11, y * 11, z * 11) + 0.008 * nz(x * 23, y * 23, z * 23); }; }
 /** Treffer auf echtem Gestein: rußiger, unregelmäßiger Fleck, dessen Mitte weiß bis dunkelrot auskühlt */
 export const FELSTREFFER = `uniform vec4 uHit[5]; uniform vec4 uHitC[5];
   vec3 hits(vec3 b,vec3 wn){ for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>5.) continue; float k=uHitC[i].w, g=length(wn-normalize(uHit[i].xyz)), R=.07+.36*k; if(g>R*2.) continue;
     float w=n3(wn*7.+float(i)*9.)*.65+n3(wn*19.+float(i)*5.)*.35, q=g/R+(w-.5)*1.5; float fl=1.-smoothstep(.35,1.15,q), T=fl*exp(-a*2.1)*(.75+.7*w); b*=1.-.55*(1.-smoothstep(.6,1.5,q))*(1.-smoothstep(2.5,5.,a));
     b+=vec3(1.5,.36,.05)*T*T*1.25+vec3(.5,.42,.2)*pow(T,5.)+vec3(1.,.85,.6)*fl*exp(-a*24.)*(.4+k); } return b; }`;
 /** Kern: grobe Bruchflächen und ein paar echte Spalten, in denen die Glut sitzt */
-export function kernForm(art: Art, seed: number): R {
+function kernForm(art: Art, seed: number): R {
   const f = form(art, seed), g = new Rng(seed * 311 + 5), nz = vnoise(seed + 90), d = (): THREE.Vector3 => new V(g.range(-1, 1), g.range(-1, 1), g.range(-1, 1)).normalize();
   const E = Array.from({ length: 11 }, () => ({ d: d(), h: g.range(0.8, 0.98) })), S = Array.from({ length: 5 }, () => ({ d: d(), m: d(), b: g.range(0.055, 0.085), t: g.range(0.13, 0.2) }));
   return (x, y, z) => {
