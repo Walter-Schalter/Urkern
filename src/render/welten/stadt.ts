@@ -8,7 +8,7 @@ const flaeche = (nu: number, nv: number, f: (u: number, v: number) => [number, n
 };
 /** Schlauch mit wechselndem Radius; oben = feste Richtung für den Querschnitt, damit nichts verdrillt */
 const schlauch = (p: THREE.Vector3[], r: (t: number) => number, n: number, k: number, hoch = 1): G => {
-  const c = new THREE.CatmullRomCurve3(p), fr = c.computeFrenetFrames(n, false); return flaeche(n, k, (u, w) => { const i = Math.round(u * n), o = c.getPointAt(u), a = -w * Math.PI * 2, q = Math.max(0.001, r(u)); return o.addScaledVector(fr.normals[i]!, Math.cos(a) * q).addScaledVector(fr.binormals[i]!, Math.sin(a) * q * hoch).toArray() as [number, number, number]; }, false, true);
+  const c = new THREE.CatmullRomCurve3(p), fr = c.computeFrenetFrames(n, false); return flaeche(n, k, (u, w) => { const i = Math.round(u * n), o = c.getPointAt(u), a = w * Math.PI * 2, q = Math.max(0.001, r(u)); return o.addScaledVector(fr.normals[i]!, Math.cos(a) * q).addScaledVector(fr.binormals[i]!, Math.sin(a) * q * hoch).toArray() as [number, number, number]; }, false, true);
 };
 const UP = v3(0, 1, 0);
 /** Ort und Richtung als Matrix: +y zeigt entlang n */
@@ -133,7 +133,7 @@ export default familie({
         b.neig = 0.12; b.kipp = 0.24; b.tempo = 0.2; const N = 5.4, P = 0.36, rf = (u: number): number => 0.98 - 0.148 * u;
         // Turm als Wendel: Wand und Weg laufen in einem Zug nach oben
         const S = b.n(190, 70), o = (u: number, r: number, y: number): [number, number, number] => { const a = (u - 0.5) * 6.28318; return [Math.cos(a) * r, y, Math.sin(a) * r]; };
-        b.teil(flaeche(S, 1, (t, w) => { const u = t * N; return o(u, rf(u), -0.95 + P * (u + w)); }), { s: 'boden' }); b.teil(flaeche(S, 1, (t, w) => { const u = t * N; return o(u, rf(u) + w * (u < 1 ? 0.16 : rf(u - 1) - rf(u) + 0.02), -0.95 + P * u); }), { s: 'matt', c: '#fff0d0', c2: '#ffb88a' });
+        b.teil(flaeche(S, 1, (t, w) => { const u = t * N; return o(u, rf(u), -0.95 + P * (u + w)); }), { s: 'boden' }); b.teil(flaeche(S, 1, (t, w) => { const u = t * N; return o(u, rf(u) + (1 - w) * (u < 1 ? 0.16 : rf(u - 1) - rf(u) + 0.02), -0.95 + P * u); }), { s: 'matt', c: '#fff0d0', c2: '#ffb88a' });
         b.teil(flaeche(S, 1, (t, w) => { const u = t * N; return o(u, rf(u - 1) + 0.03, -0.95 + P * u - 0.05 + w * 0.09); }), { s: 'glanz', c: '#ff5a7a', c2: '#8a1a7a' });
         const t0 = -0.95 + P * (N + 0.55); b.teil(F.zyl(0.24, 0.2, 0.2, b.n(16, 8)).translate(0, t0 - 0.12, 0), { s: 'matt', c: '#fff0d0', c2: '#ffb88a' }); b.teil(F.dreh([[0.2, 0], [0.25, 0.08], [0.2, 0.2], [0.07, 0.3], [0.02, 0.46], [0, 0.5]], b.n(20, 9)).translate(0, t0 + 0.06, 0), GOLD);
         // Lampen, Bäumchen und Fahnen am Weg
