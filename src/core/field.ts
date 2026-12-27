@@ -178,6 +178,9 @@ export class Field {
     return true;
   }
 
+  /** Der eigene Ring kreist immer außerhalb des Sogs, sonst brächte er mit viel Reichweite nichts mehr */
+  ringR(p: FieldParams): number { return this.reachR(p) + 0.7; }
+
   erupt(p: FieldParams): boolean {
     if (!p.eruption || this.charge < 1) return false;
     this.charge = 0;
@@ -211,7 +214,6 @@ export class Field {
     if (!special) {
       this.heat = Math.min(200, this.heat + 0.75 + 0.25 * i.k);
       this.sinceEat = 0; this.serieN++;
-      if (p.eruption) this.charge = Math.min(1, this.charge + 0.006);
     }
     const bonus = this.serieBonus(p);
     let units = i.units * UNIT_NORM * bonus;
@@ -243,6 +245,8 @@ export class Field {
     this.events = [];
     dt = Math.min(dt, 0.05);
     this.time += dt; this.luft = p.luft;
+    // Die Wärme der Serie lädt auf: bei laufender Serie voll nach 45 s, danach wartet die Ladung
+    if (p.eruption) this.charge = Math.min(1, this.charge + (dt / 45) * Math.min(1, this.heat / 30));
     if (p.flut && input.on && (this.flutT += dt) > 16) {
       this.flutT = 0; this.events.push({ t: 'flut' });
       for (const i of this.items) if (i.caught === 0 && i.sp === '' && canEat(this.r, i.r)) { const dx = this.x - i.x, dy = this.y - i.y, d = Math.hypot(dx, dy) || 1, v = 2.2 + 0.25 * d; i.vx = (dx / d) * v; i.vy = (dy / d) * v; }
@@ -353,7 +357,7 @@ export class Field {
           const f = 5.2 * (1 - d / RF) ** 2 * (0.4 + 0.6 * this.swing);
           i.vx -= (dx / d) * f * dt; i.vy -= (dy / d) * f * dt;
         }
-        if (p.ring && Math.abs(d - (this.r + 1.9)) < 0.3) { const ra = Math.atan2(dy, dx); if (Math.cos((ra - this.ringA) * 2) > 0) { this.grab(i, d); kept.push(i); continue; } }
+        if (p.ring && Math.abs(d - this.ringR(p)) < 0.3 + i.r * 0.5) { const ra = Math.atan2(dy, dx); if (Math.cos((ra - this.ringA) * 2) > 0) { this.grab(i, d); kept.push(i); continue; } }
         let taken = false;
         for (const h of this.helpers) if (h.cd <= 0 && Math.hypot(i.x - h.x, i.y - h.y) < 0.55 + i.r) { h.cd = 0.25; this.eat(i, p, 1); taken = true; break; }
         if (taken) continue;

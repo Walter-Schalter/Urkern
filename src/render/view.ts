@@ -3,7 +3,7 @@ import { stage } from '../core/data/stages';
 import { Field, FieldEvent, FieldParams } from '../core/field';
 import { Backdrop, Stars } from './backdrop';
 import { CoreView, PX } from './core';
-import { Particles, Rings, Vortex } from './fx';
+import { Particles, Rings, RingArc, Vortex } from './fx';
 import { itemGeo } from './geo';
 import { ItemsView } from './items';
 import { ALL_PATS, col, Glows, ToonMesh, U } from './mat';
@@ -20,7 +20,7 @@ export class View {
   readonly scene = new THREE.Scene();
   readonly cam = new THREE.PerspectiveCamera(FOV, 0.5, 0.5, 400);
   readonly back = new Backdrop(); readonly stars = new Stars();
-  readonly items = new ItemsView(); readonly parts = new Particles(); readonly rings = new Rings(); readonly vortex = new Vortex();
+  readonly items = new ItemsView(); readonly parts = new Particles(); readonly rings = new Rings(); readonly vortex = new Vortex(); readonly arc = new RingArc();
   readonly coreGlow = new Glows(3);
   core!: CoreView; private oldCore: CoreView | null = null;
   quality: Quality = 'mittel';
@@ -42,7 +42,7 @@ export class View {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.info.autoReset = false;
-    this.scene.add(this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.parts);
+    this.scene.add(this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.arc, this.parts);
     this.coreGlow.renderOrder = -12;
     // Alle Muster einmal beim Start übersetzen, nie mitten im Spiel
     const warm = new THREE.Scene(); const g = itemGeo('metal'); for (const p of ALL_PATS) { const m = new ToonMesh(g, p, 1); m.count = 1; warm.add(m); }
@@ -88,7 +88,12 @@ export class View {
     const n = Q[this.quality].parts;
     if (e.t === 'perle') { if (e.n <= 0) { const c = this.items.color(e.it); this.parts.burst(f.x, f.y, Math.round(46 * n), 6, 0.28, 0.9, c, this.cC); for (let i = 0; i < 2; i++) this.rings.ping(f.x, f.y, f.r, 3.4 + i * 1.6, 0.6 + 0.2 * i, c, 0.13, true); this.kick(4); this.addShake(0.15); } return; }
     if (e.t === 'flut') { for (let i = 0; i < 3; i++) this.rings.ping(f.x, f.y, f.r + 7 + i * 1.4, f.r, 0.9 + i * 0.16, this.cC, 0.12, true); return; }
-    if (e.t === 'schnuppe') { this.parts.burst(e.it.x, e.it.y, 12, 4.5, 0.2, 0.6, col('#fff2b8'), this.cC); return; }
+    if (e.t === 'schnuppe') {
+      // Schweif nach außen, der Kopf glüht und fliegt mit dem Ding zum Kern
+      const a = Math.atan2(e.it.y - f.y, e.it.x - f.x) + 0.5, g = col('#fff2b8'), l = Math.round(18 * n);
+      for (let i = 0; i < l; i++) { const q = i / l; this.parts.emit(e.it.x + Math.cos(a) * q * 2.6, e.it.y + Math.sin(a) * q * 2.6, 0.2, -Math.cos(a) * 3, -Math.sin(a) * 3, 0, 0.35 + 0.45 * (1 - q), 0.34 * (1 - q) + 0.06, q < 0.35 ? g : this.cC, 0.3); }
+      this.parts.burst(e.it.x, e.it.y, Math.round(8 * n), 3.5, 0.2, 0.5, g, this.cC); return;
+    }
     if (e.t === 'puls') { this.rings.ping(f.x, f.y, f.r, f.r + 3.6, 0.55, this.cC, 0.09, true); return; }
     if (e.t === 'catch') { const c = this.items.color(e.it); this.parts.emit(e.it.x, e.it.y, 0, 0, 0, 0, 0.35, e.it.r * 2.2, c, 0.6); }
     else if (e.t === 'absorb') {
@@ -152,6 +157,7 @@ export class View {
     this.coreGlow.end();
     const R = f.reachR(p); this.vortex.position.set(f.x, f.y, -0.3); this.vortex.scale.setScalar(R * grow);
     this.phase += dt * (0.9 + energy * 3.2 + f.swing); this.vortex.u.p!.value += (Math.min(1, 0.25 + f.swing * 0.35 + energy * 0.5) - this.vortex.u.p!.value) * Math.min(1, dt * 5); this.vortex.u.ph!.value = this.phase; this.vortex.u.core!.value = f.r / R;
+    this.arc.visible = p.ring && k >= 1; if (this.arc.visible) { this.arc.position.set(f.x, f.y, 0.1); this.arc.scale.setScalar(f.ringR(p)); this.arc.rotation.z = f.ringA; this.arc.u.c.value.copy(this.cC); this.arc.u.h.value = energy * 0.5; }
     // Spur
     this.trail += dt * (6 + sp * 5) * Q[this.quality].parts;
     while (this.trail > 1) { this.trail -= 1; const b = Math.random() * 6.28; this.parts.emit(f.x + Math.cos(b) * f.r * 0.6 * grow, f.y + Math.sin(b) * f.r * 0.6 * grow, -0.2, -f.vx * 0.12 + (Math.random() - 0.5) * 0.7, -f.vy * 0.12 + (Math.random() - 0.5) * 0.7, 0, 0.6 + Math.random() * 0.7, (0.12 + 0.12 * Math.random()) * (0.6 + sp * 0.12) * grow, Math.random() < 0.5 ? this.cB : this.cC); }

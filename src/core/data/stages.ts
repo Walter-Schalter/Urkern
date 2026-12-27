@@ -99,7 +99,7 @@ export const STAGES: StageDef[] = [
     core: 'stern', coreA: '#fff3b0', coreB: '#ff7a1a', coreC: '#ffffff',
     kinds: [k('Ringwelt', 'ringed', 'band', '#ffd79a', '#c0507a', 0.4), k('Brauner Zwerg', 'star', 'plasma', '#c26a3a', '#4a1430', 0.5), k('Gasball', 'ball', 'band', '#9fe8ff', '#3a5fd8', 0.5)],
     giant: k('Roter Zwerg', 'star', 'plasma', '#c0361e', '#4a0a18', 0.35),
-    rules: ['eruption'], neu: 'Eruption', neuText: 'Deine Serie lädt dich auf. Leuchtet der Knopf, lass es strahlen.', key: 7, scale: 0,
+    rules: ['eruption'], neu: 'Eruption', neuText: 'Deine Serie lädt dich auf. Leuchtet der Knopf rechts, lass es strahlen. Er wartet auf dich.', key: 7, scale: 0,
   },
   {
     id: 10, name: 'Sonnensystem', art: 'ein', lg: 24, sky: ['#050818', '#1a2468', '#5a6cf0', '#ffe2a0'], style: 10,

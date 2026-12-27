@@ -86,6 +86,11 @@ export class Sound {
   }
   shatter(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 0.5, 0.45, 3200, 240, 0.7); this.tone(this.sfx, 120, t, 0.5, 0.4, 'sine', { to: 36 }); for (let i = 0; i < 6; i++) this.tone(this.sfx, this.hz(this.deg(12 + i * 2)), t + 0.04 + i * 0.04, 0.4, 0.07, 'sine', { fm: 2, ratio: 3.5, pan: Math.random() * 2 - 1 }); }
   dash(): void { const c = this.on; if (!c) return; this.hiss(c.currentTime, 0.4, 0.28, 500, 3600, 1.4); }
+  /** Flut: eine Welle, die anschwillt und ausrollt */
+  flut(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 1.5, 0.3, 240, 1100, 0.7); this.hiss(t + 1, 1.4, 0.16, 1500, 320, 0.7); this.tone(this.sfx, this.hz(this.deg(0)) / 2, t, 1.8, 0.2, 'sine', { att: 0.5 }); }
+  /** Sternschnuppe: ein heller Ton, der fällt */
+  private schnT = 0;
+  schnuppe(pan: number): void { const c = this.on; if (!c) return; const t = c.currentTime; if (t - this.schnT < 0.09) return; this.schnT = t; const f = this.hz(this.deg(14 + Math.floor(Math.random() * 4))); this.tone(this.sfx, f, t, 0.5, 0.09, 'sine', { to: f * 0.5, fm: 0.8, ratio: 3, pan }); }
   eruption(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 1.4, 0.5, 200, 5200, 0.6); this.tone(this.sfx, 70, t, 1.2, 0.5, 'sine', { to: 32 }); this.arp(12, 9, 0.05); }
   private arp(from: number, n: number, gap: number, vol = 0.1): void { const t = this.c!.currentTime; for (let i = 0; i < n; i++) this.tone(this.sfx, this.hz(this.deg(from + i)), t + i * gap, 0.7, vol, 'sine', { fm: 1.4, ratio: 2, pan: Math.sin(i) * 0.6 }); }
   tap(): void { const c = this.on; if (c) this.tone(this.sfx, this.hz(this.deg(12)), c.currentTime, 0.08, 0.08, 'sine', { fm: 0.6 }); }

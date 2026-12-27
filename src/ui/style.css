@@ -31,6 +31,10 @@ button:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
 .rund:active { transform: scale(.9); }
 .rund small { position: absolute; bottom: -4px; font-size: 12px; font-weight: 800; transform: translateY(100%); text-shadow: 0 1px 5px #000, 0 0 10px #000; }
 .rund.neu { border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 22%, transparent), 0 0 22px color-mix(in srgb, var(--a) 45%, transparent); }
+.glut { position: absolute; right: 18px; bottom: calc(222px + var(--sb)); --p: 0; }
+.glut::before { content: ''; position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(var(--a) calc(var(--p) * 360deg), #ffffff1f 0); -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 5px), #000 calc(100% - 4px)); mask: radial-gradient(closest-side, #0000 calc(100% - 5px), #000 calc(100% - 4px)); }
+.glut .ico, .glut svg { opacity: .6; } .glut.neu svg { opacity: 1; } .glut.neu { background: color-mix(in srgb, var(--b) 60%, #000); animation: glut 2.4s ease-in-out infinite; } .ruhe .glut { visibility: hidden; }
+@keyframes glut { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--a) 18%, transparent), 0 0 34px color-mix(in srgb, var(--a) 65%, transparent); } }
 .rund .zahl { position: absolute; top: -3px; right: -5px; min-width: 23px; height: 23px; padding: 0 6px; border-radius: 12px; background: var(--a); color: #06101a; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
 
 .tipp { position: absolute; left: 50%; bottom: calc(106px + var(--sb)); transform: translate(-50%, 12px); width: min(330px, 86vw); padding: 12px 18px; border-radius: 20px; background: var(--glas); border: 1.5px solid var(--rand); text-align: center; opacity: 0; transition: opacity .5s, transform .5s; text-wrap: balance; }
@@ -79,7 +83,7 @@ textarea { width: 100%; height: 92px; border-radius: 14px; background: #0006; co
 .mitte { text-align: center; }
 .blitz { position: absolute; inset: 0; background: #fff; opacity: 0; }
 @media (max-height: 620px) { .materie { font-size: 26px; } .ziel { margin-top: 3px; } .serie { top: calc(112px + var(--st)); } }
-@media (prefers-reduced-motion: reduce) { .finger.an { animation: none; } .blatt > section { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .finger.an, .glut.neu { animation: none; } .blatt > section { transition: none; } }
 
 .titel { position: absolute; inset: 0; display: grid; align-content: space-between; justify-items: center; padding: calc(15vh + var(--st)) 20px calc(17vh + var(--sb)); text-align: center; opacity: 0; transition: opacity .6s; }
 .titel.an { opacity: 1; }
@@ -93,7 +97,7 @@ textarea { width: 100%; height: 92px; border-radius: 14px; background: #0006; co
 .karte { flex: 1; min-height: 0; margin: 0 -16px; touch-action: none; overflow: hidden; position: relative; cursor: grab; }
 .netz { width: 100%; height: 100%; display: block; }
 .netz line { stroke: #ffffff26; stroke-width: 2.5; } .netz line.an { stroke: var(--c); stroke-opacity: .75; stroke-width: 3.5; } .netz line.zu { stroke: #ffffff12; stroke-dasharray: 3 7; }
-.kn .k { fill: color-mix(in srgb, var(--c) 16%, #0a1122); stroke: color-mix(in srgb, var(--c) 55%, #0a1122); stroke-width: 2.5; }
+.kn .k { fill: color-mix(in srgb, var(--c) 26%, #0a1122); stroke: color-mix(in srgb, var(--c) 72%, #0a1122); stroke-width: 2.5; }
 .kn .ring { fill: none; stroke: var(--c); stroke-width: 4; }
 .kn .t { fill: #f4f7ffe0; font: 700 15px system-ui, Roboto, sans-serif; text-anchor: middle; paint-order: stroke; stroke: #060a16; stroke-width: 4px; }
 .kn .s { fill: #fff; font: 800 13px system-ui, Roboto, sans-serif; text-anchor: middle; }

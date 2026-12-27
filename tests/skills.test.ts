@@ -28,7 +28,7 @@ describe('Simulation und Spiel rechnen gleich', () => {
   };
   const make = (skills: Record<string, number>, st: number, at = 0.4): Game => { const g = new Game(newState(0, 1)); g.s.stage = st; g.s.mass = d(10).pow(stage(st).lg + at * (stage(st + 1).lg - stage(st).lg)); g.s.skills = { ...skills }; g.refresh(); return g; };
   for (const [name, sk] of Object.entries(builds)) it('echtes Feld gegen Formel: ' + name, () => {
-    for (const st of [2, 5, 7]) for (const at of [0.08, 0.4, 0.85]) { let r = 0; for (const seed of [1, 2]) r += measure(make(sk, st, at), 120, seed) / make(sk, st, at).activeUnits() / 2; expect(r, `Stufe ${st} bei ${at}`).toBeGreaterThan(0.8); expect(r, `Stufe ${st} bei ${at}`).toBeLessThan(1.25); }
+    for (const st of [2, 5, 7, 8, 9]) for (const at of [0.08, 0.4, 0.85]) { let r = 0; for (const seed of [1, 2]) r += measure(make(sk, st, at), 120, seed) / make(sk, st, at).activeUnits() / 2; expect(r, `Stufe ${st} bei ${at}`).toBeGreaterThan(0.8); expect(r, `Stufe ${st} bei ${at}`).toBeLessThan(1.25); }
   }, 30000);
   it('beide Wege lohnen sich: Jäger aktiv, Träumer in Ruhe', () => {
     for (const [a, b] of [[0, 0], [4, 3], [8, 10]] as const) {

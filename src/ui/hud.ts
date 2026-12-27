@@ -25,6 +25,16 @@ export class Hud {
       h('button.zahn', { 'aria-label': 'Einstellungen', onclick: onSettings }, icon('zahnrad')), this.sBox, this.fing, this.tipBox, this.up, this.foot, this.titel);
     host.append(this.root);
   }
+  /** Eruption: lädt sich beim Einsaugen auf und wartet dann. Drücken statt Klicken, damit es auch mit dem zweiten Finger geht. */
+  private glut = h('button.rund.glut', { 'aria-label': 'Eruption', style: 'display:none' }); private glutOn = false;
+  onGlut(f: () => void): void {
+    this.glut.append(icon('sonne', 30), h('small', null, 'Eruption')); this.root.append(this.glut);
+    this.glut.addEventListener('pointerdown', (e) => { e.preventDefault(); f(); }); this.glut.addEventListener('click', (e) => { if (e.detail === 0) f(); });
+  }
+  charge(on: boolean, c: number): void {
+    if (on !== this.glutOn) { this.glutOn = on; this.glut.style.display = on ? '' : 'none'; }
+    if (on) { css(this.glut, '--p', c.toFixed(2)); cls(this.glut, 'neu', c >= 1); }
+  }
   private navs: { n: Nav; b: HTMLElement; c: HTMLElement; on: boolean }[] = []; private rat = h('div.rat'); private ratT = 0; private ratKey = '';
   nav(list: Nav[], tap: () => void): void {
     for (const n of list) { const c = h('span.zahl', { style: 'display:none' }); const b = h('button.rund', { 'aria-label': n.label, style: 'display:none', onclick: () => { tap(); n.open(); } }, icon(n.icon, 28), h('small', null, n.label), c); this.navs.push({ n, b, c, on: false }); this.foot.append(b); }
@@ -56,7 +66,7 @@ export class Hud {
   stick(on: boolean, x = 0, y = 0, dx = 0, dy = 0): void { cls(this.stickBox, 'an', on); if (on) { this.stickBox.style.transform = `translate(${x}px,${y}px)`; this.knob.style.transform = `translate(${dx}px,${dy}px)`; } }
   gain(x: number, y: number, t: string, big: number): void {
     const e = this.plus[this.pi]!; this.pi = (this.pi + 1) % this.plus.length; txt(e, t); e.style.fontSize = 15 + big * 5 + 'px';
-    const j = (Math.random() - 0.5) * 50;
+    const j = (this.pi % 2 ? 1 : -1) * (16 + Math.random() * 26); // abwechselnd links und rechts, damit Zahlen sich nicht decken
     e.animate([{ transform: `translate(${x}px,${y}px) translate(-50%,-50%) scale(.5)`, opacity: 0 }, { transform: `translate(${x + j}px,${y - 34}px) translate(-50%,-50%) scale(1.12)`, opacity: 1, offset: 0.25 }, { transform: `translate(${x + j * 1.4}px,${y - 84}px) translate(-50%,-50%) scale(1)`, opacity: 0 }], { duration: 900 + big * 200, easing: 'ease-out' });
   }
   /** kurzes Lob über dem Kern */

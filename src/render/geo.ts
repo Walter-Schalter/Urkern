@@ -98,8 +98,9 @@ export function itemGeo(name: Geo): G {
     }
     case 'ringed': g = merge([at(ico(3), 0, 0, 0, 0.7), new THREE.TorusGeometry(1.08, 0.13, 6, 44).scale(1, 1, 0.16).rotateX(1.2).rotateY(0.25), new THREE.TorusGeometry(0.88, 0.04, 5, 40).scale(1, 1, 0.3).rotateX(1.2).rotateY(0.25)]); break;
     case 'star': {
-      const parts: G[] = [at(ico(3), 0, 0, 0, 0.78)];
-      for (let i = 0; i < 8; i++) parts.push(new THREE.ConeGeometry(0.16, 0.5, 5).translate(0, 0.9, 0).rotateZ(i * 0.785));
+      // weiche Kugel mit Glutbögen am Rand, bewusst ohne Zacken
+      const parts: G[] = [at(ico(4), 0, 0, 0, 0.86)];
+      for (let i = 0; i < 6; i++) parts.push(new THREE.TorusGeometry(0.15 + 0.05 * (i % 3), 0.045, 6, 14, Math.PI).translate(0, 0.83, 0).rotateY(i * 0.5).rotateZ(i * 1.047 + (i % 2) * 0.3));
       g = merge(parts); break;
     }
     case 'system': g = merge([at(ico(2), 0, 0, 0, 0.36), new THREE.TorusGeometry(0.64, 0.022, 4, 40).rotateX(1.0), new THREE.TorusGeometry(0.98, 0.022, 4, 46).rotateX(1.0), at(ico(1), 0.64, 0, 0, 0.12), at(ico(1), -0.7, 0.38, -0.55, 0.17)]); break;

@@ -34,6 +34,7 @@ export class App {
     const canvas = document.getElementById('welt') as HTMLCanvasElement;
     this.view = new View(canvas);
     this.hud = new Hud(this.ui, () => { this.sound.tap(); openSettings(this); });
+    this.hud.onGlut(() => this.erupt());
     this.hud.nav([
       { id: 'skills', icon: 'skill', label: 'Skilltree', open: () => openSkills(this), show: () => this.game.s.stage >= 1, glow: () => { const c = this.game.cheapest(); return !!c && this.game.skillState(c) === 'kaufbar'; } },
     ], () => { this.sound.tap(); });
@@ -119,7 +120,7 @@ export class App {
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     const keys = new Set<string>(); const K: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1], a: [-1, 0], d: [1, 0], w: [0, 1], s: [0, -1] };
     const upd = (): void => { let x = 0, y = 0; for (const k of keys) { x += K[k]![0]; y += K[k]![1]; } this.input = { on: keys.size > 0, dx: x, dy: y }; };
-    addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; if (K[e.key] && this.game) { this.sound.start(); if (!this.started) { this.started = true; this.hud.title(false); } keys.add(e.key); upd(); } if (e.key === ' ' && !e.repeat && e.target === document.body) this.dash(); });
+    addEventListener('keydown', (e) => { if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return; if (K[e.key] && this.game) { this.sound.start(); if (!this.started) { this.started = true; this.hud.title(false); } keys.add(e.key); upd(); } if (e.key === ' ' && !e.repeat && e.target === document.body) this.dash(); if (e.key === 'e' && !e.repeat && this.game) this.erupt(); });
     addEventListener('keyup', (e) => { if (keys.delete(e.key)) upd(); });
     addEventListener('blur', () => { keys.clear(); this.ptr = null; this.stick(); });
     document.addEventListener('visibilitychange', () => {
@@ -138,6 +139,8 @@ export class App {
     this.input = { on: true, dx: dx * f, dy: -dy * f }; this.hud.stick(true, p.ax, p.ay, dx, dy);
   }
   private dash(): void { if (this.started && this.field.dash(this.game.fieldParams())) this.handle(this.field.events.splice(0)); }
+
+  private erupt(): void { this.sound.start(); if (!this.started || current()) return; if (this.field.erupt(this.game.fieldParams())) this.handle(this.field.events.splice(0)); else this.sound.tap(); }
 
   /** Rückkehr aus dem Hintergrund */
   private comeBack(): void {
@@ -183,7 +186,8 @@ export class App {
       else if (e.t === 'crack') { this.sound.bounce(3, true); this.vibe(18); }
       else if (e.t === 'break') { this.sound.shatter(); this.vibe([20, 30, 30]); }
       else if (e.t === 'dash') this.sound.dash();
-      else if (e.t === 'flut') { this.sound.dash(); this.vibe(14); }
+      else if (e.t === 'flut') { this.sound.flut(); this.vibe(14); }
+      else if (e.t === 'schnuppe') this.sound.schnuppe(this.view.screen(e.it.x, e.it.y)[0] / innerWidth * 1.4 - 0.7);
       else if (e.t === 'eruption') { this.sound.eruption(); this.vibe([30, 40, 60]); }
     }
     this.react(g.drain());
@@ -229,7 +233,7 @@ export class App {
     let left = dt * ts; while (left > 1e-5) { const s = Math.min(left, 1 / 40); this.handle(f.step(s, inp, p).slice()); left -= s; }
     g.tick(dt, f.swing); this.react(g.drain());
     this.energy += (Math.min(1, f.heat / 60) - this.energy) * Math.min(1, dt * 3); this.sound.energy = this.energy;
-    this.view.render(f, p, dt, this.energy); this.hud.update(g, dt, f.heat, f.serieBonus(p));
+    this.view.render(f, p, dt, this.energy); this.hud.update(g, dt, f.heat, f.serieBonus(p)); this.hud.charge(p.eruption, f.charge);
     this.panelT += dt; if (this.panelT > 0.25) { this.panelT = 0; this.panelUpdate?.(); this.hud.slow(advice(g)); }
     if (inp.on) { this.idleT = Math.min(this.idleT, 0); } else this.idleT += dt;
     this.hud.finger(!open && ((g.s.stats.eaten < 12 && this.idleT > 1.2) || (g.s.tActive < 60 && this.idleT > 12)));

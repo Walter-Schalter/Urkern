@@ -62,6 +62,20 @@ export class Rings extends THREE.InstancedMesh {
   }
 }
 
+/** Eigener Ring: zwei leuchtende Bögen, genau dort, wo er fängt */
+export class RingArc extends THREE.Mesh {
+  readonly u: { c: { value: THREE.Color }; h: { value: number } };
+  constructor() {
+    const u = { c: { value: new THREE.Color() }, h: { value: 0 } };
+    super(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({
+      ...additive, depthTest: false, uniforms: { ...U, ...u },
+      vertexShader: `varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `uniform vec3 c; uniform float uT,h; varying vec2 v; void main(){ float d=length(v); float a=atan(v.y,v.x); float m=smoothstep(.0,.35,cos(2.*a)); float w=abs(d-1.); float l=smoothstep(.035,.0,w)*.9+smoothstep(.16,.0,w)*.3; float g=.75+.25*sin(a*26.+uT*3.); gl_FragColor=vec4(c*l*m*g*(.75+h),1.); }`,
+    }));
+    this.u = u; this.renderOrder = 27; this.visible = false; this.frustumCulled = false;
+  }
+}
+
 /** Sog-Wirbel um den Kern: zeigt Reichweite und Kraft */
 export class Vortex extends THREE.Mesh {
   constructor() {

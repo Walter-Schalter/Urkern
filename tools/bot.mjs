@@ -39,8 +39,8 @@ async function spiel() {
   for (let i = 0; i < 3; i++) { await p.locator('.auswahl .stark').tap(); await p.waitForTimeout(150); }
   const l1 = await p.evaluate(() => ({ n: window.__urkern.game.s.stats.skills, k: window.__urkern.game.kraftLg() })); ok('Skills kaufen', l1.n > l0 && l1.k > 0, `${l0} → ${l1.n}`); await p.locator('.blatt .x').tap(); await p.waitForTimeout(400);
   // Neu laden mitten im Spiel
-  await p.evaluate(() => window.__urkern.save()); const v = await st(p); await p.reload(); await p.waitForFunction(() => window.__urkern?.game); await p.waitForTimeout(400); await tap(p); const w = await st(p);
-  ok('Neu laden behält den Stand', w.stage === v.stage && w.lg >= v.lg - 0.001 && w.eaten >= v.eaten, `Masse ${(10 ** v.lg).toFixed(0)} → ${(10 ** w.lg).toFixed(0)}`);
+  const v = await st(p); await p.evaluate(() => window.__urkern.save()); await p.reload(); await p.waitForFunction(() => window.__urkern?.game); await p.waitForTimeout(400); await tap(p); const w = await st(p);
+  ok('Neu laden behält den Stand', w.stage === v.stage && w.lg >= v.lg - 0.001 && w.eaten >= v.eaten, `Masse ${(10 ** v.lg).toFixed(0)} → ${(10 ** w.lg).toFixed(0)}, Stufe ${v.stage} → ${w.stage}, gefangen ${v.eaten} → ${w.eaten}`);
   // AFK: Seite versteckt lassen und Uhr zwei Stunden vorstellen
   await p.evaluate(async () => { const u = window.__urkern; await u.save(); u.game.s.stufeT = 180; /* diese Stufe wurde schon drei Minuten gespielt */ u.offset = 7200e3; u.comeBack(); }); await p.waitForSelector('.blatt.an'); const x = await st(p);
   ok('AFK bringt Ertrag und Zusammenfassung', x.lg > w.lg && x.t > w.t + 7000, `Stufe ${w.stage} → ${x.stage}`);
@@ -49,6 +49,13 @@ async function spiel() {
   ok('Aufstieg wartet, bis man hinsieht', zu.stage === x.stage && auf, `Stufe ${x.stage} bleibt hinter dem Fenster, danach ${(await st(p)).stage}`);
   // Eben erst betreten: Abwesenheit füllt den Balken nicht
   const fr = await p.evaluate(() => { const u = window.__urkern; u.offset += 7200e3; const n = u.game.s.stage; u.comeBack(); return { n, m: u.game.s.stage, pr: u.game.progress() }; }); ok('Frische Stufe zieht nicht vorbei', fr.n === fr.m && fr.pr < 0.5, `Balken ${(fr.pr * 100).toFixed(0)} %`); await p.locator('.blatt .knopf.stark').tap(); await p.waitForTimeout(400);
+  // Stern: Eruption mit dem zweiten Finger, während der Daumen steuert
+  await p.evaluate(() => { const u = window.__urkern, g = u.game, D = g.s.mass.constructor; u.alt = [g.s.stage, g.s.bestStage, g.s.mass, g.s.stau]; g.s.stau = new D(0); g.s.stage = g.s.bestStage = 9; g.s.mass = D.pow(10, u.stageLg(9) + 0.5); u.showStage(9); u.field.populate(g.fieldParams()); });
+  await p.waitForSelector('.glut'); await p.waitForTimeout(500); const gb = await p.locator('.glut').boundingBox(), gx = gb.x + gb.width / 2, gy = gb.y + gb.height / 2, two2 = (type, pts) => cdpT.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+  const druck = async (bild) => { await two2('touchStart', [{ x: 150, y: 500, id: 0 }]); await two2('touchMove', [{ x: 170, y: 480, id: 0 }]); await two2('touchStart', [{ x: 170, y: 480, id: 0 }, { x: gx, y: gy, id: 1 }]); await p.waitForTimeout(60); const e = await p.evaluate(() => ({ c: window.__urkern.field.charge, on: window.__urkern.input.on })); if (bild) await p.screenshot({ path: bild }); await two2('touchEnd', []); return e; };
+  await p.evaluate(() => { window.__urkern.field.charge = 0.5; }); const leer = await druck(); await p.evaluate(() => { window.__urkern.field.charge = 1; }); await p.waitForTimeout(300); const bereit = await p.locator('.glut.neu').count(), voll = await druck('.shots/eruption.png');
+  ok('Eruption mit dem zweiten Finger', leer.c >= 0.5 && bereit === 1 && voll.c < 0.1 && voll.on, `halb geladen bleibt ${leer.c.toFixed(2)}, bereit ${bereit}, danach ${voll.c.toFixed(2)}, Daumen steuert ${voll.on}`);
+  await p.evaluate(() => { const u = window.__urkern, s = u.game.s; [s.stage, s.bestStage, s.mass, s.stau] = u.alt; u.showStage(s.stage); u.field.populate(u.game.fieldParams()); }); await p.waitForTimeout(150); ok('Knopf nur, wo er gilt', !(await p.locator('.glut').isVisible()));
   // Uhr zurück
   await p.evaluate(async () => { const u = window.__urkern; u.offset = -9e8; u.comeBack(); await u.save(); }); const y = await st(p); ok('Uhr rückwärts schadet nicht', y.lg >= x.lg - 1e-9);
   // Offline-Start

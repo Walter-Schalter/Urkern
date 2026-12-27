@@ -51,6 +51,16 @@ describe('Spielfeld', () => {
     }
     expect(starts).toBeGreaterThan(4); expect(done).toBeGreaterThan(3);
   });
+  it('Eruption: laufende Serie lädt auf, die Ladung wartet und fängt dann viel auf einmal', () => {
+    const p: FieldParams = { ...baseParams(), eruption: true };
+    const { f } = play(p, 20, true); expect(f.erupt(p)).toBe(false); expect(f.charge).toBeGreaterThan(0.3); expect(f.charge).toBeLessThan(0.5);
+    const inp = (): { on: boolean; dx: number; dy: number } => botInput(f, p); for (let k = 0; k < 60 * 40; k++) f.step(1 / 60, inp(), p); expect(f.charge).toBe(1);
+    for (let k = 0; k < 60 * 60; k++) f.step(1 / 60, { on: false, dx: 0, dy: 0 }, p); expect(f.charge).toBe(1);
+    expect(f.erupt(p)).toBe(true); expect(f.charge).toBe(0); expect(f.items.filter((i) => i.caught > 0).length).toBeGreaterThan(5);
+  });
+  it('der eigene Ring fängt auch mit viel Reichweite noch außerhalb des Sogs', () => {
+    for (const reach of [1, 2.5]) { const p: FieldParams = { ...baseParams(), ring: true, reach }, f = new Field(new Rng(1)); expect(f.ringR(p)).toBeGreaterThan(f.reachR(p) + 0.5); }
+  });
   it('bleibt mit allen Regeln stabil', () => {
     const p: FieldParams = { ...baseParams(), funkel: 0.2, dash: true, crack: true, ring: true, eruption: true, perlen: true, helpers: 4, chain: true, births: true, current: true, lens: true, portal: true, reach: 2.5, growth: 1 };
     const r = play(p, 60, true); r.f.charge = 1; expect(r.f.erupt(p)).toBe(true); expect(r.f.dash(p)).toBe(true);

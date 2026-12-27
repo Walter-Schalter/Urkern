@@ -53,6 +53,8 @@ export class Game {
     if (n >= 3) u += F.perle * (1 + F.perleSchatz * (1 + t.perlenWert));
     if (n >= 5) u += F.bruch * Math.sqrt(sweep) * (1 + t.brocken);
     if (n >= 6) u += F.flut * Math.sqrt(sweep);
+    if (n >= 9) u += F.eruption * sweep;
+    if (stage(n).rules.includes('ring')) u += F.ring * Math.sqrt(sweep);
     return BAL.activeUnits * serie * u * (1 + t.echo);
   }
   activeUnits(): number { return this.expected() * (1 + this.st.aktiv); }
