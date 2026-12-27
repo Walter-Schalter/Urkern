@@ -5,7 +5,6 @@ export const wueste: FamDef = {
     ['kaktuskugel', 'Kaktuskugel', 'Wer sie umarmt, tut es nur einmal. Die Blüten entschuldigen sich dafür.', 0],
     ['palmenteller', 'Palmenteller', 'Ein Schluck Wasser, drei Palmen und sehr viel Aussicht auf Sand.', 0],
     ['felsentor', 'Felsentor', 'Der Wind hat ewig gefeilt, damit die Sonne genau hindurchpasst.', 0],
-    ['karawane', 'Karawane', 'Sie zieht immer geradeaus und kommt immer wieder bei sich selbst an.', 1],
     ['salzspiegel', 'Salzspiegel', 'Hier stehen die Flamingos auf dem Himmel und finden das ganz normal.', 1],
     ['skorpion', 'Nachtstachel', 'Im Dunkeln leuchtet er. Freundlicher macht ihn das nicht.', 2],
     ['wuestenrose', 'Wüstenrose', 'Blüht seit tausend Jahren, braucht kein Wasser und wird nie welk.', 2],

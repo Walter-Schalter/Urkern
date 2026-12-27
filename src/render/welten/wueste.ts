@@ -99,20 +99,6 @@ export default familie({
         b.mond(F.kugel(1, b.n(6, 3)), { s: 'licht', c: '#fff0c8', c2: '#ff9ac0' }, { r: 1.45, size: 0.14, t: 0.3, neig: 0.7, ph: 0.6 }); b.funken({ n: 26, c: '#ffffff', c2: '#ffb0f0', art: 'glueh', size: 1.3, r: 1.2 });
       },
     },
-    karawane: {
-      f: ['#ffd06a', '#f07a3a', '#fff0b0', '#a03a8a'], v: 5, bau: (b) => {
-        b.neig = 0.16; b.kipp = 0.4; b.tempo = 0.08; const k = vnoise(27), R = 1.02;
-        // Dünenring mit scharfem Kamm, außen flach, innen steil
-        const pr = new THREE.CatmullRomCurve3([v3(R + 0.5, -0.12, 0), v3(R + 0.26, 0.04, 0), v3(R + 0.07, 0.235, 0), v3(R, 0.27, 0), v3(R - 0.07, 0.225, 0), v3(R - 0.18, 0.02, 0), v3(R - 0.3, -0.14, 0), v3(R - 0.1, -0.36, 0), v3(R + 0.24, -0.34, 0)], true, 'catmullrom', 0.4);
-        b.teil(tuch((u, w) => { const a = -u * 6.2832, q = pr.getPoint(w), h = Math.max(0, 1 - Math.abs(q.x - R) * 8) * (q.y > 0 ? 1 : 0), n = (1 - h) * 0.09 * k(Math.cos(a) * 3.2, q.y * 3, Math.sin(a) * 3.2 + q.x); return v3(Math.cos(a) * (q.x + n), q.y + n * 0.7, Math.sin(a) * (q.x + n)); }, b.n(84, 32), b.n(30, 12)), { s: 'boden' });
-        // Kamele laufen auf dem Kamm im Kreis, mit einer Leine verbunden
-        const C = ['#ff2a5a', '#1ac8d8', '#8a3af0', '#2ad07a', '#ff7a1a', '#2a7af8'], m = 6; for (let i = 0; i < m; i++) { const a = 0.25 + i * 0.92, um = { art: 'dreh' as const, t: 0.16 }, st = (g: G): G => g.scale(0.56, 0.56, 0.56).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * R, 0.255, Math.sin(a) * R); for (const t of kamel(b, C[i]!)) b.teil(st(t.g), { ...t.a, um }); if (i) b.teil(st(schlauch([v3(0.72, 0.88, 0), v3(0.92, 0.66, 0.05), v3(1.14, 0.56, 0.14)], () => 0.014, 7, 4)), { s: 'matt', c: '#fff6e0', um }); }
-        // Oase schwebt in der Mitte, Sonne darüber
-        const o = (g: G): G => g.translate(0, -0.12, 0); b.teil(o(F.knolle(b.n(9, 4), (v) => (1 + 0.1 * k(v.x * 3, v.y * 3, v.z * 3)) * (v.y > 0 ? 0.35 : 1)).scale(0.44, 0.4, 0.44)), { s: 'boden' }); b.teil(o(F.kugel(0.24, b.n(6, 3)).scale(1, 0.2, 1).translate(0.04, 0.11, 0.08)), { s: 'wasser', c: '#a0fff0', c2: '#0aa8c8' }); for (const [x, z, h, d] of [[-0.22, -0.08, 0.66, 3], [0.18, -0.2, 0.56, 0.4], [-0.08, 0.3, 0.36, 4.4]] as const) for (const t of palme(b, h, 0.24, d)) b.teil(o(t.g.translate(x, 0.1, z)), t.a);
-        for (const [a, r, h] of [[0.9, 1.26, 0.34], [2.6, 1.28, 0.3], [4.4, 1.26, 0.34]] as const) { const p = pol(a, r, 0.03); for (const t of palme(b, h, 0.25, -a)) b.teil(t.g.translate(p.x, p.y, p.z), t.a); }
-        b.funken({ n: 30, c: '#ffe0a0', c2: '#ffb06a', art: 'kreis', size: 0.9, r: 1.0 });
-      },
-    },
     skorpion: {
       f: ['#ffc86a', '#e0603a', '#3affe0', '#3a1a9a'], v: 6, bau: (b) => {
         b.neig = 0.05; b.kipp = 0.32; b.tempo = 0.22; const k = vnoise(33), PA: Anstrich = { s: 'boden2' }, d = b.n(7, 3), ho = 0.12;
