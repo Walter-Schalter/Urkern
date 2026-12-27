@@ -40,6 +40,13 @@ if (what === 'welten') {
   await page.locator('.reiter button').nth(2).tap(); await warte(1500); await bild('album'); await page.locator('.inhalt .gitter .kachel').first().tap(); await warte(1500); await bild('art'); await page.locator('.blatt .x').last().tap(); await warte(500);
   await page.locator('.reiter button').nth(1).tap(); await warte(500); await page.locator('.inhalt .knopf.stark').tap(); await warte(9000); await bild('alle');
 }
+if (what === 'liste') {
+  const warte = (ms) => page.waitForTimeout(ms);
+  await page.evaluate(() => { const u = window.__urkern, g = u.game; g.s.set.gfx = 'niedrig'; g.s.stage = g.s.bestStage = 10; g.s.stats.eaten = 50; u.showStage(10); u.applySettings(); g.s.nebel = [600, 0, 0]; while (g.oeffne()); g.s.nebel = [60, 0, 0]; }); await warte(500);
+  await page.locator('.rund', { hasText: 'Welten' }).tap(); await warte(500); await page.locator('.reiter button').nth(1).tap(); await warte(400); await page.locator('.inhalt .knopf.stark').tap();
+  for (let i = 0; i < 90 && !(await page.locator('.strom.an h2').count()); i++) { if (await page.locator('.fund .reihe.an').count()) await page.locator('.fund .knopf.stark').first().tap({ timeout: 900 }).catch(() => {}); else await page.touchscreen.tap(196, 300); await warte(200); }
+  await warte(2500); await page.screenshot({ path: '.shots/w-liste' + end }); await page.locator('.strom .knopf.stark').tap({ timeout: 3000 }).catch((e) => console.log('Fertig nicht antippbar', e.message.slice(0, 900)));
+}
 // Bildfolge eines Fundes: node tools/shots.mjs fund eis.frostauge 4,5   (Größe, Mutationen)
 if (what === 'fund') {
   await page.evaluate(([w, o]) => { const u = window.__urkern, [g, ...m] = o.split(',').map(Number); u.game.s.stage = u.game.s.bestStage = 7; u.showStage(7); u.frame = () => {}; u.probe(w, g, m); }, [a, b]);

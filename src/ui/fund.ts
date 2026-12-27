@@ -44,7 +44,7 @@ export function openFund(app: App, hol: () => Fund | null, art: number, rest: ()
   const zeigListe = (): void => {
     phase = 'liste'; b.weg(); const m = new Map<string, { f: Fund; n: number }>(); for (const x of liste) { const k = x.w + x.g + x.m.join(); const q = m.get(k); if (q) q.n++; else m.set(k, { f: x, n: 1 }); }
     const wert = (x: Fund): number => staerke({ i: 0, w: x.w, g: x.g, m: x.m, n: 1, k: 0, f: false }), l = [...m.values()].sort((a, c) => wert(c.f) - wert(a.f));
-    strom.replaceChildren(h('h2', null, `${liste.length} Nebel geöffnet`), h('span.leise', null, `${liste.filter((x) => x.neuW).length} neue Welten, ${liste.filter((x) => x.m.length).length} mit Mutation`), h('div.gitter', null, ...l.slice(0, 40).map((x) => kachel(app, x.f.w, { g: x.f.g, m: x.f.m, n: x.n, neu: x.f.neuW }))), l.length > 40 ? h('span.leise', null, `und ${l.length - 40} weitere Sorten`) : '', h('button.knopf.stark', { onclick: () => { app.sound.tap(); sh.close(); } }, 'Fertig'));
+    strom.replaceChildren(h('h2', null, `${liste.length} Nebel geöffnet`), h('span.leise', null, `${((n) => n === 1 ? '1 neue Welt' : `${n} neue Welten`)(liste.filter((x) => x.neuW).length)}, ${liste.filter((x) => x.m.length).length} mit Mutation`), h('div.gitter', null, ...l.slice(0, 40).map((x) => kachel(app, x.f.w, { g: x.f.g, m: x.f.m, n: x.n, neu: x.f.neuW }))), l.length > 40 ? h('span.leise', null, `und ${l.length - 40} weitere Sorten`) : '', h('button.knopf.stark', { onclick: () => { app.sound.tap(); sh.close(); } }, 'Fertig'));
     zeigeText();
   };
   const naechst = (): void => { const x = hol(); if (!x) { if (autom) zeigListe(); else sh.close(); return; } start(x); };
