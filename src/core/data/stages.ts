@@ -74,14 +74,14 @@ export const STAGES: StageDef[] = [
     rules: ['bruch'], neu: 'Zerbrechen', neuText: 'Stups Größeres mehrmals an, dann zerfällt es in Beute.', key: -4, scale: 1,
   },
   {
-    id: 6, name: 'Mond', art: 'ein', lg: 6.04, sky: ['#070a18', '#1d2850', '#7f93d8', '#f2f4ff'], style: 6,
+    id: 6, name: 'Mond', art: 'ein', lg: 6.03, sky: ['#070a18', '#1d2850', '#7f93d8', '#f2f4ff'], style: 6,
     core: 'mond', coreA: '#e8ecff', coreB: '#8b93c8', coreC: '#cfe8ff',
     kinds: [k('Kometenkern', 'crystal', 'facette', '#e8fbff', '#6fa8ff', 0.9), k('Mondstein', 'pebble', 'krater', '#d5d9f0', '#6a70a8', 0.35), k('Asteroid', 'rock', 'krater', '#a89cb8', '#3f3a5c', 0.25)],
     giant: k('Zwergmond', 'moon', 'krater', '#6f78ab', '#1f2447', 0.18),
     rules: ['ereignis'], neu: 'Ereignisse', neuText: 'Der Himmel hält Überraschungen bereit. Sie warten auf dich.', key: 0, scale: 0,
   },
   {
-    id: 7, name: 'Gesteinsplanet', art: 'ein', lg: 6.49, sky: ['#03101f', '#0b3f5e', '#2fc79a', '#c6fff0'], style: 7,
+    id: 7, name: 'Gesteinsplanet', art: 'ein', lg: 6.48, sky: ['#03101f', '#0b3f5e', '#2fc79a', '#c6fff0'], style: 7,
     core: 'planet', coreA: '#3fd07a', coreB: '#1f6fe0', coreC: '#fff3d0',
     kinds: [k('Mond', 'moon', 'krater', '#dfe4f5', '#7a82ac', 0.35), k('Wasserkugel', 'ball', 'wirbel', '#7fe9ff', '#1b5fd0', 0.6), k('Moosmond', 'moon', 'land', '#8be36a', '#2a6a5a', 0.4)],
     giant: k('Zwergplanet', 'planet', 'land', '#2f7d74', '#10304a', 0.2),

@@ -32,6 +32,7 @@ describe('Spielstand', () => {
   it('ergänzt fehlende Felder', () => { const s = newState(1, 1) as unknown as Record<string, unknown>; delete s.stats; expect(deserialize(serialize(s as never)).stats.eaten).toBe(0); });
   it('lädt Stände aus jeder früheren Version', () => {
     const files = readdirSync('tests/fixtures').filter((f) => f.endsWith('.txt')); expect(files.length).toBeGreaterThan(0);
+    expect(files).toContain('v3.txt'); expect(deserialize(readFileSync('tests/fixtures/v3.txt', 'utf8')).stufeT).toBe(77); expect(deserialize(readFileSync('tests/fixtures/v1.txt', 'utf8')).stufeT).toBe(180);
     for (const f of files) { const s = deserialize(readFileSync('tests/fixtures/' + f, 'utf8')); expect(s.stats.eaten).toBe(321); expect(s.matter.toNumber()).toBe(4567.5); expect(s.stage).toBe(2); expect(s.skills).toEqual(f === 'v1.txt' ? {} : { ur: 1, s1: 3 }); expect(s.stau.toNumber()).toBe(f === 'v1.txt' ? 0 : 1234); }
   });
   it('verkraftet falsche Uhren', () => { expect(elapsed(5000, 1000)).toBe(0); expect(elapsed(NaN, 1)).toBe(0); expect(elapsed(0, 10_000)).toBe(10); });
@@ -59,6 +60,10 @@ describe('AFK', () => {
       const a = new Game(deserialize(serialize(g.s))), b = new Game(deserialize(serialize(g.s))), m = g.s.runMatter; a.offline(600); for (let i = 0; i < 600; i++) b.tick(1, 0);
       expect(a.s.runMatter.sub(m).div(b.s.runMatter.sub(m)).toNumber()).toBeGreaterThan(0.93); expect(a.s.runMatter.sub(m).div(b.s.runMatter.sub(m)).toNumber()).toBeLessThan(1.07);
     }
+  });
+  it('lässt eine eben betretene neue Stufe nicht durch Abwesenheit vorbeiziehen', () => {
+    const g = new Game(newState(0, 1)); while (g.s.stage < 3) { g.gain(g.activeUnits() * 0.5, true); g.tick(0.5, 1); } g.offline(3600); expect(g.s.stage).toBe(3); expect(g.progress()).toBeLessThan(0.1);
+    let t = 0; while (g.s.stage === 3) { g.gain(g.activeUnits() * 0.5, true); g.tick(0.5, 1); t += 0.5; } expect(t).toBeGreaterThan(130);
   });
   it('steigt nie hinter einem offenen Menü auf und holt es danach nach', () => {
     const g = new Game(newState(0, 1)); for (let i = 0; i < 300; i++) { g.gain(g.activeUnits(), true); g.tick(1, 1); } g.offline(9 * 3600); const n = g.s.stage, all = g.s.mass.add(g.s.stau);

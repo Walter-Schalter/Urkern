@@ -11,7 +11,7 @@ export type GameEvent =
   | { t: 'stage'; from: number; to: number; first: boolean }
   | { t: 'rank'; stage: number; rank: number };
 
-export interface OfflineReport { sec: number; matter: D; mass: D; fromStage: number; toStage: number }
+export interface OfflineReport { sec: number; matter: D; mass: D; fromStage: number; toStage: number; fromP: number; toP: number }
 
 /** Vergoldetes zählt so oft */
 export const GOLD = 5;
@@ -180,7 +180,7 @@ export class Game {
     if (to > st0) {
       s.stage = to;
       const first = to > s.bestStage;
-      if (first) s.bestStage = to;
+      if (first) { s.bestStage = to; s.stufeT = 0; }
       this.emit({ t: 'stage', from: st0, to, first });
     } else if (this.rank() > r0) this.emit({ t: 'rank', stage: s.stage, rank: this.rank() });
   }
@@ -194,23 +194,26 @@ export class Game {
     const pas = this.passiveUnits() * dt; this.idleDebt = Math.min(this.idleDebt, this.passiveUnits() * 60);
     const pay = Math.min(pas, this.idleDebt); this.idleDebt -= pay; if (pas > pay) this.gain(pas - pay);
     this.flow = Math.min(0.12, this.flow + dt * FLOW_IDLE);
+    if (!this.hold) s.stufeT += dt;
     if (!this.hold && s.stau.gt(0)) { const m = s.stau; s.stau = D0; this.addMass(m, s.stage < s.bestStage); if (s.stau.lt(s.mass.mul(1e-9))) s.stau = D0; }
   }
 
   /** Vergangene Zeit bei geschlossenem Spiel nachrechnen */
   offline(sec: number): OfflineReport {
     const s = this.s;
-    const rep: OfflineReport = { sec, matter: D0, mass: D0, fromStage: s.stage, toStage: s.stage };
+    const rep: OfflineReport = { sec, matter: D0, mass: D0, fromStage: s.stage, toStage: s.stage, fromP: this.progress(), toP: this.progress() };
     if (!(sec > 0) || !isFinite(sec)) return rep;
     const m0 = s.runMatter, a0 = s.mass;
+    // In einer eben erst betretenen neuen Stufe füllt sich der Balken nur so weit, wie sie schon gespielt wurde
+    const lo = s.bestStage ? pow10(stage(s.bestStage).lg) : D0, reif = lo.add(pow10(stage(s.bestStage + 1).lg).sub(lo).mul(Math.min(1, s.stufeT / STAU_SEC)));
     const n = Math.min(400, Math.max(1, Math.ceil(sec / 30)));
     for (let i = 0; i < n; i++) { 
       // Materie voll, Masse nur bis kurz vor eine noch nie erlebte Stufe: Der Aufstieg wartet auf den Spieler
       this.swing = 0; const mass = this.unitMass().mul(this.passiveUnits() * (sec / n)); this.addMatter(mass.mul(this.matterPerMass()));
-      const room = pow10(stage(s.bestStage + 1).lg - 0.004).sub(s.mass).max(0), take = Decimal.min(mass, room); this.addMass(take, true); s.stau = s.stau.add(mass.sub(take));
+      const room = Decimal.min(pow10(stage(s.bestStage + 1).lg - 0.004), reif).sub(s.mass).max(0), take = Decimal.min(mass, room); this.addMass(take, true); s.stau = s.stau.add(mass.sub(take));
     }
     s.tTotal += sec; s.run.t += sec;
-    rep.matter = Decimal.max(D0, s.runMatter.sub(m0)); rep.mass = Decimal.max(D0, s.mass.sub(a0)); rep.toStage = s.stage;
+    rep.matter = Decimal.max(D0, s.runMatter.sub(m0)); rep.mass = Decimal.max(D0, s.mass.sub(a0)); rep.toStage = s.stage; rep.toP = this.progress();
     return rep;
   }
 }

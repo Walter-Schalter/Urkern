@@ -42,11 +42,13 @@ async function spiel() {
   await p.evaluate(() => window.__urkern.save()); const v = await st(p); await p.reload(); await p.waitForFunction(() => window.__urkern?.game); await p.waitForTimeout(400); await tap(p); const w = await st(p);
   ok('Neu laden behält den Stand', w.stage === v.stage && w.lg >= v.lg - 0.001 && w.eaten >= v.eaten, `Masse ${(10 ** v.lg).toFixed(0)} → ${(10 ** w.lg).toFixed(0)}`);
   // AFK: Seite versteckt lassen und Uhr zwei Stunden vorstellen
-  await p.evaluate(async () => { const u = window.__urkern; await u.save(); u.offset = 7200e3; u.comeBack(); }); await p.waitForSelector('.blatt.an'); const x = await st(p);
+  await p.evaluate(async () => { const u = window.__urkern; await u.save(); u.game.s.stufeT = 180; /* diese Stufe wurde schon drei Minuten gespielt */ u.offset = 7200e3; u.comeBack(); }); await p.waitForSelector('.blatt.an'); const x = await st(p);
   ok('AFK bringt Ertrag und Zusammenfassung', x.lg > w.lg && x.t > w.t + 7000, `Stufe ${w.stage} → ${x.stage}`);
   await p.waitForTimeout(2500); const zu = await st(p); await p.screenshot({ path: '.shots/rueckkehr-bot.png' }); await p.locator('.blatt .knopf.stark').tap(); await p.waitForTimeout(400); ok('Zusammenfassung schließt', await p.locator('.blatt').count() === 0);
   const auf = await p.waitForFunction((n) => window.__urkern.game.s.stage > n, zu.stage, { timeout: 15000 }).then(() => true, () => false);
   ok('Aufstieg wartet, bis man hinsieht', zu.stage === x.stage && auf, `Stufe ${x.stage} bleibt hinter dem Fenster, danach ${(await st(p)).stage}`);
+  // Eben erst betreten: Abwesenheit füllt den Balken nicht
+  const fr = await p.evaluate(() => { const u = window.__urkern; u.offset += 7200e3; const n = u.game.s.stage; u.comeBack(); return { n, m: u.game.s.stage, pr: u.game.progress() }; }); ok('Frische Stufe zieht nicht vorbei', fr.n === fr.m && fr.pr < 0.5, `Balken ${(fr.pr * 100).toFixed(0)} %`); await p.locator('.blatt .knopf.stark').tap(); await p.waitForTimeout(400);
   // Uhr zurück
   await p.evaluate(async () => { const u = window.__urkern; u.offset = -9e8; u.comeBack(); await u.save(); }); const y = await st(p); ok('Uhr rückwärts schadet nicht', y.lg >= x.lg - 1e-9);
   // Offline-Start

@@ -28,8 +28,14 @@ describe('Simulation und Spiel rechnen gleich', () => {
   };
   const make = (skills: Record<string, number>, st: number, at = 0.4): Game => { const g = new Game(newState(0, 1)); g.s.stage = st; g.s.mass = d(10).pow(stage(st).lg + at * (stage(st + 1).lg - stage(st).lg)); g.s.skills = { ...skills }; g.refresh(); return g; };
   for (const [name, sk] of Object.entries(builds)) it('echtes Feld gegen Formel: ' + name, () => {
-    for (const st of [2, 5]) for (const at of [0.08, 0.4, 0.85]) { let r = 0; for (const seed of [1, 2]) r += measure(make(sk, st, at), 80, seed) / make(sk, st, at).activeUnits() / 2; expect(r, `Stufe ${st} bei ${at}`).toBeGreaterThan(0.78); expect(r, `Stufe ${st} bei ${at}`).toBeLessThan(1.25); }
-  }, 20000);
+    for (const st of [2, 5]) for (const at of [0.08, 0.4, 0.85]) { let r = 0; for (const seed of [1, 2]) r += measure(make(sk, st, at), 120, seed) / make(sk, st, at).activeUnits() / 2; expect(r, `Stufe ${st} bei ${at}`).toBeGreaterThan(0.8); expect(r, `Stufe ${st} bei ${at}`).toBeLessThan(1.25); }
+  }, 30000);
+  it('beide Wege lohnen sich: Jäger aktiv, Träumer in Ruhe', () => {
+    for (const [a, b] of [[0, 0], [4, 3], [8, 10]] as const) {
+      const w = (id: string): [number, number, number, number] => { const g = make({ ...builds.voll, w1: 0, w1a: 0, [id]: 1, [id + 'a']: a, [id + 'b']: b }, 6), m = g.unitMass().toNumber(), k = g.matterPerMass().toNumber(); return [g.activeUnits() * m, g.activeUnits() * m * k, g.passiveUnits() * m, g.passiveUnits() * m * k]; };
+      const j = w('w1'), t = w('w2'); for (const i of [0, 1]) expect(j[i]! / t[i]!).toBeGreaterThan(1.08); for (const i of [2, 3]) expect(t[i]! / j[i]!).toBeGreaterThan(1.08);
+    }
+  });
   it('aktiv ist mit jedem Aufbau und Weg grob dreimal so schnell wie AFK', () => {
     const ratio = (sk: Record<string, number>): number => { const g = make(sk, 6); return (g.activeUnits() + g.passiveUnits()) / g.passiveUnits(); };
     expect(ratio({})).toBeCloseTo(3, 5); const ruhe = { r1: 10, r2: 10, r4: 10 };

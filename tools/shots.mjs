@@ -23,7 +23,7 @@ if (what === 'skills') {
   await page.locator('.zweige button').nth(1).tap(); await page.waitForTimeout(400); await page.screenshot({ path: '.shots/zweig' + end });
 }
 if (what === 'rueckkehr') {
-  await page.evaluate(() => { const u = window.__urkern, D = u.game.s.mass.constructor; u.game.s.mass = D.pow(10, 5.1); u.game.s.stage = u.game.s.bestStage = 4; u.game.s.stats.eaten = 50; u.showStage(4); u.game.s.seen = Date.now() - 9 * 3600e3; u.comeBack(); });
+  await page.evaluate(() => { const u = window.__urkern, D = u.game.s.mass.constructor; u.game.s.mass = D.pow(10, 5.1); u.game.s.stage = u.game.s.bestStage = 4; u.game.s.stats.eaten = 50; u.game.s.stufeT = 200; u.game.s.mass = D.pow(10, 5.2); u.showStage(4); u.game.s.seen = Date.now() - 9 * 3600e3; u.comeBack(); });
   await page.waitForTimeout(1900); await page.screenshot({ path: '.shots/rueckkehr' + end });
 }
 if (what === 'zoom') {

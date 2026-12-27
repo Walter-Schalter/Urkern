@@ -18,6 +18,8 @@ type Json = Record<string, unknown>;
 const MIGRATIONS: Record<number, (s: Json) => void> = {
   // 1 → 2: Skilltree und angestaute Masse
   1: (s) => { s.skills = {}; s.stau = d(0); (s.stats as Json | undefined ?? {}).skills = 0; },
+  // 2 → 3: gespielte Zeit in der neuesten Stufe; alte Stände gelten als gespielt
+  2: (s) => { s.stufeT = 180; },
 };
 
 export function deserialize(text: string): State {

@@ -82,9 +82,9 @@ const WEGE: Skill[] = [
   { id: 'w1', name: 'Weg des Jägers', text: 'Für fleißige Finger: Einsaugen bringt viel mehr. Pro Run geht nur ein Weg.', br: 1, x: 0, y: 0, req: ['e4'], fx: { aktiv: 0.25, kraft: 1.2 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
   { id: 'w1a', name: 'Raubtier', text: 'Tempo und Serie des Jägers.', br: 1, x: 0, y: 0, req: ['w1'], fx: { serie: 0.12, speed: 0.03 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
   { id: 'w1b', name: 'Jagdfieber', text: 'Die Jagd wird immer besser.', br: 1, x: 0, y: 0, req: ['w1a'], fx: { kraft: 1.1 }, lg: 6.8, g: 0.03, max: 0, stage: 6 },
-  { id: 'w2', name: 'Weg des Träumers', text: 'Für ruhige Tage: mehr Ertrag, auch wenn das Spiel zu ist. Pro Run geht nur ein Weg.', br: 3, x: 0, y: 0, req: ['r2'], fx: { afk: 0.15, materie: 1.3 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
-  { id: 'w2a', name: 'Klarer Traum', text: 'Träume werden greifbar.', br: 3, x: 0, y: 0, req: ['w2'], fx: { materie: 1.05 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
-  { id: 'w2b', name: 'Traumreich', text: 'Im Traum wächst auch die Kraft.', br: 3, x: 0, y: 0, req: ['w2a'], fx: { materie: 1.12 }, lg: 6.8, g: 0.03, max: 0, stage: 6 },
+  { id: 'w2', name: 'Weg des Träumers', text: 'Für ruhige Tage: mehr Ertrag, auch wenn das Spiel zu ist. Pro Run geht nur ein Weg.', br: 3, x: 0, y: 0, req: ['r2'], fx: { afk: 0.18, kraft: 1.25 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
+  { id: 'w2a', name: 'Klarer Traum', text: 'Träume werden greifbar.', br: 3, x: 0, y: 0, req: ['w2'], fx: { kraft: 1.055 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
+  { id: 'w2b', name: 'Traumreich', text: 'Der Traum wird immer tiefer.', br: 3, x: 0, y: 0, req: ['w2a'], fx: { kraft: 1.1 }, lg: 6.8, g: 0.03, max: 0, stage: 6 },
 ];
 /** Zweige strahlenförmig um den Urfunken */
 function build(): Skill[] {

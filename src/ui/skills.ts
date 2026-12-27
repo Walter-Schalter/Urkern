@@ -30,7 +30,9 @@ export function openSkills(app: App): void {
   const name = h('b'), info = h('span'), eff = h('div.wirkung'), buy = h('button.knopf.stark'), all = h('button.knopf', { onclick: () => { const before = { ...g.s.skills }, n = g.buyAll(); if (n) { for (const k of SKILLS) if (g.level(k.id) > (before[k.id] ?? 0)) map.bought(k.id); app.sound.buy(n > 4); app.vibePub(20); upd(); } } }, 'Alles kaufen');
   const card = h('div.auswahl', null, h('div.kopfz', null, name, info), eff, h('div.reihe', null, all, buy));
   buy.onclick = () => { if (!sel) return; if (sel.weg && g.skillState(sel) === 'kaufbar' && sure !== sel.id) { sure = sel.id; upd(); return; } if (g.buySkill(sel.id)) { map.bought(sel.id); app.sound.buy((g.level(sel.id) % JUMP === 0 && sel.max === 0) || !!sel.weg); app.vibePub(18); if (g.skillState(sel) === 'voll') sel = g.cheapest() ?? sel; buy.animate([{ transform: 'scale(1.06)' }, { transform: 'none' }], 160); upd(); } };
-  const zweige = h('div.zweige', null, ...BRANCHES.slice(0, 4).map((b, i) => { const e = h('button', { onclick: () => { app.sound.tap(); map.fit(SKILLS.filter((k) => k.br === i && k.id !== 'ur').map((k) => k.id), 0.5); } }, b.name); css(e, '--c', b.col); return e; }),
+  const zweige = h('div.zweige', null, ...BRANCHES.slice(0, 4).map((b, i) => { const e = h('button', { onclick: () => { app.sound.tap(); const l = SKILLS.filter((k) => k.br === i && k.id !== 'ur'); map.fit(l.map((k) => k.id), 0.5);
+      // gleich den nächsten sinnvollen Knoten des Zweigs auswählen
+      const c = l.filter((k) => ['kaufbar', 'teuer'].includes(g.skillState(k))).sort((x, y) => x.lg + x.g * g.level(x.id) - y.lg - y.g * g.level(y.id))[0]; if (c) { sel = c; sure = ''; upd(); } } }, b.name); css(e, '--c', b.col); return e; }),
     h('button.mittig', { 'aria-label': 'Ganzen Baum zeigen', onclick: () => map.fit() }, icon('mitte')));
   let sure = '';
   sh.body.append(zweige, map.root, card);
@@ -44,9 +46,9 @@ export function openSkills(app: App): void {
     if (!sel) sel = g.cheapest() ?? SKILL.ur!; const k = sel, l = g.level(k.id), st = g.skillState(k); map.sel = k.id;
     txt(name, k.name); txt(info, k.max ? `Rang ${l} von ${k.max}` : `Rang ${l}`);
     const e = Object.entries(k.fx) as [FxKey, number][]; const next = k.max && l >= k.max ? null : l + 1;
-    eff.replaceChildren(h('p', null, k.text), ...e.map(([a, v]) => h('div', null, h('span', null, l ? fxText(a, v, l, k.max === 0) : 'neu'), next ? ' → ' : '', next ? h('b', null, fxText(a, v, next, k.max === 0)) : null)), sure === k.id ? h('b', null, 'Der andere Weg ruht dann, bis ein neuer Run beginnt.') : k.max === 0 && (l + 1) % JUMP === 0 ? h('div', { style: 'color:var(--a)' }, 'Nächster Rang: großer Sprung') : '');
+    eff.replaceChildren(h(k.weg ? 'p.wichtig' : 'p', null, k.text), ...e.map(([a, v]) => h('div', null, h('span', null, l ? fxText(a, v, l, k.max === 0) : 'neu'), next ? ' → ' : '', next ? h('b', null, fxText(a, v, next, k.max === 0)) : null)), sure === k.id ? h('b', null, 'Der andere Weg ruht dann, bis ein neuer Run beginnt.') : k.max === 0 && (l + 1) % JUMP === 0 ? h('div', { style: 'color:var(--a)' }, 'Nächster Rang: großer Sprung') : '');
     buy.disabled = st !== 'kaufbar'; txt(buy, st === 'voll' ? 'Fertig' : st === 'stufe' ? `Ab ${stage(k.stage).name}` : st === 'weg' ? 'Anderer Weg gewählt' : k.weg && sure === k.id ? 'Diesen Weg gehen' : fmt(g.skillCost(k)));
-    cls(all, 'weg', g.s.run.n < 2 && g.s.stats.skills < 25); all.disabled = !SKILLS.some((x) => !(x.weg && !g.level(x.id)) && g.skillState(x) === 'kaufbar');
+    cls(all, 'weg', g.s.run.n < 2); all.disabled = !SKILLS.some((x) => !(x.weg && !g.level(x.id)) && g.skillState(x) === 'kaufbar');
   };
   app.panelUpdate = upd; upd();
   requestAnimationFrame(() => map.fit());

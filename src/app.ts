@@ -1,6 +1,6 @@
 import { Sound } from './audio/sound';
 import { Field, FieldEvent } from './core/field';
-import { Game, GameEvent } from './core/game';
+import { Game, GameEvent, type OfflineReport } from './core/game';
 import { D, D0, fmt, fmtTime } from './core/num';
 import { Rng } from './core/rng';
 import { deserialize, elapsed, serialize } from './core/save';
@@ -8,7 +8,7 @@ import { newState, State } from './core/state';
 import { stage } from './core/data/stages';
 import { persist, readSlot, takeLock, waitLock, writeCopy, writeImportCopy, writeMain } from './platform/storage';
 import { Quality, View } from './render/view';
-import { h, txt } from './ui/dom';
+import { css, h, txt } from './ui/dom';
 import { Hud } from './ui/hud';
 import { copies, openSettings } from './ui/settings';
 import { openSkills } from './ui/skills';
@@ -78,10 +78,10 @@ export class App {
     this.game = new Game(s); this.field = new Field(new Rng(this.game.rng.next() * 2 ** 32));
     this.applySettings();
     const away = elapsed(s.seen, this.now()); s.seen = this.now();
-    const from = s.stage; const rep = this.game.offline(away); this.game.drain();
+    const rep = this.game.offline(away); this.game.drain();
     this.view.resize(); this.field.halfW = this.view.halfW; this.field.halfH = this.view.halfH;
     this.showStage(s.stage); this.field.r = 0.5; this.field.populate(this.game.fieldParams());
-    if (away > 60) this.welcome(rep.sec, rep.matter, from, s.stage);
+    if (away > 60) this.welcome(rep);
     this.idleT = s.stats.eaten < 5 ? 9 : 0;
     if (!this.running) { this.running = true; this.hud.title(!current()); this.started = current() !== null; this.last = performance.now(); requestAnimationFrame(this.frame); }
   }
@@ -146,17 +146,20 @@ export class App {
     if (away < 5) return;
     const from = s.stage, rep = this.game.offline(away); this.game.drain();
     if (s.stage > from) { this.showStage(from); }
-    if (away > 60) this.welcome(rep.sec, rep.matter, from, s.stage); else if (s.stage > from) this.ascend(s.stage, true);
+    if (away > 60) this.welcome(rep); else if (s.stage > from) this.ascend(s.stage, true);
   }
-  private welcome(sec: number, matter: D, from: number, to: number): void {
+  private welcome(rep: OfflineReport): void {
+    const { sec, matter, fromStage: from, toStage: to } = rep;
     if (to > from) this.showStage(from);
-    const wait = this.game.s.stau.gt(0);
+    const wait = this.game.progress() > 0.95;
     if (matter.lte(D0)) { if (to > from) this.showStage(to); return; }
     const sh = sheet(this.ui, 'rueckkehr', 'Schön, dass du da bist', { onClose: () => { if (to > from) this.ascend(this.game.s.stage, true); } });
     const zahl = h('div.gross', null, '+0'), t0 = performance.now();
     const zaehl = (): void => { const k = Math.min(1, (performance.now() - t0) / 1100), e = 1 - (1 - k) ** 3; txt(zahl, '+' + fmt(matter.mul(e))); if (k < 1 && zahl.isConnected) requestAnimationFrame(zaehl); };
+    const balken = h('div.balken.fuenf', null, h('i')); css(balken, '--p', to > from ? '0' : rep.fromP.toFixed(3)); setTimeout(() => css(balken, '--p', rep.toP.toFixed(3)), 450);
     this.sound.buy(true);
     sh.body.append(h('div.mitte.heim', null, h('span.leise', null, `Du warst ${fmtTime(sec)} weg. Dein Kern ist weitergetrieben.`), h('div.heimkern', null, zahl, h('span', null, 'Materie eingesammelt')),
+      rep.toP > rep.fromP + 0.01 || to > from ? h('div.wuchs', null, h('div.zeile', null, h('b', null, stage(to).name), h('span', null, 'Dein Kern ist gewachsen')), balken) : null,
       wait ? h('span', { style: 'color:var(--a)' }, `${stage(this.game.s.stage + 1).name} ist zum Greifen nah. Der Aufstieg hat auf dich gewartet.`) : null,
       to > from ? h('span', { style: 'color:var(--a)' }, `Und du bist gewachsen: ${stage(to).name}`) : null), h('button.knopf.stark', { style: 'width:100%', onclick: () => sh.close() }, 'Weiter wachsen')); zaehl();
   }

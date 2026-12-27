@@ -106,7 +106,7 @@ textarea { width: 100%; height: 92px; border-radius: 14px; background: #0006; co
 .wirkung { font-size: 14px; min-height: 62px; } .wirkung p { margin: 0 0 3px; color: var(--leise); } .wirkung b { color: var(--a); }
 .geld { margin-left: auto; font-variant-numeric: tabular-nums; } .weg { display: none; }
 .rat { position: absolute; left: 50%; bottom: calc(110px + var(--sb)); transform: translateX(-50%); font-size: 14px; white-space: nowrap; padding: 8px 15px; border-radius: 20px; background: var(--glas); opacity: 0; transition: opacity .8s; }
-.rat.an { opacity: 1; } .rat.gut { color: var(--a); } .rat.an.leis { opacity: .55; background: none; text-shadow: 0 1px 6px #000; } .ruhe .rat { display: none; }
+.rat.an { opacity: 1; } .rat.gut { color: var(--a); } .rat.an.leis { opacity: .78; background: none; text-shadow: 0 1px 6px #000; } .ruhe .rat { display: none; }
 .kn .sym { fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .kn .marke { fill: #060a16; stroke: var(--c); stroke-width: 1.5; } .kn.ohne .marke { display: none; } .kn.zu .sym { display: none; }
 .kn .welle { fill: none; stroke: var(--c); stroke-width: 5; opacity: 0; pointer-events: none; } .kn .welle.an { animation: welle .6s ease-out; }
@@ -114,5 +114,6 @@ textarea { width: 100%; height: 92px; border-radius: 14px; background: #0006; co
 .netz line.fluss { stroke: #fff; stroke-width: 6; stroke-dasharray: 16 200; animation: fluss .45s ease-out; } @keyframes fluss { from { stroke-dashoffset: 16; } to { stroke-dashoffset: -130; } }
 .zweige { display: flex; gap: 7px; } .zweige button { flex: 1; min-height: 44px; border-radius: 15px; font-size: 14px; font-weight: 800; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1.5px solid color-mix(in srgb, var(--c) 32%, transparent); }
 .zweige .mittig { flex: 0 0 48px; display: grid; place-items: center; }
-.heim { display: grid; gap: 14px; padding: 6px 0 20px; } .heimkern { display: grid; place-content: center; width: 212px; height: 212px; margin: 4px auto; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--b) 55%, transparent), color-mix(in srgb, var(--b) 12%, transparent) 62%, transparent 70%); animation: atmen 2.4s ease-in-out infinite; } .heimkern .gross { font-size: 36px; text-shadow: 0 2px 14px #000a; }
-@media (max-height: 700px) { .auswahl { gap: 6px; padding: 10px 13px; } .wirkung { min-height: 40px; } .wirkung p { display: none; } .auswahl .knopf { min-height: 46px; padding: 6px 12px; } .baum { gap: 7px; } .zweige button { min-height: 40px; } }
+.heim { display: grid; gap: 14px; padding: 6px 0 20px; } .heimkern { display: grid; place-content: center; width: 190px; height: 190px; margin: 0 auto; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--b) 55%, transparent), color-mix(in srgb, var(--b) 12%, transparent) 62%, transparent 70%); animation: atmen 2.4s ease-in-out infinite; } .heimkern .gross { font-size: 36px; text-shadow: 0 2px 14px #000a; }
+@media (max-height: 700px) { .auswahl { gap: 6px; padding: 10px 13px; } .wirkung { min-height: 40px; } .wirkung p:not(.wichtig) { display: none; } .auswahl .knopf { min-height: 46px; padding: 6px 12px; } .baum { gap: 7px; } .zweige button { min-height: 40px; } }
+.wuchs { width: min(290px, 80vw); margin: 0 auto; } .wuchs .zeile { display: flex; justify-content: space-between; font-size: 14px; } .wuchs .balken { height: 10px; margin-top: 6px; } .wuchs .balken i { transition: transform 1.2s cubic-bezier(.2, .8, .3, 1); }
