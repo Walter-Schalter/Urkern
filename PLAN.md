@@ -83,6 +83,13 @@ Innerhalb jeder Stufe wächst der Kern sichtbar, dazu Ränge I–V.
 - 10 Ereignisse, warten als Blase am Rand, bis man sie antippt. Kein Countdown.
 - Bewohner je Weltart mit 6 Entwicklungsstufen; Fortschritt und Bonus bleiben für immer.
 - 25+ Geheimnisse mit Hinweisen im Spiel, 100+ Erfolge mit kleinen Boni.
+- Umsetzung Phase 5, Reihenfolge der Teilschritte:
+  1. `src/core/data/ereignisse.ts` + `src/core/ereignisse.ts`: 10 Ereignisse. Das nächste reift nach aktiver Zeit (rund 15 bis 25 min) oder in Ruhe, höchstens drei warten als Blase am Rand. Wirkung läuft nur, solange das Feld offen ist, und pausiert in Menüs. Jedes verändert das Feld spürbar (eigene Regel, Farbe, Klang), nicht nur eine Zahl. Kein Zeitbalken.
+  2. Bewohner: ab Gesteinsplanet, gebunden an die Weltart im Album. 6 Stufen, Fortschritt auch in Ruhe, Bonus dauerhaft. Nahansicht nutzt die vorhandene Bühne (`src/render/buehne.ts`). Kurze Nachrichten, selten.
+  3. Erfolge: mindestens 100 in Reihen, eigener Reiter, je kleiner Dauerbonus. Prüfung etwa einmal je Sekunde, nicht je Bild.
+  4. Geheimnisse: mindestens 25 mit fairen Hinweisen, nur in `src/core/data/` und `GEHEIM-NICHT-LESEN.md`. Geheime Mutationen über den Haken `/*GEHEIM*/` in `src/render/welten/kit.ts`.
+  5. Weitere Sterne für Ereignisse und Bewohner (`ereignis`, `leben` in `FxKey` sind vorbereitet, wirken aber noch nirgends).
+  6. Simulation nutzt alles davon. „Wirklich Neues“ dann zusätzlich ohne die Urknalle ausweisen.
 - Genau ein nächstes Ziel oben; ein „Was bringt gerade am meisten?“-Hinweis daneben.
 
 ## 8. Technik

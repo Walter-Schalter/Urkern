@@ -1,0 +1,5 @@
+// Eicht die Schwellen der Stufen 8–15 (Tage bei 1 Stunde pro Tag): npx tsx tools/eichen-spaet.ts → Werte nach src/core/data/stages.ts
+import { STAGES } from '../src/core/data/stages'; import { PLAYERS, Sim } from '../src/sim/sim'; import { lg } from '../src/core/num';
+const T: Record<number, number> = { 8: 2, 9: 5, 10: 12, 11: 24, 12: 40, 13: 65, 14: 95, 15: 130 }; for (const n in T) STAGES[+n]!.lg = 1e6 + +n;
+const s = new Sim(); let peak = 0, d = 0; const o = s.play.bind(s); s.play = (a, b) => { for (let i = 0; i < a; i += 60) { const g = s.g; o(60, b); peak = Math.max(peak, g.s.rekord, lg(g.s.mass.add(g.s.stau).add(1))); } };
+for (const [k, t] of Object.entries(T)) { while (d < t) { s.days(PLAYERS[1]!, 1, 5); d++; } STAGES[+k]!.lg = Math.round(peak * 10) / 10; console.log(k, STAGES[+k]!.name, 'Tag', t, 'lg', STAGES[+k]!.lg, 'dauer', s.g.s.dauer.toFixed(1), 'Knalle', s.g.s.urknalle, 'Sterne', Object.keys(s.g.s.sterne).length, 'eich', s.g.s.eich.toFixed(1), 'letzte Runs', s.log.urknalle.slice(-6).map((u) => (u.dauer / 60).toFixed(0) + 'min×' + u.faktor.toFixed(1)).join(' '), 'Pausen>5min', s.log.lang.length); }

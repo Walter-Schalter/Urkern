@@ -83,6 +83,14 @@ Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang
 
 Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Fehlern.
 
+## Arbeitsweise für neue Sitzungen
+- Eine Sitzung baut höchstens eine Phase und lässt sie prüfen. Es arbeitet immer nur eine Sitzung am Branch.
+- Vor dem Bauen lesen: `CLAUDE.md`, `BAUPLAN.md` (nur die Abschnitte der Phase, dazu 1, 6, 9, 11), diese Datei, `PLAN.md` §7 und §8, bei Optik `STIL.md`. Code gezielt suchen statt ganz lesen (rund 9800 Zeilen).
+- Reihenfolge am Ende: Werte einstellen → `npm run check` → Bot → `npm run sim` (rund 10 Minuten, im Hintergrund, Bot nicht gleichzeitig starten, sonst laufen Wartezeiten ab) → Bilder ansehen → Prüfer.
+- Schwellen neu eichen, wenn sich das Tempo ändert: `tools/eichen-anfang.ts` (Stufen 1–7), `tools/eichen-spaet.ts` (Stufen 8–15). Für ein kurzes Bild reicht `npm run sim 12`.
+- Neue dauerhafte Boni (Erfolge, Bewohner, Geheimnisse) müssen in `dauerLg` der Stats einfließen, damit die Urknall-Formel sie als normale Stärke kennt.
+- Das Feld gegen die Formel (`Game.expected()`) prüfen Tests: Wer am Feld etwas ändert, misst mit `src/sim/fieldbot.ts` nach.
+
 ## Kleinigkeiten (gesammelt, nicht dringend)
 - Sammlung zeigt nach dem Blick in eine Welt wieder nur die ersten 120
 - „Wirklich verkaufen“ bleibt scharf, wenn man danach den Liebling an- und ausschaltet
