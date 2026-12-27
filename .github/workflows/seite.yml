@@ -18,8 +18,8 @@ jobs:
         with: { path: dist }
   veroeffentlichen:
     needs: bauen
-    # Veröffentlicht vom Standard-Branch des Repos
-    if: github.ref_name == github.event.repository.default_branch
+    # Veröffentlicht vom Standard-Branch, sobald Pages im Repo eingeschaltet ist
+    if: github.ref_name == github.event.repository.default_branch && github.event.repository.has_pages
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:

@@ -16,5 +16,8 @@
 - Steuerung: schwebender Daumen-Stick statt direktem Nachziehen, damit man endlos in jede Richtung kommt.
 - Stufenschwellen kommen aus der Simulation (Phase 2 und 4) und sind bis dahin vorläufig.
 
+## Nur Leon kann das
+- GitHub Pages einschalten: Repo → Settings → Pages → Source „GitHub Actions“. Bis dahin baut und prüft die Action nur, danach veröffentlicht jeder Push.
+
 ## Bekannte Grenzen
 - In der Bauumgebung gibt es keine Grafikkarte. Bildrate auf dem Handy ist deshalb nicht gemessen. Gemessen: 17 Zeichenaufrufe, etwa 35 000 Dreiecke, Logik unter 0,1 ms je Bild.
