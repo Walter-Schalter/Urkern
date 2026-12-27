@@ -29,6 +29,7 @@
   - **Bild und Klang:** `src/render/rausch.ts` (Sogscheibe, Druckwelle), je ein Zeichenaufruf, beim Start übersetzt. Meteorit mit Glut, Trümmern und Staub, übrige Stufen in Stufenfarben. Klang tief: Grollen, Einatmen, Schlag
   - **Balance:** Werte in `BAL.rausch` und `RAUSCH`. Damit das Tempo gleich bleibt, gleicht `Game.einsaug()` den Mehrertrag aus. Der Ausgleich steckt in `activeUnits`, deshalb ist nichts davon ein dauerhafter Bonus
   - Gemessen: Stufe 4 unverändert 45 Zeichenaufrufe und 185 000 Dreiecke, Stufe 7 jetzt 56 (vorher 55) und 239 000 (vorher 216 000, zufallsabhängig). Im Rausch höchstens 22 Zeichenaufrufe, 0 neue Programme. Keine gebremsten Bilder
+  - Prüfung: eine Runde, acht echte Fehler, alle behoben (Wellen verschluckten den Goldbrocken, Beute wuchs im offenen Menü, Verluste bei Neuladen und Urknall, „Blitze aus“ im Rausch). Dabei Spielstand Version 7. Bot 52 von 52 Punkten grün, 85 Tests. Die Korrekturen haben Tests und Bot geprüft, kein eigener Prüfer
   - Bilder: vorher `screenshots/meteorit-nachher.png`, nachher `screenshots/rausch-meteorit.jpg` und `rausch-gesteinsplanet.jpg`. **Nur auf dem Handy prüfbar:** Bildrate im Rausch, Klang über den Lautsprecher, Vibration
 
 ## Simulation, Stand Runde B (`npm run sim`, 90 Tage, alle Ziele eingehalten)
@@ -109,6 +110,7 @@ Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Feh
 - Das Feld gegen die Formel (`Game.expected()`) prüfen Tests: Wer am Feld etwas ändert, misst mit `src/sim/fieldbot.ts` nach.
 
 ## Kleinigkeiten (gesammelt, nicht dringend)
+- Aus Runde B: Die Explosion sitzt fest am Ort, der Kern fliegt bei schneller Fahrt aus ihr heraus; Goldbrocken-Hinweis und Sog-Kreis sind auf den bunten Stufen noch im alten Stil; mit dem Stern „Boden“ klingt die vertiefte Serie bis zum Urknall nicht ab (wächst nur sehr langsam)
 - Aus Runde A: Nebel und Weltkeim leuchten beim Meteoriten noch im alten bunten Stil; beim Aufstieg zum Asteroiden stecken alter und neuer Kern kurz ineinander und der Stil springt (beides Runde C); Umrisse großer Brocken zeigen aus der Nähe gerade Strecken; einige Mutationsklänge klimpern noch bewusst als Besonderes
 - Aus der Prüfung von Phase 4: „Wechselspiel“ bringt mit drei Wegen nichts mehr, „Ansteckung“ erreicht nur einfache Mutationen, laufendes „Morgenlicht“ wird nicht angezeigt, „Nachklang“ vergisst den Höchststand beim Neuladen
 - Urknall-Dialog: nur die 24 stärksten Welten wählbar, von einem Stapel nur ein Stück

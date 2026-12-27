@@ -30,6 +30,8 @@ const MIGRATIONS: Record<number, (s: Json) => void> = {
   4: () => {},
   // 5 → 6: Rausch. Fehlende Felder füllt fill()
   5: () => {},
+  // 6 → 7: Goldbrocken übersteht das Neuladen. Fehlendes füllt fill()
+  6: () => {},
 };
 
 export function deserialize(text: string): State {

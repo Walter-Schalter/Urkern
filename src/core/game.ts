@@ -226,7 +226,7 @@ export class Game {
   rauschDa(): boolean { return this.s.bestStage >= 1; }
   private fundAnteil(): number { return 1 + (this.s.bestStage >= 2 ? BAL.rausch.gold * BAL.rausch.goldTakt * 0.9 : 0) + (this.s.bestStage >= 3 ? BAL.rausch.schauer : 0); }
   /** Schatz eines zerplatzten Goldbrockens, vor allen Faktoren aufs Einsaugen */
-  goldUnits(): number { return this.expected() * BAL.rausch.gold; }
+  goldUnits(): number { return this.expected() / (1 + this.st.echo) * BAL.rausch.gold; } // das Echo würfelt eat() selbst
   /** Im Rausch strömt so viel mehr herein, und so viele Sekunden Grundstrom ist die Explosion wert. Gemessen am echten Feld: Wo sich Großes ohnehin zerbrechen lässt, ist der Unterschied kleiner. */
   rauschWert(): { rate: number; lohn: number } { const n = this.s.stage, rate = 1 + (n < 5 ? 2.9 : n < 9 ? 2.05 : 1.55) * Math.pow(1 + this.st.reach, -0.3); return { rate, lohn: RAUSCH.anteil * RAUSCH.dauer * rate + BAL.rausch.lohn }; }
   rauschMittel(): number { if (!this.rauschDa()) return 1; const w = this.rauschWert(), z = BAL.rausch.laden; return (z + RAUSCH.dauer * w.rate + w.lohn) / (z + RAUSCH.dauer); }

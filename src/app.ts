@@ -116,7 +116,7 @@ export class App {
     const away = elapsed(s.seen, this.now()); s.seen = this.now();
     const rep = this.game.offline(away); this.game.drain();
     this.view.resize(); this.field.halfW = this.view.halfW; this.field.halfH = this.view.halfH;
-    this.showStage(s.stage); this.field.r = 0.9; this.field.populate(this.game.fieldParams()); this.auftakt();
+    this.showStage(s.stage); this.field.r = 0.9; this.field.populate(this.game.fieldParams()); this.field.bringe(s.rausch.brocken); this.auftakt();
     if (away > 60) this.welcome(rep);
     this.idleT = s.stats.eaten < 5 ? 9 : 0;
     if (!this.running) { this.view.aufwaermen(); this.running = true; this.hud.title(!current()); this.started = current() !== null; this.last = performance.now(); requestAnimationFrame(this.frame); }
@@ -125,9 +125,9 @@ export class App {
   private auftakt(): void { if (this.game.hat('d2')) this.field.heat = Math.max(this.field.heat, 24); }
   /** Urknall zünden. Der neue Stand gilt sofort und wird gespeichert, der Film zeigt nur, was geschehen ist. */
   knall(mit?: number[], allein = false): void {
-    const g = this.game, alt = g.s.stage, r = g.urknall(mit); if (!r) return; g.drain(); this.keime = 0; this.field.items = this.field.items.filter((i) => i.sp !== 'nebel' && i.sp !== 'welt'); /* schon geborgen */ this.warte = -1; void this.save();
+    const g = this.game, alt = g.s.stage, r = g.urknall(mit); if (!r) return; g.drain(); this.keime = 0; this.field.items = this.field.items.filter((i) => i.sp !== 'nebel' && i.sp !== 'welt'); /* schon geborgen */ this.warte = -1; { const f = this.field; f.lad = f.restLad(); f.rauschT = 0; this.sound.rausch(0); } void this.save();
     knallFilm(this, alt, { gewinn: fmt(r.gewinn), faktor: r.faktor }, g.s.set.short || allein, () => {
-      const s = this.game.s, f = this.field; f.items.length = 0; f.serieN = 0; f.rauschT = 0; f.tief = 0; f.heat = 0; f.heatMax = 0; f.charge = 0; f.r = 0.9; this.view.neuAnfang(s.stage, 1.7); this.hud.theme(s.stage); this.sound.setStage(s.stage); f.populate(g.fieldParams()); this.auftakt(); this.umlaufNeu(); this.view.celebrate(f, 0.6);
+      const s = this.game.s, f = this.field, gold = f.gejagt(); f.items.length = 0; f.serieN = 0; f.rauschT = 0; f.tief = 0; f.heat = 0; f.heatMax = 0; f.charge = 0; f.r = 0.9; /* der Goldbrocken kommt mit */ this.view.neuAnfang(s.stage, 1.7); this.hud.theme(s.stage); this.sound.setStage(s.stage); f.populate(g.fieldParams()); f.bringe(gold); this.auftakt(); this.umlaufNeu(); this.view.celebrate(f, 0.6);
       if (s.urknalle === 1) { this.hud.tip('Ein neuer Himmel', 'Unter „Sterne“ gibst du Urkraft für Fähigkeiten aus, die für immer bleiben.'); }
       void this.save();
     });
@@ -137,7 +137,7 @@ export class App {
   private showStage(n: number): void { this.warte = -1; this.warteNeu = false; this.view.setStage(n, false); this.hud.theme(n); this.sound.setStage(n); }
 
   // ---- Speichern
-  saveText(): string { const s = this.game.s, f = this.field; s.rausch.lad = f.rauschT > 0 ? Math.max(f.lad, f.rauschT / RAUSCH.dauer) : f.lad; /* mitten im Rausch gespeichert: der Rest kommt als Ladung wieder */ s.seen = this.now(); s.rng = this.game.rng.s; return serialize(s); }
+  saveText(): string { const s = this.game.s, f = this.field; s.rausch.lad = f.restLad(); s.rausch.brocken = f.gejagt(); /* mitten im Rausch gespeichert: der Rest kommt als Ladung wieder */ s.seen = this.now(); s.rng = this.game.rng.s; return serialize(s); }
   async save(): Promise<void> { if (!this.canSave) return; try { await writeMain(this.saveText(), this.now()); this.fails = 0; } catch { if (++this.fails === 3) this.hud.tip('Speichern klappt gerade nicht', 'Sichere deinen Stand in den Einstellungen als Datei.'); } }
   private fails = 0;
   describe(text: string): string { const s = deserialize(text); return `${stage(s.stage).name} · ${fmt(s.matter)} Materie · ${fmtTime(s.tActive)} gespielt`; }
@@ -222,7 +222,7 @@ export class App {
   private handle(ev: FieldEvent[]): void {
     const g = this.game, f = this.field;
     for (const e of ev) {
-      this.view.fx(e, f, this.energy); const rausch = f.rauschT > 0;
+      this.view.fx(e, f, this.energy); const rausch = f.tobt;
       if (e.t === 'absorb' && (e.it.sp === 'nebel' || e.it.sp === 'welt')) { if (e.it.sp === 'welt') this.keimGefangen(); else { g.gefangen(e.it.hits); this.sound.nebel(); this.vibe([15, 25, 20]); this.hud.note(NEBEL[e.it.hits]!.name + ' gefangen'); } if (!rausch) this.bremse(); continue; }
       if (e.t === 'absorb') {
         const st = g.s.stats; st.eaten++; st.bestSerie = Math.max(st.bestSerie, f.serieN); if (e.it.sp === 'funkel') st.funkel++; if (g.hat('d7') && st.eaten % 250 === 0) { g.s.nebel[0]!++; this.sound.nebel(); this.hud.note('Zugabe: ein Nebel'); }

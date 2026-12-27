@@ -121,8 +121,15 @@ export class Field {
   /** Höchste Wärme der Serie in diesem Run */
   heatMax = 0; private maul = 0; private schuebe = 1;
   /** Passt es ins Maul? */
-  kann(r: number): boolean { return this.rauschT > 0 || canEat(this.r, r - this.maul); }
-  reachR(p: FieldParams): number { return this.r + 1.15 * p.reach + (this.dashT > 0 ? 0.5 : 0) + (this.rauschT > 0 ? 1.1 : 0); }
+  /** Rausch wirkt nur, solange man spielt: im Menü ruht er samt Beute */
+  get tobt(): boolean { return this.rauschT > 0 && !this.pause; }
+  /** Ladung, die beim Speichern oder Urknall vom laufenden Rausch bleibt, samt Ersatz für die ausstehende Explosion */
+  restLad(): number { return this.rauschT > 0 ? Math.max(this.lad, Math.min(1, 0.35 + 0.65 * this.rauschT / RAUSCH.dauer)) : this.lad; }
+  /** Goldbrocken im Feld: 0 = keiner, sonst 1 + Treffer */
+  gejagt(): number { const b = this.items.find((i) => i.sp === 'brocken'); return b ? 1 + b.hits : 0; }
+  bringe(gejagt: number): void { if (gejagt > 0 && !this.count('brocken')) this.spawnSpecial('brocken').hits = Math.min(RAUSCH.treffer - 1, gejagt - 1); }
+  kann(r: number): boolean { return this.tobt || canEat(this.r, r - this.maul); }
+  reachR(p: FieldParams): number { return this.r + 1.15 * p.reach + (this.dashT > 0 ? 0.5 : 0) + (this.tobt ? 1.1 : 0); }
 
   // ---- Rausch: Eine laufende Serie lädt ihn auf, dann passt für ein paar Sekunden alles ins Maul
   /** Ladung 0..1, übrige Sekunden, Tiefe der Serie (Rausche in Folge), Beute des laufenden Rauschs */
@@ -153,7 +160,7 @@ export class Field {
     if (d < 3.8) { const f = 11 * wach * (1 - d / 3.8); i.vx += (dx / d - (dy / d) * 0.7 * i.spin) * f * dt; i.vy += (dy / d + (dx / d) * 0.7 * i.spin) * f * dt; }
     else if (d > 4.2) { i.vx -= (dx / d) * dt * 1.6; i.vy -= (dy / d) * dt * 1.6; }
     const s = Math.hypot(i.vx, i.vy), mx = i.age - i.prall < 0.5 ? 8 : 3.7 * wach + 0.5; if (s > mx) { i.vx *= mx / s; i.vy *= mx / s; }
-    if (d < min && i.age - i.prall > 0.45) {
+    if (d < min && i.age - i.prall > 0.45 && !this.pause) {
       const nx = dx / d, ny = dy / d, n = this.rauschT > 0 ? 0 : RAUSCH.treffer - ++i.hits; i.prall = i.age; i.wob = 1; this.heat = Math.min(200, this.heat + 4); this.sinceEat = 0;
       this.events.push({ t: 'gold', it: i, n, nx, ny });
       for (let k = 0, l = n <= 0 ? 12 : 3; k < l; k++) this.streu.push([i.x, i.y, n <= 0 ? (k / l) * 6.28 : Math.atan2(ny, nx) + (k - 1) * 0.8, i.r * 0.7, 3 + 2 * this.rng.next()]);
@@ -237,7 +244,7 @@ export class Field {
   /** Beim Aufstieg: alles schrumpft weg, neue Größenordnung */
   zoomOut(p: FieldParams): void {
     // Die alten Dinge zeigt die Grafik schrumpfend weiter, das Feld beginnt frisch
-    const gold = this.count('brocken') > 0; this.strom = 0; this.r = coreRadius(p.growth); this.populate(p); if (gold) this.spawnSpecial('brocken'); // der Goldbrocken kommt mit
+    const gold = this.gejagt(); this.strom = 0; this.r = coreRadius(p.growth); this.populate(p); this.bringe(gold); // der Goldbrocken kommt mit
   }
 
   dash(p: FieldParams): boolean {
@@ -268,7 +275,7 @@ export class Field {
     let n = 0;
     for (const i of this.items) {
       const d = Math.hypot(i.x - this.x, i.y - this.y);
-      if (i.caught === 0 && d < radius && (this.kann(i.r) || (force && i.k === 3))) { this.grab(i, d); n++; }
+      if (i.caught === 0 && i.sp !== 'brocken' && d < radius && (this.kann(i.r) || (force && i.k === 3))) { this.grab(i, d); n++; }
     }
     return n;
   }
@@ -294,7 +301,7 @@ export class Field {
     const bonus = this.serieBonus(p);
     let units = i.units * UNIT_NORM * bonus;
     if (p.lens && i.data === 2) units *= 2;
-    if (this.rauschT > 0) { units *= RAUSCH.wert; this.beute += units; }
+    if (this.tobt) { units *= RAUSCH.wert; this.beute += units; }
     let schatz = 0;
     if (i.sp === 'perle') {
       const left = (this.strands.get(i.data) ?? 1) - 1; this.strands.set(i.data, left);
@@ -329,7 +336,7 @@ export class Field {
       for (const i of this.items) if (i.caught === 0 && i.sp === '' && this.kann(i.r)) { const dx = this.x - i.x, dy = this.y - i.y, d = Math.hypot(dx, dy) || 1, v = 2.2 + 0.25 * d; i.vx = (dx / d) * v; i.vy = (dy / d) * v; }
     }
     const g = this.rng;
-    this.rauschen(dt, input.on, p); const rausch = this.rauschT > 0;
+    this.rauschen(dt, input.on, p); const rausch = this.tobt;
     const tr = coreRadius(p.growth) * (rausch ? 1.16 : 1);
     this.r += (tr - this.r) * Math.min(1, dt * 3);
     const R = this.reachR(p);
@@ -348,7 +355,7 @@ export class Field {
       // sanftes Treiben zum nächsten kleinen Ding
       this.wander += g.range(-1, 1) * dt * 2.2;
       let best: Item | null = null, bd = 6;
-      for (const i of this.items) if (i.caught === 0 && this.kann(i.r)) {
+      for (const i of this.items) if (i.caught === 0 && i.sp !== 'brocken' && this.kann(i.r)) {
         const d = Math.hypot(i.x - this.x, i.y - this.y);
         if (d < bd) { bd = d; best = i; }
       }
@@ -407,7 +414,7 @@ export class Field {
         kept.push(i); continue;
       }
       const dx = i.x - this.x, dy = i.y - this.y, d = Math.hypot(dx, dy) || 1e-3;
-      if ((i.sp === 'nebel' || i.sp === 'welt' || i.sp === 'brocken') && (Math.abs(dx) > limX || Math.abs(dy) > limY)) { [i.x, i.y] = this.rimPoint(); i.age = 0; kept.push(i); continue; } // geht nie verloren, taucht wieder auf
+      if ((i.sp === 'nebel' || i.sp === 'welt' || i.sp === 'brocken') && (Math.abs(dx) > limX || Math.abs(dy) > limY)) { [i.x, i.y] = this.rimPoint(); i.age = 0; i.prall = -9; kept.push(i); continue; } // geht nie verloren, taucht wieder auf
       if (Math.abs(dx) > limX || Math.abs(dy) > limY) { if (i.sp === 'perle') { if (Math.hypot(dx, dy) < limY + 9) { kept.push(i); continue; } this.strands.delete(i.data); } if (i.sp !== 'portal' && i.sp !== 'linse' || i.age > 5) continue; }
       if (i.sp === 'brocken') { if (this.jage(i, dx, dy, d, dt)) kept.push(i); continue; }
       const edible = this.kann(i.r) || (i.sp !== '' && i.sp !== 'portal' && i.sp !== 'linse');

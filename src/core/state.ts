@@ -1,7 +1,7 @@
 import { D, D0, d } from './num';
 import type { AlbumE, Welt } from './welten';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export interface Settings {
   sound: number; music: number; vibe: boolean; shake: boolean; flash: boolean; short: boolean;
@@ -47,7 +47,7 @@ export interface State {
   /** Selbsteichung der Run-Länge, siehe urknall.ts */
   eich: number;
   /** Rausch: Ladung 0..1, Zahl der Rausche und zerplatzten Goldbrocken */
-  rausch: { lad: number; n: number; gold: number };
+  /** brocken: Goldbrocken im Feld, 0 = keiner, sonst 1 + Treffer */ rausch: { lad: number; n: number; gold: number; brocken: number };
   /** schon gezeigte Hinweise */
   tips: string[];
   set: Settings;
@@ -61,7 +61,7 @@ export function newState(now: number, seed: number): State {
     run: { n: 1, t: 0, active: 0, p: 0, e: 0 },
     stats: { eaten: 0, bounces: 0, bestSerie: 0, funkel: 0, skills: 0, nebel: 0, verkauft: 0, gekracht: 0 },
     skills: {}, welten: [], umlauf: [], wid: 1, nebel: [0, 0, 0], nebelT: 0, keimT: 0, treib: [0, 0, 0, 0], pech: [0, 0, 0, 0, 0, 0, 0], album: {},
-    sterne: {}, urkraft: d(D0), dauer: 0, urknalle: 0, auto: { kauf: false, nebel: false, beste: false, verkauf: false, krach: false, weg: false, urknall: 0 }, wege: [], kennt: [], morgen: 0, rekord: 0, eich: 0, rausch: { lad: 0, n: 0, gold: 0 },
+    sterne: {}, urkraft: d(D0), dauer: 0, urknalle: 0, auto: { kauf: false, nebel: false, beste: false, verkauf: false, krach: false, weg: false, urknall: 0 }, wege: [], kennt: [], morgen: 0, rekord: 0, eich: 0, rausch: { lad: 0, n: 0, gold: 0, brocken: 0 },
     tips: [],
     set: { sound: 0.8, music: 0.6, vibe: true, shake: true, flash: true, short: false, gfx: 'auto' },
   };

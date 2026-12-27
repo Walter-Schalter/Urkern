@@ -105,7 +105,7 @@ export class ItemsView extends THREE.Group {
     for (const i of f.items) {
       const s = this.slots.get(this.key(i));
       if (!s || s.n >= s.cap) continue;
-      const eat = i.sp !== '' || canEat(f.r, i.r);
+      const eat = i.sp !== '' || (f.tobt ? true : canEat(f.r, i.r));
       const c = i.caught > 0 ? Math.min(1, i.caught) : 0;
       const born = Math.min(1, i.age * 2.5 + (zoom < 1 ? 1 : 0));
       // Schrumpfen erst ganz am Ende, vorher deutliche Dehnung in Zugrichtung
@@ -114,7 +114,7 @@ export class ItemsView extends THREE.Group {
       if (s.fels && c > 0) r = i.r * born * (0.86 + 0.14 * near); // Stein schrumpft nicht, er taucht ein
       if (i.k === 4 && i.sp === '' && c > 0) { r *= 1 - 0.6 * c * c; if (Math.random() < dt * 26) this.reisse(i, f, r, this.key(i)); }
       if (i.sp === '' && i.k < 4) r *= this.gross;
-      if (i.data === 7 && s.fels && c === 0 && Math.random() < dt * 5) this.staub.puff(i.x, i.y, i.vx * 0.5, i.vy * 0.5, r * 0.8, 0.8, felsStaub(s.fels), 0.2);
+      if (i.data === 7 && i.sp === '' && s.fels && c === 0 && Math.random() < dt * 5) this.staub.puff(i.x, i.y, i.vx * 0.5, i.vy * 0.5, r * 0.8, 0.8, felsStaub(s.fels), 0.2);
       if (i.wob > 0.01 && !s.fels) r *= 1 + 0.1 * i.wob * Math.sin(i.age * 34);
       if (i.sp === 'funkel') r *= 1 + 0.18 * Math.sin(t * 9 + i.seed * 9);
       const sp = Math.hypot(i.vx, i.vy);

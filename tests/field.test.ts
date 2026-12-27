@@ -102,6 +102,13 @@ describe('Rausch', () => {
     expect(aus).toBe(1); if (f.rauschT <= 0) expect(n).toBe(3); expect(f.lad >= Math.min(1, l0 + 0.3) || f.rauschT > 0).toBe(true); expect(f.count('brocken')).toBe(0); expect(f.count('gold')).toBeGreaterThan(5);
     f.spawnSpecial('brocken'); f.zoomOut(q); expect(f.count('brocken')).toBe(1); for (let k = 0; k < 60 * 40; k++) f.step(1 / 60, { on: true, dx: 1, dy: 0 }, { ...q, rausch: false }); expect(f.count('brocken')).toBe(1);
   });
+  it('ruht im Menü samt Beute, und der Goldbrocken bleibt immer eine Jagd', () => {
+    const f = new Field(new Rng(4)); f.populate(p); f.lad = 1; expect(bis(f, 'rausch', 10)).toBeTruthy(); bis(f, 'rauschEnde', 2); f.pause = true; const vor = (f as unknown as { beute: number }).beute;
+    for (let k = 0; k < 60 * 60; k++) f.step(1 / 60, { on: false, dx: 0, dy: 0 }, p); expect((f as unknown as { beute: number }).beute).toBe(vor); expect(f.kann(9)).toBe(false); expect(f.restLad()).toBeGreaterThan(0.35); f.pause = false; expect(f.kann(9)).toBe(true);
+    const q = { ...p, rausch: false }, h = new Field(new Rng(3)); h.populate(q); const b = h.spawnSpecial('brocken'); b.x = h.x + 1.5; b.y = h.y; h.wave(9, true); expect(b.caught).toBe(0);
+    b.hits = 1; h.zoomOut(q); expect(h.gejagt()).toBe(2); const c = h.items.find((x) => x.sp === 'brocken')!; c.prall = 40; c.age = 41; c.x = h.x + 99; h.step(1 / 60, { on: false, dx: 0, dy: 0 }, q); expect(c.age - c.prall).toBeGreaterThan(0.45);
+    h.pause = true; c.x = h.x + 0.1; c.y = h.y; for (let k = 0; k < 60; k++) { c.x = h.x + 0.1; c.y = h.y; h.step(1 / 60, { on: false, dx: 0, dy: 0 }, q); } expect(c.hits).toBe(1);
+  });
   it('alle 500 Dinge einer Serie zieht ein Schauer durch', () => {
     const q = { ...p, rausch: false, schauer: true }, f = new Field(new Rng(2)); f.populate(q); f.serieN = 495; f.heat = 40; expect(bis(f, 'schauer', 20, q)).toBeTruthy(); let n = 0; const da = new Set<number>(); for (let k = 0; k < 60 * 4; k++) { f.step(1 / 60, botInput(f, q), q); for (const i of f.items) if (i.data === 7) da.add(i.id); } n = da.size; expect(n).toBeGreaterThan(20);
   });

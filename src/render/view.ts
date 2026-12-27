@@ -169,7 +169,7 @@ export class View {
   }
   /** Ende des Rauschs. Echt: heller Schlag, Trümmer, eine Front aus Staub und lange nachglühende Funken. Sonst Lichtwellen und Splitter in Stufenfarben. */
   private explosion(f: Field, n: number): void {
-    this.boom = 1; this.welle.zuende(f.x, f.y, 8.2, this.flashOn); this.kick(7); this.addShake(0.95); this.core.hit = 0.4; const S = this.items.staub;
+    this.boom = 1; this.welle.zuende(f.x, f.y, 8.2, this.flashOn); this.kick(7); this.addShake(0.95); if (this.flashOn) this.core.hit = 0.4; const S = this.items.staub;
     this.items.trumm(f, Math.round(26 * Math.max(0.6, n)));
     if (this.echt) {
       for (let i = 0, l = Math.round(46 * Math.max(0.6, n)); i < l; i++) { const front = i % 3 < 2, b = (i / l) * 12.566 + Math.random() * 0.5, s = front ? 9 + 3 * Math.random() : 1.5 + 4 * Math.random(); S.puff(f.x + Math.cos(b) * f.r * 0.9, f.y + Math.sin(b) * f.r * 0.9, Math.cos(b) * s, Math.sin(b) * s, (front ? 0.55 : 0.8) * (0.7 + 0.7 * Math.random()), 1.3 + 1.2 * Math.random(), i % 4 ? '#8a7260' : '#b09a84', front ? 0.42 : 0.5); }
@@ -192,7 +192,7 @@ export class View {
     this.boom = Math.max(0, this.boom - dt * 2.6); this.welle.schritt(dt); const k = this.rk, S = this.scheibe; S.visible = k > 0 && grow >= 1; if (!k) return;
     const R = 6.4 * (0.35 + 0.65 * ende) * (0.75 + 0.25 * k); S.position.set(f.x, f.y, -0.45); S.scale.setScalar(R); S.u.k.value = k; S.u.kern.value = f.r / R; S.u.ph.value += dt * (0.9 + 0.5 * k + 1.6 * (1 - ende));
     this.core.hit = Math.max(this.core.hit, (this.echt ? 0.1 : 0.16) * k); if (this.shakeOn) this.shake = Math.max(this.shake, 0.24 * k + 0.2 * (1 - ende));
-    if (!an) return; const n = this.teile; this.glutT += dt * 60 * n; const glut = col(this.echt ? '#ff8a38' : '#ffffff');
+    if (!an) return; const n = this.teile; this.glutT += dt * 60 * n; const glut = this.heissF;
     while (this.glutT > 1) {
       this.glutT -= this.echt ? 1.6 : 1; const b = Math.random() * 6.283, d = 2.2 + 3.4 * Math.random(), x = f.x + Math.cos(b) * d, y = f.y + Math.sin(b) * d, v = 3.4;
       if (this.echt && Math.random() < 0.3) this.items.staub.puff(x, y, -Math.sin(b) * v - Math.cos(b) * d * 1.3, Math.cos(b) * v - Math.sin(b) * d * 1.3, 0.2 + 0.25 * Math.random(), 0.9, '#5c4e44', 0.3);
@@ -253,7 +253,7 @@ export class View {
     const place = (c: CoreView, s: number): void => { c.position.set(f.x + this.bx * f.r * 0.16, f.y + this.by * f.r * 0.16, 0); c.rotation.z = a; c.scale.set(s * st, s / Math.sqrt(st), s / Math.sqrt(st)); c.shape.rotation.z = -a + (c.shape.userData.z ?? 0); };
     place(this.core, cr * grow * (k < 1 ? Math.min(1, k * 2.2) : 1)); this.tobe(f, dt, grow); this.core.glut = heiss; this.core.rolle(f.vx, f.vy, dt); this.core.update(t, dt, energy + 0.6 * this.rk);
     if (this.oldCore) { const q = Math.max(0, 1 - k * 1.8); if (q <= 0) { this.scene.remove(this.oldCore); this.oldCore.free(); this.oldCore = null; } else { place(this.oldCore, cr * grow * q); this.oldCore.hit = 1; this.oldCore.update(t, dt, 1); } }
-    U.uCore.value.set(f.x, f.y, 0.4); U.uCorePow.value = 0.7 + energy * 0.7 + this.core.hit * 0.4 + 1.5 * this.rk + 1.4 * this.boom;
+    U.uCore.value.set(f.x, f.y, 0.4); U.uCorePow.value = 0.7 + energy * 0.7 + this.core.hit * 0.4 + 1.5 * this.rk + (this.flashOn ? 1.4 : 0.2) * this.boom;
     const gl = this.core.dimGlow * (this.echt ? 0.4 : 1); this.items.shrinkPast(k, f.x, f.y);
     this.coreGlow.begin();
     this.coreGlow.put(f.x, f.y, -0.6, cr * grow * (2.6 + energy * 0.7), this.cB, (0.3 + 0.25 * energy + this.pulse) * gl * (q.bloom ? 0.6 : 1));
