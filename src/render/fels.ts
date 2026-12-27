@@ -121,6 +121,8 @@ export function felsSchritte(): (() => void)[] { const o: (() => void)[] = []; f
 /** Eine Spielart: zwei Stoffe, wie viel vom zweiten, Farbton, Glut */
 interface Spiel { a: Stoff; b: Stoff; m: number; t: string; g?: number }
 interface Sorte { arten: Art[]; spiele: Spiel[]; staub: string; /** Farbstreuung */ bunt?: number }
+/** Farbtöne einmal lesen, nicht für jeden Brocken in jedem Bild */
+const TON = new Map<string, THREE.Color>();
 const SORTEN: Record<Fels, Sorte> = {
   splitt: { arten: ['splitter', 'bruch', 'platte', 'blasig'], staub: '#8a7866', spiele: [{ a: 'basalt', b: 'regolith', m: 0.3, t: '#a89a90' }, { a: 'chondrit', b: 'bruch', m: 0.4, t: '#d8d0c8' }, { a: 'bruch', b: 'kruste', m: 0.4, t: '#e0dcd8' }, { a: 'kruste', b: 'eisen', m: 0.2, t: '#c8a894' }] },
   chondrit: { arten: ['bruch', 'platte', 'riese', 'bruch'], staub: '#9a8468', spiele: [{ a: 'chondrit', b: 'kruste', m: 0.42, t: '#e4d8cc' }, { a: 'chondrit', b: 'bruch', m: 0.35, t: '#ccccd0' }, { a: 'bruch', b: 'kruste', m: 0.5, t: '#e8e4e0' }] },
@@ -188,7 +190,7 @@ function material(l: 0 | 1): THREE.ShaderMaterial { return (feld[l] ??= new THRE
 
 /** Viele Stücke in einem Zeichenaufruf, jedes mit eigener Form, eigenen Stoffen und eigenem Ton */
 export class FelsMesh extends THREE.InstancedMesh {
-  private f: THREE.InstancedBufferAttribute; private p: THREE.InstancedBufferAttribute; private t: THREE.InstancedBufferAttribute; private c = new THREE.Color();
+  private f: THREE.InstancedBufferAttribute; private p: THREE.InstancedBufferAttribute; private t: THREE.InstancedBufferAttribute;
   n = 0;
   /** leer = nur zum Übersetzen beim Start, ohne die Formen zu bauen */
   constructor(readonly fein: 0 | 1, readonly cap: number, leer = false) {
@@ -201,7 +203,7 @@ export class FelsMesh extends THREE.InstancedMesh {
   put(m: THREE.Matrix4, sorte: Fels, s: number, hitze: number, ess: number, blitz = 0): void {
     if (this.n >= this.cap) return; const i = this.n++, S = SORTEN[sorte], x = S.spiele[Math.floor(h(s, 1) * S.spiele.length)]!, art = ARTEN.indexOf(S.arten[Math.floor(h(s, 2) * S.arten.length)]!);
     this.setMatrixAt(i, m); this.f.setXYZW(i, art * JE + Math.floor(h(s, 3) * JE), STOFF[x.a], STOFF[x.b], s); this.p.setXYZW(i, x.m ? x.m * (0.55 + 0.9 * h(s, 4)) : -1, (x.g ?? 0) * (0.6 + 0.6 * h(s, 5)) + hitze, ess, blitz);
-    this.c.set(x.t); const l = 0.8 + 0.4 * h(s, 6), w = (h(s, 7) - 0.5) * 0.14; this.t.setXYZ(i, this.c.r * l * (1 + w), this.c.g * l, this.c.b * l * (1 - w));
+    let c = TON.get(x.t); if (!c) TON.set(x.t, c = col(x.t)); const l = 0.8 + 0.4 * h(s, 6), w = (h(s, 7) - 0.5) * 0.14; this.t.setXYZ(i, c.r * l * (1 + w), c.g * l, c.b * l * (1 - w));
   }
   begin(): void { this.n = 0; }
   end(): void { this.count = this.n; this.visible = this.n > 0; if (this.n) for (const a of [this.f, this.p, this.t, this.instanceMatrix]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * a.itemSize); a.needsUpdate = true; } }
