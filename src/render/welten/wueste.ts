@@ -12,12 +12,6 @@ const palme = (b: Bau, h: number, bieg: number, dr = 0): Teil[] => {
     { g: t(fuege(...Array.from({ length: n }, (_, i) => F.blatt(0.2, 0.75, b.gross ? 3 : 1).scale(h * 0.62, h * 0.62, h * 0.62).rotateX(0.75 + 0.45 * (i % 2)).rotateY((i / n) * 6.283).translate(k.x, k.y - 0.01, k.z)))), a: { s: 'laub', c: '#a8ff6a', c2: '#1a9a6a', glow: 0.15 } },
     { g: t(fuege(...[0, 2.1, 4.2].map((a) => F.kugel(h * 0.055, b.n(1, 0)).translate(k.x + Math.cos(a) * h * 0.06, k.y - h * 0.05, Math.sin(a) * h * 0.06)))), a: { s: 'glanz', c: '#ffa04a', c2: '#a03a3a' } }];
 };
-/** Kamel, blickt nach +x, steht auf y = 0, etwa 1 hoch */
-const kamel = (b: Bau, decke: string): Teil[] => {
-  const d = b.n(4, 1), f: Anstrich = { s: 'fels', c: '#fff0c8', c2: '#e09a6a' };
-  return [{ g: fuege(ei(v3(0, 0.52, 0), 0.36, 0.19, 0.17, d), ei(v3(0.02, 0.72, 0), 0.17, 0.2, 0.12, d), schlauch([v3(0.26, 0.52, 0), v3(0.46, 0.5, 0), v3(0.52, 0.72, 0), v3(0.55, 0.9, 0)], (t) => 0.1 - 0.04 * t, b.n(8, 4), b.n(7, 4)), ei(v3(0.63, 0.93, 0), 0.14, 0.075, 0.07, d), ...[-0.22, 0.22].flatMap((x) => [-0.09, 0.09].map((z) => glied(v3(x + (z > 0 ? 0.08 : -0.06), 0, z), v3(x, 0.5, z), 0.04, 0.06, 5))), schlauch([v3(-0.34, 0.55, 0), v3(-0.44, 0.45, 0), v3(-0.44, 0.3, 0)], () => 0.02, 4, 4)), a: f },
-    { g: fuege(ei(v3(0.01, 0.6, 0), 0.2, 0.17, 0.185, d)), a: { s: 'stoff', c: decke, c2: '#ffe08a' } }, { g: ei(v3(-0.02, 0.88, 0), 0.1, 0.07, 0.1, 1), a: { s: 'stoff', c: '#ffffff', c2: decke } }];
-};
 /** Quader mit Fase, auf der Umlaufbahn ein einfacher Kasten */
 const klotz = (b: Bau, x: number, y: number, z: number, k: number): G => b.gross ? quader(x, y, z, k) : F.box(x, y, z).translate(0, -y / 2, 0);
 const stern = (b: Bau, o: P, g: number, c = '#fff2b0'): void => { b.teil(F.stern(4, 0.28, 0.02).scale(g, g, 1).translate(o.x, o.y, o.z), { s: 'licht', c, c2: '#ffd06a', um: { art: 'puls', t: 1.4, amp: 0.25, ph: o.x * 9 + o.y * 5, piv: o } }); };

@@ -70,7 +70,7 @@ export function openFund(app: App, hol: () => Fund | null, art: number, rest: ()
     else if (phase === 'steht' && autom && x!.stufe < 2 && t > 0.35) eilig();
     else if (phase === 'schnell') {
       fuhr += dt; const takt = Math.min(0.12, 2.6 / total); let mal = 0;
-      while (fuhr > takt && mal++ < 40) { fuhr -= takt; const y = hol(); if (!y) { zeigListe(); return; } liste.push(y); if (y.stufe >= 2 || y.neuW) { start(y); return; } if (mal < 4) { const e = kachel(app, y.w, { g: y.g, m: y.m }); if (strom.querySelector('h2')) strom.replaceChildren(); strom.append(e); while (strom.children.length > 20) strom.firstElementChild!.remove(); } if (mal === 1) { app.sound.absorb(liste.length, 20, 1, 0); b.schlag(0, 0.12, undefined, 20); } }
+      while (fuhr > takt && mal++ < 40) { fuhr -= takt; const y = hol(); if (!y) { zeigListe(); return; } liste.push(y); if (y.stufe >= 2 || (y.neuW && WELT[y.w]!.selten >= 2)) { start(y); return; } if (mal < 4) { const e = kachel(app, y.w, { g: y.g, m: y.m, neu: y.neuW }); if (strom.querySelector('h2')) strom.replaceChildren(); strom.append(e); while (strom.children.length > 20) strom.firstElementChild!.remove(); } if (mal === 1) { app.sound.absorb(liste.length, 20, 1, 0); b.schlag(0, 0.12, undefined, 20); } }
     }
   };
   autom = schnell; if (schnell) eilig(); else naechst();
