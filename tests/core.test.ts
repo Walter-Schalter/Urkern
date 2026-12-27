@@ -40,10 +40,10 @@ describe('AFK', () => {
   it('überspringt keine noch nie erlebte Stufe und verliert nichts', () => {
     for (const [min, h] of [[1, 1], [3, 8], [10, 8], [10, 24 * 30]] as const) {
       const g = new Game(newState(0, 1)); for (let i = 0; i < min * 60; i++) { g.gain(g.activeUnits()); g.tick(1, 1); }
-      const from = g.s.bestStage, m = g.s.mass, rep = g.offline(h * 3600); expect(g.s.bestStage).toBe(from); expect(rep.matter.gt(0)).toBe(true);
+      const from = g.s.bestStage, m = g.s.mass.add(g.s.stau), rep = g.offline(h * 3600); expect(g.s.bestStage).toBe(from); expect(rep.matter.gt(0)).toBe(true);
       const all = g.s.mass.add(g.s.stau).sub(m); expect(all.div(rep.matter).toNumber()).toBeCloseTo(1, 5);
       // Danach fließt es ein: jede Stufe einzeln, keine schneller als etwa zwei Minuten
-      g.drain(); let last = 0, n = 0; for (let t = 0; t < 1200 && g.s.stau.gt(0); t++) { g.tick(1, 0); for (const e of g.drain()) if (e.t === 'stage') { expect(e.to - e.from).toBe(1); if (n++) expect(t - last).toBeGreaterThan(140); last = t; } }
+      g.drain(); let last = 0, n = 0; for (let t = 0; t < 1200 && g.s.stau.gt(0); t++) { g.gain(g.activeUnits(), true); g.tick(1, 1); for (const e of g.drain()) if (e.t === 'stage') { expect(e.to - e.from).toBe(1); if (n++) expect(t - last).toBeGreaterThan(140); last = t; } }
       if (h >= 8) expect(n).toBeGreaterThan(0);
     }
   });
@@ -52,6 +52,22 @@ describe('AFK', () => {
     // Masse wächst überlinear, daher über die Rate vergleichen
     const g = new Game(newState(0, 1)); expect((g.passiveUnits() + g.activeUnits()) / g.passiveUnits()).toBeCloseTo(3, 5); expect(run(true)).toBeGreaterThan(run(false) * 3);
     const a = new Game(newState(0, 1)), b = new Game(newState(0, 1)); a.offline(3600); b.offline(360000); expect(b.s.matter.div(a.s.matter).toNumber()).toBeGreaterThan(100);
+  });
+  it('bringt auch mit angestauter Masse offen gleich viel wie geschlossen', () => {
+    for (const h of [8, 168, 8760]) {
+      const g = new Game(newState(0, 1)); for (let i = 0; i < 600; i++) { g.gain(g.activeUnits(), true); g.tick(1, 1); } g.offline(h * 3600); expect(g.s.stau.gt(0)).toBe(true);
+      const a = new Game(deserialize(serialize(g.s))), b = new Game(deserialize(serialize(g.s))), m = g.s.runMatter; a.offline(600); for (let i = 0; i < 600; i++) b.tick(1, 0);
+      expect(a.s.runMatter.sub(m).div(b.s.runMatter.sub(m)).toNumber()).toBeGreaterThan(0.93); expect(a.s.runMatter.sub(m).div(b.s.runMatter.sub(m)).toNumber()).toBeLessThan(1.07);
+    }
+  });
+  it('steigt nie hinter einem offenen Menü auf und holt es danach nach', () => {
+    const g = new Game(newState(0, 1)); for (let i = 0; i < 300; i++) { g.gain(g.activeUnits(), true); g.tick(1, 1); } g.offline(9 * 3600); const n = g.s.stage, all = g.s.mass.add(g.s.stau);
+    g.hold = true; for (let i = 0; i < 600; i++) g.tick(1, 0); expect(g.s.stage).toBe(n); expect(g.s.mass.add(g.s.stau).gt(all)).toBe(true);
+    g.hold = false; let t = 0; while (g.s.stage === n && t < 60) { g.tick(0.5, 0); t += 0.5; } expect(g.s.stage).toBe(n + 1); expect(t).toBeLessThan(15);
+  });
+  it('schenkt durch Neuladen keinen Fortschritt', () => {
+    const g = new Game(newState(0, 1)); for (let i = 0; i < 300; i++) { g.gain(g.activeUnits(), true); g.tick(1, 1); } g.offline(72 * 3600); while (g.s.stage < 3) g.tick(1, 0);
+    let s = serialize(g.s); const p = g.progress(); for (let i = 0; i < 60; i++) { const q = new Game(deserialize(s)); q.tick(0.016, 0); s = serialize(q.s); } expect(new Game(deserialize(s)).progress() - p).toBeLessThan(0.02);
   });
   it('stimmt geschlossen und offen überein', () => {
     const a = new Game(newState(0, 1)), b = new Game(newState(0, 1)); a.offline(1800); for (let i = 0; i < 1800; i++) b.tick(1); expect(a.s.matter.div(b.s.matter).toNumber()).toBeCloseTo(1, 1);

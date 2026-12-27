@@ -7,7 +7,7 @@ export const BAL = {
   /** Dauerrate ohne Finger, relativ zur aktiven Einsaugrate (ergibt zusammen aktiv : AFK = 3 : 1) */
   passive: 0.5,
   /** aktive Einheiten/s eines ordentlichen Spielers bei Grundwerten (Serie voll) */
-  activeUnits: 0.667,
+  activeUnits: 0.73,
   /** Anteile der Extras am Einsaugen, relativ zum Grundstrom (gemessen) */
-  field: { kette: 2.5, puls: 0.03, fern: 0.1, funkel: 0.04, perle: 0.03, perleSchatz: 1.6, bruch: 0.2 },
+  field: { kette: 2.5, puls: 0.03, fern: 0.1, funkel: 0.04, perle: 0.03, perleSchatz: 1.6, bruch: 0.2, klein: 1.4, gross: 0.8 },
 };

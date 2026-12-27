@@ -26,10 +26,10 @@ describe('Simulation und Spiel rechnen gleich', () => {
     leer: {}, sog: { s2: 10, s3: 8, s5: 5 }, serie: { e1: 20, e2: 8 }, wellen: { s7: 6, s9: 5 }, splitter: { e5: 6, e6: 12 }, perlen: { e7: 12 }, bruch: { s8: 8 },
     voll: { s2: 10, s3: 8, e1: 20, e2: 8, s5: 5, s7: 6, s9: 5, e5: 6, e6: 12, e7: 12, s8: 8, s6: 5, e3: 12, e8: 10, w1: 1, w1a: 8 },
   };
-  const make = (skills: Record<string, number>, st: number): Game => { const g = new Game(newState(0, 1)); g.s.stage = st; g.s.mass = d(10).pow(stage(st).lg + 0.4 * (stage(st + 1).lg - stage(st).lg)); g.s.skills = { ...skills }; g.refresh(); return g; };
+  const make = (skills: Record<string, number>, st: number, at = 0.4): Game => { const g = new Game(newState(0, 1)); g.s.stage = st; g.s.mass = d(10).pow(stage(st).lg + at * (stage(st + 1).lg - stage(st).lg)); g.s.skills = { ...skills }; g.refresh(); return g; };
   for (const [name, sk] of Object.entries(builds)) it('echtes Feld gegen Formel: ' + name, () => {
-    for (const st of [2, 5]) { let r = 0; for (const seed of [1, 2]) r += measure(make(sk, st), 120, seed) / make(sk, st).activeUnits() / 2; expect(r).toBeGreaterThan(0.8); expect(r).toBeLessThan(1.3); }
-  });
+    for (const st of [2, 5]) for (const at of [0.08, 0.4, 0.85]) { let r = 0; for (const seed of [1, 2]) r += measure(make(sk, st, at), 80, seed) / make(sk, st, at).activeUnits() / 2; expect(r, `Stufe ${st} bei ${at}`).toBeGreaterThan(0.78); expect(r, `Stufe ${st} bei ${at}`).toBeLessThan(1.25); }
+  }, 20000);
   it('aktiv ist mit jedem Aufbau und Weg grob dreimal so schnell wie AFK', () => {
     const ratio = (sk: Record<string, number>): number => { const g = make(sk, 6); return (g.activeUnits() + g.passiveUnits()) / g.passiveUnits(); };
     expect(ratio({})).toBeCloseTo(3, 5); const ruhe = { r1: 10, r2: 10, r4: 10 };

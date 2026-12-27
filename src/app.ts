@@ -221,6 +221,7 @@ export class App {
     const p = g.fieldParams(); this.slow = Math.max(0, this.slow - dt);
     const ts = this.slow > 0 ? 0.3 : 1;
     const inp = open ? { on: false, dx: 0, dy: 0 } : this.input;
+    g.hold = open;
     let left = dt * ts; while (left > 1e-5) { const s = Math.min(left, 1 / 40); this.handle(f.step(s, inp, p).slice()); left -= s; }
     g.tick(dt, f.swing); this.react(g.drain());
     this.energy += (Math.min(1, f.heat / 60) - this.energy) * Math.min(1, dt * 3); this.sound.energy = this.energy;
@@ -228,6 +229,7 @@ export class App {
     this.panelT += dt; if (this.panelT > 0.25) { this.panelT = 0; this.panelUpdate?.(); this.hud.slow(advice(g)); }
     if (inp.on) { this.idleT = Math.min(this.idleT, 0); } else this.idleT += dt;
     this.hud.finger(!open && ((g.s.stats.eaten < 12 && this.idleT > 1.2) || (g.s.tActive < 60 && this.idleT > 12)));
+    if (!open && !g.s.tips.includes('stau') && g.s.stau.gt(g.s.mass.mul(0.1))) { g.s.tips.push('stau'); this.hud.tip('Dein Kern holt auf', 'Angestaute Masse fließt ein. Einsaugen macht es schneller.'); }
     this.saveT += dt; if (this.saveT > 10) { this.saveT = 0; void this.save(); }
   }
   private measure(dt: number): void {

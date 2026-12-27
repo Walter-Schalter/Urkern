@@ -18,6 +18,7 @@ button:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
 .balken { height: 7px; margin-top: 4px; border-radius: 9px; background: #ffffff1f; overflow: hidden; position: relative; }
 .balken i { position: absolute; inset: 0; border-radius: 9px; background: linear-gradient(90deg, var(--b), var(--a)); transform-origin: left; transform: scaleX(var(--p, 0)); }
 .balken.fuenf::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(20% - 2px), #04060fb0 calc(20% - 2px) 20%); }
+.balken.holt i { background: linear-gradient(90deg, var(--b), var(--a), #fff, var(--a), var(--b)) 0 0 / 200% 100%; animation: holt 1.3s linear infinite; box-shadow: 0 0 12px var(--a); } @keyframes holt { from { background-position: 200% 0; } }
 .zahn { position: absolute; top: calc(8px + var(--st)); right: 8px; width: 44px; height: 44px; display: grid; place-items: center; opacity: .72; }
 
 .serie { position: absolute; left: 50%; top: calc(142px + var(--st)); transform: translateX(-50%) scale(calc(.8 + .5 * var(--h, 0))); opacity: var(--o, 0); text-align: center; color: var(--a); text-shadow: 0 0 18px color-mix(in srgb, var(--a) 60%, transparent), 0 2px 6px #000a; font-weight: 800; transition: opacity .3s; }
@@ -94,7 +95,7 @@ textarea { width: 100%; height: 92px; border-radius: 14px; background: #0006; co
 .netz line { stroke: #ffffff26; stroke-width: 2.5; } .netz line.an { stroke: var(--c); stroke-opacity: .75; stroke-width: 3.5; } .netz line.zu { stroke: #ffffff12; stroke-dasharray: 3 7; }
 .kn .k { fill: color-mix(in srgb, var(--c) 16%, #0a1122); stroke: color-mix(in srgb, var(--c) 55%, #0a1122); stroke-width: 2.5; }
 .kn .ring { fill: none; stroke: var(--c); stroke-width: 4; }
-.kn .t { fill: #f4f7ffe0; font: 700 13px system-ui, Roboto, sans-serif; text-anchor: middle; paint-order: stroke; stroke: #060a16; stroke-width: 4px; }
+.kn .t { fill: #f4f7ffe0; font: 700 15px system-ui, Roboto, sans-serif; text-anchor: middle; paint-order: stroke; stroke: #060a16; stroke-width: 4px; }
 .kn .s { fill: #fff; font: 800 13px system-ui, Roboto, sans-serif; text-anchor: middle; }
 .kn.kaufbar .k { fill: var(--c); stroke: #fff; animation: kauf 1.8s ease-in-out infinite; } .kn.kaufbar .sym { stroke: #06101a; } .kn.kaufbar .t { fill: #fff; }
 @keyframes kauf { 50% { fill-opacity: .72; } }
@@ -114,3 +115,4 @@ textarea { width: 100%; height: 92px; border-radius: 14px; background: #0006; co
 .zweige { display: flex; gap: 7px; } .zweige button { flex: 1; min-height: 44px; border-radius: 15px; font-size: 14px; font-weight: 800; color: var(--c); background: color-mix(in srgb, var(--c) 12%, transparent); border: 1.5px solid color-mix(in srgb, var(--c) 32%, transparent); }
 .zweige .mittig { flex: 0 0 48px; display: grid; place-items: center; }
 .heim { display: grid; gap: 14px; padding: 6px 0 20px; } .heimkern { display: grid; place-content: center; width: 212px; height: 212px; margin: 4px auto; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--b) 55%, transparent), color-mix(in srgb, var(--b) 12%, transparent) 62%, transparent 70%); animation: atmen 2.4s ease-in-out infinite; } .heimkern .gross { font-size: 36px; text-shadow: 0 2px 14px #000a; }
+@media (max-height: 700px) { .auswahl { gap: 6px; padding: 10px 13px; } .wirkung { min-height: 40px; } .wirkung p { display: none; } .auswahl .knopf { min-height: 46px; padding: 6px 12px; } .baum { gap: 7px; } .zweige button { min-height: 40px; } }

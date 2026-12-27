@@ -14,19 +14,19 @@ Erster Run, durchgehend aktiv (Minuten bis zur Stufe):
 
 | Molekül | Staubkorn | Kiesel | Meteorit | Asteroid | Mond | Gesteinsplanet | Käufe in 90 min | längste Kaufpause | längste Zeit ohne Neues |
 |---|---|---|---|---|---|---|---|---|---|
-| 3 | 8 | 15 | 24 | 35 | 48 | 65 | 123 | 1 min 40 s | 16 min |
+| 3 | 8 | 15 | 24 | 35 | 48 | 64 | 129 | 1 min 32 s | 10 min |
 
 Drei Tage ohne Urknall:
 
 | Spielertyp | Mond nach | Riesenplanet nach | längste aktive Kaufpause Tag 1 | Tag 1 bis 3 |
 |---|---|---|---|---|
-| Fast nur AFK | 1 Tag | 1 Tag 12 h | 2 min | 4 min |
-| 1 Stunde pro Tag | 5 h 39 min | 1 Tag | 2 min | 18 min |
-| Sehr intensiv | 48 min | 4 h 23 min | 14 min | 81 min |
+| Fast nur AFK | 1 Tag | 1 Tag 12 h | 1 min | 4 min |
+| 1 Stunde pro Tag | 5 h 39 min | 13 h 1 min | 2 min | 13 min |
+| Sehr intensiv | 48 min | 4 h 11 min | 15 min | 87 min |
 
 **Noch nicht erfüllt:** Die 5-Minuten-Grenze für Käufe hält nur im ersten Run (90 Minuten geprüft). Wer einen Run über viele Stunden streckt, landet darüber, bei sehr intensivem Spiel schon am ersten Tag. Lösen soll das der Urknall in Phase 4. Ab dann prüft die Simulation die Grenze über alle 90 Tage und bricht sonst mit Fehler ab.
 
-Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld auch mit gekauften Skills (0,8- bis 1,3-fach). Aktiv ist je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen.
+Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,78- bis 1,25-fach, gemessen 0,82- bis 1,20-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist.
 
 ## Offen
 1. Prüftor Phase 2 abschließen

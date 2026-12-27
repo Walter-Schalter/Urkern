@@ -35,7 +35,7 @@ export class Sim {
   }
   play(sec: number, dt = 2): void {
     for (let t = 0; t < sec; t += dt) {
-      this.g.gain(this.g.activeUnits() * dt); this.g.tick(dt, 1); this.active += dt; this.total += dt; this.events();
+      this.g.gain(this.g.activeUnits() * dt, true); this.g.tick(dt, 1); this.active += dt; this.total += dt; this.events();
       if (this.g.s.stage < 1) this.lastBuy = this.active; // vorher gibt es noch keinen Skilltree
       const gap = this.active - this.lastBuy, nw = this.active - this.lastNew;
       if (gap > this.log.maxGap) { this.log.maxGap = gap; this.log.maxGapAt = this.active; } if (nw > this.log.maxNew) { this.log.maxNew = nw; this.log.maxNewAt = this.active; }

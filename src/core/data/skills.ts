@@ -89,7 +89,7 @@ const WEGE: Skill[] = [
 /** Zweige strahlenförmig um den Urfunken */
 function build(): Skill[] {
   const out: Skill[] = [{ id: 'ur', name: 'Urfunke', text: 'Der Anfang von allem.', br: 2, x: 0, y: 0, req: [], fx: { kraft: 1.5 }, lg: 0.72, g: 0.0, max: 1, stage: 1 }];
-  const place = (br: number, d: number, s: number): [number, number] => { const a = (br * 60 - 90 - 60) * Math.PI / 180, r = 44 + d * 92; return [Math.cos(a) * r - Math.sin(a) * s * 66, Math.sin(a) * r + Math.cos(a) * s * 66]; };
+  const place = (br: number, d: number, s: number): [number, number] => { const a = (br * 60 - 90 - 60) * Math.PI / 180, r = 40 + d * 104; return [Math.cos(a) * r - Math.sin(a) * s * 78, Math.sin(a) * r + Math.cos(a) * s * 78]; };
   B.forEach((rows, br) => { for (const [id, name, text, d, s, req, fx, lg, g, max, stage, weg] of rows) { const [x, y] = place(br, d, s); out.push({ id, name, text, br, x, y, req: req.split(' '), fx, lg, g: max === 0 ? rise(fx, g) : g, max, stage, ...(weg ? { weg } : {}) }); } });
   WEGE.forEach((w) => { const i = Number(w.id[1]), sub = w.id.length === 2 ? 0 : w.id[2] === 'a' ? 1 : 2; const [x, y] = place(w.br, [4, 5, 6][sub]!, i === 1 ? 2.6 : i === 2 ? 1.5 : -1.5); out.push({ ...w, x, y, g: w.max === 0 ? rise(w.fx, w.g) : w.g }); });
   return out;

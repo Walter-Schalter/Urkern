@@ -45,7 +45,7 @@ export class Hud {
     txt(this.mat, fmt(s.matter)); txt(this.rate, '+' + fmt(g.matterPerSec(), 1) + ' / s');
     txt(this.goalA, stage(s.stage).name); txt(this.goalB, goalText(g));
     const p = g.progress(); this.shown += (p - this.shown) * Math.min(1, dt * 7); if (Math.abs(p - this.shown) > 0.5) this.shown = p;
-    css(this.bar, '--p', this.shown.toFixed(3));
+    css(this.bar, '--p', this.shown.toFixed(3)); cls(this.bar, 'holt', s.stau.gt(s.mass.mul(0.02)));
     css(this.sBox, '--o', heat > 5 && s.stage >= 1 ? '1' : '0'); css(this.sBox, '--h', Math.min(1, heat / 60).toFixed(2)); txt(this.sN, fmtMult(bonus));
     if (this.tipT > 0) { this.tipT -= dt; if (this.tipT <= 0) this.tipBox.classList.remove('an'); }
     else if (this.queue.length) { const q = this.queue.shift()!; this.tipBox.replaceChildren(h('b', null, q.a), q.b); this.tipBox.classList.add('an'); this.tipT = 5.5; }

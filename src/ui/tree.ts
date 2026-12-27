@@ -8,7 +8,7 @@ const el = (n: string, a: Record<string, string | number>): SVGElement => { cons
 export class TreeMap {
   readonly root = h('div.karte.fang');
   private svg = el('svg', { class: 'netz' }) as SVGSVGElement; private g = el('g', {}); private lines = el('g', {}); private dots = el('g', {});
-  private els = new Map<string, { g: SVGElement; ring: SVGElement; welle: SVGElement; txt: SVGElement; sub: SVGElement }>();
+  private els = new Map<string, { g: SVGElement; ring: SVGElement; welle: SVGElement; sym: SVGElement; txt: SVGElement; sub: SVGElement }>();
   private wires: { a: string; b: string; e: SVGElement }[] = [];
   private tx = 0; private ty = 0; private k = 1; private ptrs = new Map<number, { x: number; y: number; sx: number; sy: number }>(); private moved = 0; private pinch = 0;
   constructor(private pick: (id: string) => void, private min = 0.35, private deco?: (g: SVGElement) => void) {
@@ -35,12 +35,12 @@ export class TreeMap {
     if (best) this.pick(best);
   }
   private zoom(f: number, cx: number, cy: number): void { const b = this.root.getBoundingClientRect(), k = Math.max(this.min, Math.min(1.8, this.k * f)), q = k / this.k; this.tx = cx - b.left - (cx - b.left - this.tx) * q; this.ty = cy - b.top - (cy - b.top - this.ty) * q; this.k = k; }
-  /** alles Sichtbare ins Bild holen */
-  fit(): void {
-    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const n of this.nodes.values()) if (n.state !== 'zu' && n.state !== 'gesperrt') { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
-    if (x0 > x1) return; const b = this.root.getBoundingClientRect(), k = Math.max(0.64, Math.min(1, b.width / (x1 - x0 + 130), b.height / (y1 - y0 + 130))); this.center((x0 + x1) / 2, (y0 + y1) / 2, k);
+  /** Sichtbares ins Bild holen: alles oder nur die genannten Knoten */
+  fit(ids?: string[], min = 0.66): void {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const n of this.nodes.values()) if (ids ? ids.includes(n.id) && n.state !== 'zu' : n.state !== 'zu' && n.state !== 'gesperrt') { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+    if (x0 > x1) return; const b = this.root.getBoundingClientRect(), k = Math.max(min, Math.min(1, b.width / (x1 - x0 + 130), b.height / (y1 - y0 + 110))); this.center((x0 + x1) / 2, (y0 + y1) / 2 + 8, k);
   }
-  focus(ids: string[]): void { const l = ids.map((i) => this.nodes.get(i)).filter((n) => !!n && n.state !== 'zu') as TreeNode[]; if (l.length) this.center(l.reduce((a, n) => a + n.x, 0) / l.length, l.reduce((a, n) => a + n.y, 0) / l.length, 0.9); }
   /** Kauf: Licht läuft die Verbindung entlang und der Knoten schlägt eine Welle */
   bought(id: string): void {
     const e = this.els.get(id); if (!e) return; e.welle.setAttribute('class', 'welle'); void (e.g as SVGGraphicsElement).getBoundingClientRect(); e.welle.setAttribute('class', 'welle an');
@@ -48,7 +48,7 @@ export class TreeMap {
   }
   private apply(): void {
     // Die Karte lässt sich nie ganz aus dem Bild schieben
-    const b = this.root.getBoundingClientRect(); this.tx = Math.max(60 - 600 * this.k, Math.min(b.width - 60 + 600 * this.k, this.tx)); this.ty = Math.max(60 - 600 * this.k, Math.min(b.height - 60 + 600 * this.k, this.ty));
+    const b = this.root.getBoundingClientRect(); this.tx = Math.max(60 - 700 * this.k, Math.min(b.width - 60 + 700 * this.k, this.tx)); this.ty = Math.max(60 - 700 * this.k, Math.min(b.height - 60 + 700 * this.k, this.ty));
     this.g.setAttribute('transform', `translate(${this.tx.toFixed(1)} ${this.ty.toFixed(1)}) scale(${this.k.toFixed(3)})`);
   }
   center(x: number, y: number, k = this.k): void { const b = this.root.getBoundingClientRect(); this.k = k; this.tx = b.width / 2 - x * k; this.ty = b.height / 2 - y * k; this.apply(); }
@@ -59,13 +59,14 @@ export class TreeMap {
       let e = this.els.get(n.id);
       if (!e) {
         const g = el('g', { transform: `translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})` }), body = el('circle', { r: n.r, class: 'k' }), ring = el('circle', { r: n.r + 5, class: 'ring', transform: 'rotate(-90)', pathLength: 100 });
-        const t = el('text', { y: n.r + 24, class: 't' }), q = n.r * 0.74, sub = el('text', { x: q, y: q + 4.5, class: 's' }), z = n.r / 15;
+        const t = el('text', { y: n.r + 26, class: 't' }), q = n.r * 0.74, sub = el('text', { x: q, y: q + 4.5, class: 's' }), z = n.r / 15;
         const sym = el('path', { d: iconPath(n.icon), class: 'sym', transform: `scale(${z.toFixed(2)}) translate(-12 -12)` }), welle = el('circle', { r: n.r, class: 'welle' }); add(g, [welle, ring, body, sym, el('circle', { cx: q, cy: q, r: 11.5, class: 'marke' }), sub, t]); this.dots.append(g);
         for (const r of n.req) { const w = el('line', {}); this.lines.append(w); this.wires.push({ a: r, b: n.id, e: w }); }
-        e = { g, ring, welle, txt: t, sub }; this.els.set(n.id, e);
+        e = { g, ring, welle, sym, txt: t, sub }; this.els.set(n.id, e);
       }
       const old = this.nodes.get(n.id);
       if (!old || old.state !== n.state || !old.sub !== !n.sub || this.selOld !== this.sel) { e.g.setAttribute('class', 'kn ' + n.state + (n.id === this.sel ? ' sel' : '') + (n.sub ? '' : ' ohne')); (e.g as unknown as HTMLElement).style.setProperty('--c', n.col); }
+      if (old && old.icon !== n.icon) e.sym.setAttribute('d', iconPath(n.icon));
       if (!old || old.label !== n.label) e.txt.textContent = n.label; if (!old || old.sub !== n.sub) e.sub.textContent = n.sub;
       const f = Math.round(n.frac * 100); if (!old || Math.round(old.frac * 100) !== f) e.ring.setAttribute('stroke-dasharray', `${f} 100`);
       this.nodes.set(n.id, n);

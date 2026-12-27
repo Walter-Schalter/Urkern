@@ -7,7 +7,7 @@ import { sheet } from './sheet';
 import { TreeMap, TreeNode } from './tree';
 
 const num = (x: number): string => fmt(x, 2);
-const pct = (x: number): string => (x < 0 ? '' : '+') + (Math.round(x * 1000) / 10).toString().replace('.', ',') + ' %';
+const pct = (x: number): string => (x < 0 ? '' : '+') + (Math.round(x * 1000) / 10).toString().replace('.', ',') + '\u00a0%';
 export function fxText(k: FxKey, v: number, lvl: number, endless: boolean): string {
   if (MUL.has(k)) { const l = lvl * Math.log10(v) + (endless && (k === 'kraft' || k === 'materie') ? Math.floor(lvl / JUMP) * JUMP_LG : 0); return `${FX_NAME[k]} ×${l > 6 ? fmt(Decimal.pow(10, l)) : num(10 ** l)}`; }
   if (k === 'plaetze') return `${FX_NAME[k]} +${v * lvl}`;
@@ -18,6 +18,7 @@ const visible = (k: Skill, app: App): boolean => k.br < 4 || app.game.s.stage >=
 
 /** Symbol nach der wichtigsten Wirkung */
 const ICON: Partial<Record<FxKey, string>> = { funkelWert: 'funkel', perlenWert: 'perle', groesse: 'glueck', mutation: 'glueck', welt: 'welt', plaetze: 'welt' };
+const OWN: Record<string, string> = { ur: 'sonne', s4: 'dicht', e4: 'finger', m2: 'presse', m6: 'atom', m3: 'filter', m5: 'flamme', m8: 'tausch', r3: 'ruhe', r2: 'wolke', r4: 'wind', r5: 'schlaf', w1: 'aktiv', w1b: 'flamme', w2: 'afk', w2a: 'wolke', w2b: 'schlaf' };
 export const fxIcon = (fx: Partial<Record<FxKey, number>>): string => { const k = Object.keys(fx)[0] as FxKey; return ICON[k] ?? k; };
 
 export function openSkills(app: App): void {
@@ -29,13 +30,13 @@ export function openSkills(app: App): void {
   const name = h('b'), info = h('span'), eff = h('div.wirkung'), buy = h('button.knopf.stark'), all = h('button.knopf', { onclick: () => { const before = { ...g.s.skills }, n = g.buyAll(); if (n) { for (const k of SKILLS) if (g.level(k.id) > (before[k.id] ?? 0)) map.bought(k.id); app.sound.buy(n > 4); app.vibePub(20); upd(); } } }, 'Alles kaufen');
   const card = h('div.auswahl', null, h('div.kopfz', null, name, info), eff, h('div.reihe', null, all, buy));
   buy.onclick = () => { if (!sel) return; if (sel.weg && g.skillState(sel) === 'kaufbar' && sure !== sel.id) { sure = sel.id; upd(); return; } if (g.buySkill(sel.id)) { map.bought(sel.id); app.sound.buy((g.level(sel.id) % JUMP === 0 && sel.max === 0) || !!sel.weg); app.vibePub(18); if (g.skillState(sel) === 'voll') sel = g.cheapest() ?? sel; buy.animate([{ transform: 'scale(1.06)' }, { transform: 'none' }], 160); upd(); } };
-  const zweige = h('div.zweige', null, ...BRANCHES.slice(0, 4).map((b, i) => { const e = h('button', { onclick: () => { app.sound.tap(); map.focus(SKILLS.filter((k) => k.br === i && k.id !== 'ur').map((k) => k.id)); } }, b.name); css(e, '--c', b.col); return e; }),
+  const zweige = h('div.zweige', null, ...BRANCHES.slice(0, 4).map((b, i) => { const e = h('button', { onclick: () => { app.sound.tap(); map.fit(SKILLS.filter((k) => k.br === i && k.id !== 'ur').map((k) => k.id), 0.5); } }, b.name); css(e, '--c', b.col); return e; }),
     h('button.mittig', { 'aria-label': 'Ganzen Baum zeigen', onclick: () => map.fit() }, icon('mitte')));
   let sure = '';
   sh.body.append(zweige, map.root, card);
   const nodes = (): TreeNode[] => SKILLS.filter((k) => visible(k, app)).map((k) => {
     const st = g.skillState(k), l = g.level(k.id);
-    return { id: k.id, x: k.x, y: k.y, col: k.id === 'ur' ? '#ffffff' : BRANCHES[k.br]!.col, r: k.id === 'ur' ? 34 : k.weg ? 32 : k.max === 0 ? 28 : 24, req: k.req, icon: fxIcon(k.fx), label: st === 'zu' ? '' : k.name, sub: st === 'zu' ? '' : st === 'voll' ? '✓' : l ? String(l) : st === 'stufe' ? '…' : '',
+    return { id: k.id, x: k.x, y: k.y, col: k.id === 'ur' ? '#ffffff' : BRANCHES[k.br]!.col, r: k.id === 'ur' ? 34 : k.weg ? 32 : k.max === 0 ? 28 : 24, req: k.req, icon: st === 'stufe' || st === 'weg' ? 'schloss' : OWN[k.id] ?? fxIcon(k.fx), label: st === 'zu' ? '' : k.name, sub: st === 'zu' ? '' : st === 'voll' ? '✓' : l ? String(l) : st === 'stufe' ? '…' : '',
       state: st === 'stufe' || st === 'weg' ? 'gesperrt' : st, frac: k.max ? l / k.max : Math.min(1, (l % JUMP) / JUMP + (l ? 0.001 : 0)) };
   });
   const upd = (): void => {

@@ -44,7 +44,9 @@ async function spiel() {
   // AFK: Seite versteckt lassen und Uhr zwei Stunden vorstellen
   await p.evaluate(async () => { const u = window.__urkern; await u.save(); u.offset = 7200e3; u.comeBack(); }); await p.waitForSelector('.blatt.an'); const x = await st(p);
   ok('AFK bringt Ertrag und Zusammenfassung', x.lg > w.lg && x.t > w.t + 7000, `Stufe ${w.stage} → ${x.stage}`);
-  await p.waitForTimeout(500); await p.screenshot({ path: '.shots/rueckkehr.png' }); await p.locator('.blatt .knopf.stark').tap(); await p.waitForTimeout(400); ok('Zusammenfassung schließt', await p.locator('.blatt').count() === 0);
+  await p.waitForTimeout(2500); const zu = await st(p); await p.screenshot({ path: '.shots/rueckkehr-bot.png' }); await p.locator('.blatt .knopf.stark').tap(); await p.waitForTimeout(400); ok('Zusammenfassung schließt', await p.locator('.blatt').count() === 0);
+  const auf = await p.waitForFunction((n) => window.__urkern.game.s.stage > n, zu.stage, { timeout: 15000 }).then(() => true, () => false);
+  ok('Aufstieg wartet, bis man hinsieht', zu.stage === x.stage && auf, `Stufe ${x.stage} bleibt hinter dem Fenster, danach ${(await st(p)).stage}`);
   // Uhr zurück
   await p.evaluate(async () => { const u = window.__urkern; u.offset = -9e8; u.comeBack(); await u.save(); }); const y = await st(p); ok('Uhr rückwärts schadet nicht', y.lg >= x.lg - 1e-9);
   // Offline-Start
