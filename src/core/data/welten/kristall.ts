@@ -1,7 +1,7 @@
 import { GEHEIM, type FamDef } from '../welt';
 
 export const kristall: FamDef = {
-  id: 'kristall', name: 'Kristall', col: '#c89aff', ab: 4, welten: [
+  id: 'kristall', name: 'Kristall', col: '#c89aff', ab: 6, welten: [
     ['geode', 'Innenreich', 'Außen Kartoffel, innen Königssaal.', 0],
     ['brillant', 'Hochkaräter', 'Achtundfünfzig Seiten, und jede hält sich für die schönste.', 0],
     ['bismut', 'Treppenbunt', 'Baut seit Ewigkeiten an derselben Treppe und streicht sie täglich neu.', 0],

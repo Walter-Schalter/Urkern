@@ -1,7 +1,7 @@
 import { type FamDef, GEHEIM } from '../welt';
 
 export const papier: FamDef = {
-  id: 'papier', name: 'Papier', col: '#f4ecd8', ab: 6, welten: [
+  id: 'papier', name: 'Papier', col: '#f4ecd8', ab: 9, welten: [
     ['knuellball', 'Knüllball', 'Die Idee war gut, nur der dritte Satz nicht.', 0],
     ['faltboot', 'Faltboot', 'Gefaltet aus der Zeitung von gestern, unterwegs nach morgen.', 0],
     ['buecherturm', 'Bücherturm', 'Unten wohnt ein Krimi, oben wird schon seit Stunden vorgelesen.', 0],

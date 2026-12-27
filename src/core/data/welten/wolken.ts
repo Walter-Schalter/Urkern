@@ -1,7 +1,7 @@
 import { GEHEIM, type FamDef } from '../welt';
 
 export const wolken: FamDef = {
-  id: 'wolken', name: 'Wolken', col: '#d8e8ff', ab: 9, welten: [
+  id: 'wolken', name: 'Wolken', col: '#d8e8ff', ab: 11, welten: [
     ['waesche', 'Waschtag', 'Frisch gewaschene Wolken, bitte erst morgen wieder regnen.', 0],
     ['regenbogen', 'Brückentag', 'Zwei Wolken, eine bunte Brücke, und niemand muss heute arbeiten.', 0],
     ['ballon', 'Gondelglück', 'Fährt, wohin der Wind will, und findet das genau richtig.', 0],

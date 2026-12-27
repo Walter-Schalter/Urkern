@@ -1,7 +1,7 @@
 import { type FamDef, GEHEIM } from '../welt';
 
 export const stadt: FamDef = {
-  id: 'stadt', name: 'Städte', col: '#7ad8ff', ab: 8, welten: [
+  id: 'stadt', name: 'Städte', col: '#7ad8ff', ab: 10, welten: [
     ['lichtermeer', 'Lichtermeer', 'Hier macht nie jemand als Letzter das Licht aus.', 0],
     ['waescheleine', 'Wäscheleine', 'Drei Häuser, die sich nur über Socken unterhalten.', 0],
     ['budenzauber', 'Budenzauber', 'Sieben Buden, tausend Lichter und nie passendes Kleingeld.', 0],

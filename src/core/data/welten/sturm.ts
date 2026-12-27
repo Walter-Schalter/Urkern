@@ -1,7 +1,7 @@
 import { GEHEIM, type FamDef } from '../welt';
 
 export const sturm: FamDef = {
-  id: 'sturm', name: 'Sturm', col: '#8ab0ff', ab: 5, welten: [
+  id: 'sturm', name: 'Sturm', col: '#8ab0ff', ab: 7, welten: [
     ['grollkugel', 'Grollkugel', 'Grummelt den ganzen Tag und meint es gar nicht so.', 0],
     ['tornado', 'Drehwurm', 'Sammelt Häuser, Bäume und eine Kuh. Der Kuh gefällt es.', 0],
     ['schirm', 'Schirmherr', 'Oben schüttet es, unten ist Kaffeezeit.', 0],

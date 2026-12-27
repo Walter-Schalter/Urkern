@@ -1,5 +1,6 @@
 import type { Game } from './game';
 import { fmt, lg } from './num';
+import { BAL } from './balance';
 import { stage } from './data/stages';
 
 /** Genau ein nächstes Ziel und ein freundlicher Hinweis, was gerade am meisten bringt */
@@ -9,6 +10,8 @@ export const goalText = (g: Game): string => 'Ziel: ' + stage(g.s.stage + 1).nam
 export function advice(g: Game): Advice {
   if (g.s.stage < 1) return { text: '', panel: '' };
   if (g.nebelZahl > 0 && g.s.stats.nebel === 0) return { text: 'Deine ersten Nebel warten', panel: 'welten', now: true };
+  if (g.urBereit() && g.urFaktor() >= BAL.urknall.rat) return { text: `Urknall: ×${g.urFaktor().toFixed(1).replace('.', ',')} für immer`, panel: 'urknall', now: true };
+  if (g.s.urknalle > 0) { const k = g.naechsterStern(); if (k && g.sternState(k) === 'kaufbar') return { text: `Stern ${k.name} ist bezahlbar`, panel: 'sterne', now: true }; }
   if (g.nebelZahl >= 12) return { text: `${g.nebelZahl} Nebel sind bereit`, panel: 'welten', now: true };
   const c = g.cheapest();
   if (c?.weg && g.level(c.id) === 0 && g.skillState(c) === 'kaufbar') return { text: 'Du kannst deinen Weg wählen', panel: 'skills', now: true };

@@ -9,11 +9,13 @@ export const BAL = {
   /** aktive Einheiten/s eines ordentlichen Spielers bei Grundwerten (Serie voll) */
   activeUnits: 0.73,
   /** Anteile der Extras am Einsaugen, relativ zum Grundstrom (gemessen) */
-  field: { kette: 2.1, puls: 0.03, fern: 0.1, funkel: 0.032, perle: 0.03, perleSchatz: 1.6, bruch: 0.2, flut: 0.26, ring: 0.24, eruption: 0.16, klein: 1.32, gross: 0.7 },
+  field: { kette: 2.1, puls: 0.03, fern: 0.1, funkel: 0.032, perle: 0.03, perleSchatz: 1.6, bruch: 0.2, flut: 0.26, ring: 0.24, eruption: 0.16, funkenJe: 0.032, klein: 1.32, gross: 0.7 },
   /** Ertrag je Stärkepunkt einer eingesetzten Welt */
   welt: 0.02,
-  /** Nebel je Sekunde: aktiv etwa alle 55 s, in Ruhe etwa alle 8 min; Weltkeime aktiv alle 4 min */
-  nebelAktiv: 1 / 60, nebelRuhe: 1 / 500, keim: 1 / 240,
+  /** Nebel je Sekunde: aktiv etwa alle 55 s, in Ruhe etwa alle 15 min; Weltkeime aktiv alle 4 min */
+  nebelAktiv: 1 / 60, nebelRuhe: 1 / 900, keim: 1 / 240,
+  /** Urknall, siehe urknall.ts. stunde und max = dauerhafter Gewinn (log10) nach einem üblichen Run (lauf Sekunden) und höchstens; a, b, jung, reif = erwartete Masse */
+  urknall: { a: 14.7, b: 2.5, jung: 7.5, reif: 0.28, steil: 0.3, stunde: 0.31, max: 0.6, zeit: 5.1, lauf: 1700, nach: 0.5, lohn: 0.9, wuchs: 1.2, widerhall: 0.04, /** ab diesem Faktor möglich, ab diesem empfohlen */ moeglich: 1.35, rat: 2.5, plaetze: 3 },
   /** Verkaufswert in Sekunden der Ruhe-Rate */
   verkauf: 9,
 };

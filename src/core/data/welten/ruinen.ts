@@ -1,7 +1,7 @@
 import { GEHEIM, type FamDef } from '../welt';
 
 export const ruinen: FamDef = {
-  id: 'ruinen', name: 'Ruinen', col: '#d8c49a', ab: 6, welten: [
+  id: 'ruinen', name: 'Ruinen', col: '#d8c49a', ab: 8, welten: [
     ['saeulenrund', 'Säulenrund', 'Das Dach ist weg, dafür schaut jetzt der Himmel persönlich vorbei.', 0],
     ['stufentempel', 'Stufentempel', 'Vierhundert Stufen bis zum Licht. Der Efeu hat es schon geschafft.', 0],
     ['steinkreis', 'Steinkreis', 'Niemand weiß, wozu er gut war. Die Steine tuscheln noch darüber.', 0],

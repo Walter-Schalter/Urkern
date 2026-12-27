@@ -1,7 +1,7 @@
 import { type FamDef, GEHEIM } from '../welt';
 
 export const spielzeug: FamDef = {
-  id: 'spielzeug', name: 'Spielzeug', col: '#ffe05a', ab: 6, welten: [
+  id: 'spielzeug', name: 'Spielzeug', col: '#ffe05a', ab: 8, welten: [
     ['kloetzchen', 'Klötzchenburg', 'Steht seit heute früh. Bitte nicht niesen.', 0],
     ['entenruh', 'Entenruh', 'Eine Ente, ein Zuber, und draußen kann die Welt warten.', 0],
     ['murmelglanz', 'Murmelglanz', 'Im Glas dreht sich ein Sturm, den man in die Tasche stecken kann.', 0],

@@ -1,7 +1,7 @@
 import { GEHEIM, type FamDef } from '../welt';
 
 export const ozean: FamDef = {
-  id: 'ozean', name: 'Ozean', col: '#4ac8ff', ab: 4, welten: [
+  id: 'ozean', name: 'Ozean', col: '#4ac8ff', ab: 5, welten: [
     ['riff', 'Rifftrubel', 'Hier hat jede Koralle fünf Nachbarn und keine Geheimnisse.', 0],
     ['kugelfisch', 'Stachelrund', 'Bitte nicht erschrecken, sonst wird er noch größer.', 0],
     ['flasche', 'Flaschenpost', 'Jemand hat das halbe Meer verkorkt, damit es nicht ausläuft.', 0],

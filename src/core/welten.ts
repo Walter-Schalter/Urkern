@@ -8,7 +8,8 @@ export interface Welt { i: number; w: string; g: number; m: number[]; n: number;
 /** Albumeintrag: gefundene Größen und Mutationen als Bits */
 export interface AlbumE { g: number; m: number; n: number }
 export interface Fund { id: number; w: string; g: number; m: number[]; neuW: boolean; neuG: boolean; neuM: boolean; /** Wucht der Animation 0..4, 4 = Void */ stufe: number }
-export interface Glueck { glueck: number; groesse: number; mutation: number; doppel?: number }
+export interface Glueck { glueck: number; groesse: number; mutation: number; /** Chance auf eine zweite Mutation */ doppel?: number;
+  /** Regeln vom Sternenhimmel */ keinTiny?: boolean; zweiWurf?: boolean; neugier?: boolean; geduld?: boolean; fluestern?: boolean }
 
 const bit = (n: number): number => 1 << n;
 export const bits = (n: number): number => { let c = 0; while (n) { n &= n - 1; c++; } return c; };
@@ -27,7 +28,7 @@ export const wunschname = (x: { w: string; g: number; m: number[] }): string => 
 export const grundPlaetze = (stufe: number): number => (stufe < 3 ? 0 : 3 + Math.floor((Math.min(stufe, 19) - 3) / 2));
 /** Wahrscheinlichkeiten nach Glück, zum Nachlesen und zum Ziehen */
 export const chanceSelten = (gl: number, da: (r: number) => boolean = () => true): number[] => { const e = [0, 0.45, 0.8, 1, 1.15, 1.25]; const w = e.map((x, r) => (da(r) ? SELTEN[r]!.w * Math.pow(gl, x) : 0)), s = w.reduce((a, b) => a + b, 0) || 1; return w.map((x) => x / s); };
-export const chanceGroesse = (gl: number): number[] => { const e = [-0.4, 0, 0.5, 0.8, 1, 1.1]; const w = GROESSEN.map((x, i) => x.w * Math.pow(gl, e[i]!)), s = w.reduce((a, b) => a + b, 0); return w.map((x) => x / s); };
+export const chanceGroesse = (gl: number, keinTiny = false): number[] => { const e = [-0.4, 0, 0.5, 0.8, 1, 1.1]; const w = GROESSEN.map((x, i) => (keinTiny && i === 0 ? 0 : x.w * Math.pow(gl, e[i]!))), s = w.reduce((a, b) => a + b, 0); return w.map((x) => x / s); };
 export const MUT_GRUND = 0.07;
 export const chanceMutation = (gl: number): number => Math.min(0.6, MUT_GRUND * gl);
 const MUT_W = MUTATIONEN.filter((m) => !m.geheim).reduce((a, m) => a + m.w, 0);
@@ -35,18 +36,16 @@ export const anteilMutation = (id: number): number => (MUT[id]?.geheim ? 0 : MUT
 
 const zieh = (z: Rng, p: number[]): number => { let t = z.next(); for (let i = 0; i < p.length; i++) { t -= p[i]!; if (t < 0) return i; } return p.findIndex((x) => x > 0); };
 const GEHEIM_CHANCE = 0.0012;
-/** So weit über dem Erwarteten greift der Pechschutz */
-const GEDULD = 1.9;
 /** Eine Welt ziehen. Alle Zufälle kommen aus z, damit Tests und Simulation dasselbe rechnen. */
 export function ziehe(s: State, z: Rng, gl: Glueck): { w: string; g: number; m: number[] } {
-  const offen = FAMILIEN.filter((f) => f.ab <= s.bestStage), da = offen.flatMap((f) => f.welten.map(([id, , , r]) => ({ id: `${f.id}.${id}`, r }))).filter((w) => w.r !== GEHEIM);
+  const GEDULD = gl.geduld ? 1.2 : 1.9, offen = FAMILIEN.filter((f) => f.ab <= s.bestStage), da = offen.flatMap((f) => f.welten.map(([id, , , r]) => ({ id: `${f.id}.${id}`, r }))).filter((w) => w.r !== GEHEIM);
   const p = chanceSelten(gl.glueck, (r) => da.some((w) => w.r === r)); let r = zieh(z, p);
   // Pechschutz: zu lange nichts Seltenes gibt den nächsten Fund dieser Güte sicher
   for (let k = 2; k <= 5; k++) { const q = p.slice(k).reduce((a, b) => a + b, 0); if (q > 0 && (s.pech[k] ?? 0) + 1 > GEDULD / q && r < k) { r = k; while (r < 5 && !p[r]) r++; } }
   for (let k = 2; k <= 5; k++) s.pech[k] = r >= k ? 0 : (s.pech[k] ?? 0) + 1;
-  const pool = da.filter((w) => w.r === r); let w = z.pick(pool).id; if (s.album[w] && z.chance(0.45)) w = z.pick(pool).id;
-  const gh = offen.flatMap((f) => f.welten.filter((x) => x[3] === GEHEIM).map(([id]) => `${f.id}.${id}`)); if (gh.length && z.chance(GEHEIM_CHANCE * gl.glueck)) w = z.pick(gh);
-  const g = zieh(z, chanceGroesse(gl.groesse)), m: number[] = [], pm = chanceMutation(gl.mutation);
+  const pool = da.filter((w) => w.r === r); let w = z.pick(pool).id; for (let k = gl.neugier ? 3 : 1; k > 0 && s.album[w] && z.chance(gl.neugier ? 0.8 : 0.45); k--) w = z.pick(pool).id;
+  const gh = offen.flatMap((f) => f.welten.filter((x) => x[3] === GEHEIM).map(([id]) => `${f.id}.${id}`)); if (gh.length && z.chance(GEHEIM_CHANCE * gl.glueck * (gl.fluestern ? 2.5 : 1))) w = z.pick(gh);
+  const wurf = (): number => zieh(z, chanceGroesse(gl.groesse, gl.keinTiny)), g = gl.zweiWurf ? Math.max(wurf(), wurf()) : wurf(), m: number[] = [], pm = chanceMutation(gl.mutation);
   if (z.chance(pm) || (s.pech[6] ?? 0) + 1 > GEDULD / pm) { m.push(MUTATIONEN.filter((x) => !x.geheim)[zieh(z, MUTATIONEN.filter((x) => !x.geheim).map((x) => x.w / MUT_W))]!.id); s.pech[6] = 0; if (gl.doppel && z.chance(gl.doppel)) { const n = zieh(z, MUTATIONEN.filter((x) => !x.geheim).map((x) => x.w / MUT_W)), id = MUTATIONEN.filter((x) => !x.geheim)[n]!.id; if (id !== m[0]) m.push(id); } } else s.pech[6] = (s.pech[6] ?? 0) + 1;
   return { w, g, m };
 }
@@ -75,5 +74,5 @@ export function einzeln(s: State, id: number): Welt | null {
 export const ALBUM_BONUS = { welt: 0.02, groesse: 0.004, mutation: 0.01 };
 export const albumBonus = (s: State): number => { let b = 0; for (const a of Object.values(s.album)) b += (a.n ? ALBUM_BONUS.welt : 0) + ALBUM_BONUS.groesse * bits(a.g) + ALBUM_BONUS.mutation * bits(a.m); return b; };
 export const albumZahl = (s: State): { arten: number; eintraege: number } => { let a = 0, e = 0; for (const x of Object.values(s.album)) if (x.n) { a++; e += 1 + bits(x.g) + bits(x.m); } return { arten: a, eintraege: e }; };
-export const nebelArt = (z: Rng): number => zieh(z, NEBEL.map((n) => n.w / 100));
+export const nebelArt = (z: Rng, besser = 1): number => { const w = NEBEL.map((n, i) => (i ? n.w * besser : n.w)), s = w.reduce((a, b) => a + b); return zieh(z, w.map((x) => x / s)); };
 export const alleWelten = (): number => WELTEN.length;

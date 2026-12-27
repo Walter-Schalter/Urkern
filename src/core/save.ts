@@ -25,6 +25,8 @@ const MIGRATIONS: Record<number, (s: Json) => void> = {
   2: (s) => { s.stufeT = 180; },
   // 3 → 4: Welten. Fehlende Felder füllt fill(); wer schon weiter ist, bekommt ein paar Nebel zum Start
   3: (s) => { if (Number(s.stage) >= 3) s.nebel = [5, 1, 0]; },
+  // 4 → 5: Urknall. Fehlende Felder füllt fill()
+  4: () => {},
 };
 
 export function deserialize(text: string): State {

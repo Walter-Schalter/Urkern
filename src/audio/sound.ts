@@ -117,6 +117,22 @@ export class Sound {
     this.tone(this.sfx, 190, t, 0.22, v, 'sine', { to: 84 }); this.tone(this.sfx, this.hz(this.deg(4)), t, 0.3, v * 0.3, 'triangle', { fm: 0.6, ratio: 1.41 });
     if (crack) this.hiss(t, 0.16, 0.3, 2400, 600, 0.8);
   }
+  /** Kollaps: Alles wird tiefer, dichter, schneller, und bricht dann ab */
+  kollaps(d: number): void {
+    const c = this.on; if (!c) return; const t = c.currentTime, S = this.sfx; this.hiss(t, d, 0.5, 160, 5200, 0.6); this.hiss(t + d * 0.4, d * 0.6, 0.35, 5200, 220, 0.8);
+    this.tone(S, 46, t, d * 0.8, 0.5, 'sine', { att: d * 0.7, to: 92 }); this.tone(S, 69.5, t, d * 0.8, 0.2, 'sawtooth', { att: d * 0.75, lp: 420, to: 139 });
+    for (let i = 0, x = 0, g = d * 0.16; x < d * 0.96 && i < 20; i++, x += g, g *= 0.86) { this.tone(S, this.hz(this.deg(3 + i)), t + x, 0.3, 0.06 + 0.003 * i, 'triangle', { fm: 1, ratio: 2, pan: i % 2 ? 0.6 : -0.6 }); this.tone(S, 62, t + x, 0.2, 0.3, 'sine', { to: 38 }); }
+    this.tone(S, 1900, t + d + 0.25, 0.8, 0.018, 'sine', { att: 0.3 });
+  }
+  /** Der Knall: tiefer Schlag, weiter Donner, dann öffnet sich ein großer Akkord */
+  knall(): void {
+    const c = this.on; if (!c) return; const t = c.currentTime, S = this.sfx, C = CHORDS[this.scale]![0]!;
+    this.tone(S, 130, t, 2.8, 0.9, 'sine', { to: 24 }); this.tone(S, 62, t, 3.6, 0.6, 'triangle', { to: 29, lp: 300 }); this.hiss(t, 0.5, 0.9, 7000, 900, 0.4, 'lowpass'); this.hiss(t + 0.08, 3.6, 0.6, 1300, 60, 0.4, 'lowpass');
+    C.forEach((n, i) => { for (const o of [0, 12, 24]) this.tone(S, this.hz(n + o), t + 0.55 + i * 0.07, 3.8, 0.07, o === 24 ? 'sine' : 'sawtooth', { att: 0.5, lp: 900 + o * 40, pan: (i - 1.5) * 0.5 }); });
+    for (let i = 0; i < 14; i++) this.tone(S, this.hz(this.deg(12 + ((i * 5) % 13))), t + 1 + i * 0.13, 1.4, 0.05, 'sine', { fm: 1.4, ratio: 3, pan: Math.sin(i * 2.1) * 0.9 });
+  }
+  /** Ein Stern geht auf */
+  stern(gross: boolean): void { const c = this.on; if (!c) return; const t = c.currentTime; [0, 4, 7, 9, 14].slice(0, gross ? 5 : 3).forEach((d, i) => this.tone(this.sfx, this.hz(this.deg(9 + d)), t + i * 0.09, 1.6, 0.1, 'sine', { fm: 1.1, ratio: 3, att: 0.01, pan: (i - 2) * 0.3 })); if (gross) { this.tone(this.sfx, 74, t, 0.9, 0.35, 'sine', { to: 40 }); this.hiss(t, 1.1, 0.12, 1200, 6500, 1.2); } }
   shatter(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 0.5, 0.45, 3200, 240, 0.7); this.tone(this.sfx, 120, t, 0.5, 0.4, 'sine', { to: 36 }); for (let i = 0; i < 6; i++) this.tone(this.sfx, this.hz(this.deg(12 + i * 2)), t + 0.04 + i * 0.04, 0.4, 0.07, 'sine', { fm: 2, ratio: 3.5, pan: Math.random() * 2 - 1 }); }
   dash(): void { const c = this.on; if (!c) return; this.hiss(c.currentTime, 0.4, 0.28, 500, 3600, 1.4); }
   /** Flut: eine Welle, die anschwillt und ausrollt */

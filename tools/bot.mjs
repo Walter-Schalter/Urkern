@@ -95,5 +95,23 @@ async function stand() {
   const h0 = await q.evaluate(() => history.length); for (let i = 0; i < 3; i++) { await q.locator('.zahn').tap(); await q.waitForTimeout(350); await q.locator('.blatt .x').tap(); await q.waitForTimeout(400); } ok('Menüs müllen den Verlauf nicht voll', (await q.evaluate(() => history.length)) <= h0 + 1);
   await ctx.close();
 }
-await Promise.all([stand().catch((e) => ok('Ablauf Spielstand', false, e.message.split('\n')[0])), spiel().catch((e) => ok('Ablauf Spiel', false, e.message.split('\n')[0]))]);
+/** Urknall von Hand, Sterne kaufen, Zündschnur */
+async function knall() {
+  const errs = [], ctx = await br.newContext({ ...PHONE, serviceWorkers: 'block' }), p = await open(ctx, errs, srv2.url); await p.waitForTimeout(500); await tap(p);
+  const zahl = () => p.evaluate(() => { const s = window.__urkern.game.s; return { n: s.urknalle, stage: s.stage, best: s.bestStage, ur: s.urkraft.toNumber(), welten: s.welten.map((x) => x.i), arten: Object.keys(s.album).length, sterne: { ...s.sterne }, auto: s.auto.urknall }; });
+  ok('Urknall-Knopf fehlt am Anfang', (await p.locator('.rund', { hasText: 'Urknall' }).count()) === 0 || !(await p.locator('.rund', { hasText: 'Urknall' }).isVisible()));
+  await p.evaluate(() => { const u = window.__urkern, g = u.game, D = g.s.mass.constructor; g.s.stage = g.s.bestStage = 7; g.s.mass = D.pow(10, 9.5); g.s.stats.eaten = 50; g.s.nebel = [12, 0, 0]; while (g.oeffne()); g.beste(); u.showStage(7); u.field.populate(g.fieldParams()); });
+  const a = await zahl(); await p.locator('.rund', { hasText: 'Urknall' }).tap(); await p.waitForTimeout(1200); const an = p.locator('.knallb .kachel:not(.blass)'), vor = await an.count(); await an.first().tap(); await p.waitForTimeout(200); const ohne = await an.count(); await p.locator('.knallb .kachel.blass').last().tap(); await p.waitForTimeout(200); ok('Welten zum Mitnehmen wählen', vor === 3 && ohne === 2 && (await an.count()) === 3);
+  await p.locator('.knallb .knopf.stark').tap(); await p.waitForTimeout(600); const film = await p.locator('.knallf').count(); await p.screenshot({ path: '.shots/knall-bot.png' }); await p.waitForSelector('.knallf', { state: 'detached', timeout: 45000 }); await p.waitForTimeout(500); const b = await zahl();
+  ok('Urknall zündet, Film läuft durch', film === 1 && b.n === 1 && b.stage < 3 && b.best === 7 && b.ur >= 1 && b.arten === a.arten && b.welten.length === 3, `${b.ur} Urkraft, ${b.arten} Arten im Album, ${b.welten.length} Welten dabei`);
+  await p.evaluate(() => { const g = window.__urkern.game; g.s.urkraft = g.s.urkraft.add(500); }); await p.locator('.rund', { hasText: 'Sterne' }).tap(); await p.waitForTimeout(900); await p.locator('.himmel .auswahl .stark').tap(); await p.waitForTimeout(300); const c = await zahl(); ok('Stern kaufen', Object.keys(c.sterne).length === 1 && c.ur < b.ur + 500, JSON.stringify(c.sterne));
+  await p.evaluate(() => { const g = window.__urkern.game; g.s.sterne.b0 = 1; g.s.sterne.b6 = 1; g.refresh(); }); await p.locator('.himmel .x, .blatt .x').first().tap(); await p.waitForTimeout(500); await drag(p, 4); await p.evaluate(() => window.__urkern.save()); await p.reload(); await p.waitForFunction(() => window.__urkern?.game); await tap(p); const d = await zahl(); ok('Urknall und Sterne überstehen das Neuladen', d.n === 1 && d.sterne.b6 === 1 && d.arten === a.arten);
+  // Zündschnur: erst eingeschaltet zündet er von allein
+  const reif = () => p.evaluate(() => { const u = window.__urkern, g = u.game, D = g.s.mass.constructor; g.s.stage = 7; g.s.mass = D.pow(10, 17); g.s.run.t = 900; u.showStage(7); }); await reif(); await p.waitForTimeout(2500); const e = await zahl();
+  await p.locator('.rund', { hasText: 'Urknall' }).tap(); await p.waitForTimeout(700); await p.locator('.knallb .wahl button').nth(1).tap(); await p.waitForTimeout(200); await p.locator('.blatt .x').tap(); await p.waitForFunction(() => window.__urkern.game.s.urknalle > 1, null, { timeout: 15000 }).catch(() => {}); const f = await zahl(); ok('Zündschnur zündet nur eingeschaltet', e.n === 1 && e.auto === 0 && f.n > 1 && f.auto === 1.5, `${e.n} → ${f.n}`);
+  const real = errs.filter((x) => !/Service Worker registration blocked/.test(x)); ok('Urknall ohne Fehler in der Konsole', real.length === 0, real.slice(0, 3).join(' | ')); await ctx.close();
+}
+// Einzeln: npm run bot knall | stand | spiel. Der Urknall-Film braucht ohne Grafikkarte viel Rechenzeit und läuft deshalb für sich.
+const nur = process.argv[2], teile = { knall, stand, spiel }, los = (k) => nur && nur !== k ? 0 : teile[k]().catch((e) => ok('Ablauf ' + k, false, e.message.split('\n').slice(0, 4).join(' ')));
+await los('knall'); await Promise.all([los('stand'), los('spiel')]);
 await br.close(); await srv2.close(); await srv.close().catch(() => {}); process.exit(failed ? 1 : 0);

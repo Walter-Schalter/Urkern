@@ -12,6 +12,7 @@ import { Post } from './post';
 import { Buehne } from './buehne';
 import { Umlauf } from './umlauf';
 import { Vorschau } from './vorschau';
+import { Urknall } from './urknall';
 
 export type Quality = 'niedrig' | 'mittel' | 'hoch' | 'akku';
 const Q: Record<Quality, { dpr: number; sky: number; every: number; parts: number; bloom: number }> = {
@@ -29,6 +30,9 @@ export class View {
   readonly coreGlow = new Glows(3); readonly far = new Far(); readonly nah = new Near(); readonly blitze = new Blitze(); private post: Post | null = null; private hitN = 0;
   readonly umlauf = new Umlauf((v, ok) => { void this.renderer.compileAsync(v, this.cam, this.scene).catch(() => undefined).then(ok); });
   readonly buehne = new Buehne((v, s, c) => this.renderer.compileAsync(v, c, s)); vorschau!: Vorschau;
+  readonly urknall = new Urknall((v, s, c) => this.renderer.compileAsync(v, c, s));
+  get px(): number { return PX.value; }
+  get teile(): number { return Q[this.quality].parts; }
   core!: CoreView; private oldCore: CoreView | null = null;
   quality: Quality = 'mittel';
   shakeOn = true; flashOn = true;
@@ -65,7 +69,7 @@ export class View {
     this.dist = this.halfH / tan; this.cam.updateProjectionMatrix();
     this.back.size(Math.min(asp, 2.2), q.sky); this.items.schein = q.bloom ? 0.35 : 1;
     if (q.bloom) { this.post ??= new Post(); const p = this.renderer.getPixelRatio(); this.post.size(Math.round(w * p), Math.round(h * p), q.bloom, 4); }
-    PX.value = this.renderer.getPixelRatio() * h / (2 * tan); this.buehne.size(asp);
+    PX.value = this.renderer.getPixelRatio() * h / (2 * tan); this.buehne.size(asp); this.urknall.size(this.halfW, this.halfH, asp);
     this.parts.px = PX.value * 0.9; this.stars.u.asp!.value = asp; this.stars.u.px!.value = this.renderer.getPixelRatio();
   }
   setStage(n: number, zoom: boolean, dur = 2.1): void {
@@ -83,6 +87,8 @@ export class View {
     this.stageN = n;
     if (zoom) { this.zoomFrom = 0.13; this.zoom = 0.13; this.zoomT = 0; this.zoomDur = dur; this.addShake(0.5); }
   }
+  /** Nach dem Urknall: Die Kamera kommt aus dem neuen Kern heraus */
+  neuAnfang(n: number, dur: number): void { if (this.oldCore) { this.scene.remove(this.oldCore); this.oldCore.free(); this.oldCore = null; } this.setStage(n, false); this.zoomFrom = 0.3; this.zoom = 0.3; this.zoomT = 0; this.zoomDur = dur; }
   private nextCore: CoreView | null = null; private fx0 = 0; private fy0 = 0;
   /** Nächste Stufe im Hintergrund übersetzen */
   prepare(n: number): void {
@@ -145,6 +151,7 @@ export class View {
   render(f: Field, p: FieldParams, dt: number, energy: number): void {
     dt *= this.tempo; this.t += dt; const t = this.t, q = Q[this.quality]; U.uT.value = t;
     f.halfW = this.halfW; f.halfH = this.halfH;
+    if (this.urknall.an) { const k = this.urknall; this.renderer.info.reset(); if (q.bloom && this.post) { this.post.comp.uniforms.pull!.value = 0; this.post.render(this.renderer, k.scene, k.cam); } else this.renderer.render(k.scene, k.cam); return; }
     if (this.buehne.an) {
       const b = this.buehne; b.update(dt, PX.value, this.shakeOn, this.flashOn); this.renderer.info.reset(); this.vorschau.schritt();
       if (q.bloom && this.post) { this.post.comp.uniforms.pull!.value = 0; this.post.render(this.renderer, b.scene, b.cam); } else this.renderer.render(b.scene, b.cam); return;

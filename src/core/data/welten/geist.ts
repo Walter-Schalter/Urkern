@@ -1,7 +1,7 @@
 import { type FamDef, GEHEIM } from '../welt';
 
 export const geist: FamDef = {
-  id: 'geist', name: 'Geister', col: '#a8ffe8', ab: 10, welten: [
+  id: 'geist', name: 'Geister', col: '#a8ffe8', ab: 13, welten: [
     ['zungenlaterne', 'Zungenlaterne', 'Streckt jedem die Zunge heraus und leuchtet ihm danach trotzdem heim.', 0],
     ['huschhusch', 'Huschhusch', 'Sagt erst „Buh“ und entschuldigt sich dann. Der Hut ist nur geliehen.', 0],
     ['tropfwachs', 'Tropfwachs', 'Sieben Kerzen auf einem Teller. Die in der Mitte träumt schon.', 0],

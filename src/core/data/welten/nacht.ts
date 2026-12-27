@@ -1,7 +1,7 @@
 import { type FamDef, GEHEIM } from '../welt';
 
 export const nacht: FamDef = {
-  id: 'nacht', name: 'Nacht', col: '#9a90ff', ab: 10, welten: [
+  id: 'nacht', name: 'Nacht', col: '#9a90ff', ab: 14, welten: [
     ['schlafmond', 'Schlafmond', 'Er wollte nur kurz die Mütze anprobieren und ist dabei eingenickt.', 0],
     ['nachtkauz', 'Nachtkauz', 'Hat die ganze Nacht die Augen offen und vergisst morgens, was er gesehen hat.', 0],
     ['glimmerling', 'Glimmerling', 'Macht das Licht an, damit das Gras beim Wachsen etwas sieht.', 0],

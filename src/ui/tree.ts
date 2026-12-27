@@ -11,7 +11,7 @@ export class TreeMap {
   private els = new Map<string, { g: SVGElement; ring: SVGElement; welle: SVGElement; sym: SVGElement; txt: SVGElement; sub: SVGElement }>();
   private wires: { a: string; b: string; e: SVGElement }[] = [];
   private tx = 0; private ty = 0; private k = 1; private ptrs = new Map<number, { x: number; y: number; sx: number; sy: number }>(); private moved = 0; private pinch = 0;
-  constructor(private pick: (id: string) => void, private min = 0.35, private deco?: (g: SVGElement) => void) {
+  constructor(private pick: (id: string) => void, private min = 0.35, private deco?: (g: SVGElement) => void, private rand = 700) {
     this.svg.append(this.g); this.g.append(this.lines, this.dots); this.root.append(this.svg); this.deco?.(this.lines);
     const r = this.root;
     r.addEventListener('pointerdown', (e) => { this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }); if (this.ptrs.size === 1) this.moved = 0; this.pinch = 0; });
@@ -48,10 +48,12 @@ export class TreeMap {
   }
   private apply(): void {
     // Die Karte lässt sich nie ganz aus dem Bild schieben
-    const b = this.root.getBoundingClientRect(); this.tx = Math.max(60 - 700 * this.k, Math.min(b.width - 60 + 700 * this.k, this.tx)); this.ty = Math.max(60 - 700 * this.k, Math.min(b.height - 60 + 700 * this.k, this.ty));
+    const b = this.root.getBoundingClientRect(); const m = this.rand * this.k; this.tx = Math.max(60 - m, Math.min(b.width - 60 + m, this.tx)); this.ty = Math.max(60 - m, Math.min(b.height - 60 + m, this.ty));
     this.g.setAttribute('transform', `translate(${this.tx.toFixed(1)} ${this.ty.toFixed(1)}) scale(${this.k.toFixed(3)})`);
   }
   center(x: number, y: number, k = this.k): void { const b = this.root.getBoundingClientRect(); this.k = k; this.tx = b.width / 2 - x * k; this.ty = b.height / 2 - y * k; this.apply(); }
+  /** sanft hinschieben, nur wenn die Stelle am Rand oder außerhalb liegt */
+  zeige(x: number, y: number): void { const b = this.root.getBoundingClientRect(), sx = this.tx + x * this.k, sy = this.ty + y * this.k; if (sx < 70 || sx > b.width - 70 || sy < 60 || sy > b.height - 80) this.center(x, y); }
   private nodes = new Map<string, TreeNode>();
   sel = '';
   update(list: TreeNode[]): void {

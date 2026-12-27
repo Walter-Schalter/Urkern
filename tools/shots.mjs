@@ -44,6 +44,14 @@ if (what === 'welten') {
   await page.locator('.reiter button').nth(2).tap(); await page.waitForFunction(() => !window.__urkern.view.vorschau.busy && window.__urkern.view.vorschau.q.size < 150, null, { timeout: 40000 }).catch(() => {}); await warte(500); await bild('album'); await page.locator('.inhalt .gitter .kachel').first().tap(); await warte(1500); await bild('art'); await page.locator('.blatt .x').last().tap(); await warte(500);
   await page.locator('.reiter button').nth(1).tap(); await warte(500); await page.locator('.inhalt .knopf.stark').tap(); await warte(9000); await bild('alle');
 }
+// Urknall als Bildfolge und Sternenhimmel: node tools/shots.mjs urknall
+if (what === 'urknall') {
+  const warte = (ms) => page.waitForTimeout(ms), bild = (n) => page.screenshot({ path: `.shots/u-${n}${end}` }), lauf = (n) => page.evaluate((n) => { const u = window.__urkern; for (let i = 0; i < n; i++) u.step(1 / 30); }, n);
+  await page.evaluate((geheim) => { const u = window.__urkern, g = u.game, D = g.s.mass.constructor; u.frame = () => {}; g.s.set.gfx = 'hoch'; g.s.stage = g.s.bestStage = 7; g.s.mass = D.pow(10, 9.5); g.s.stats.eaten = 50; g.s.tips.push('stau'); g.s.nebel = [30, 10, 0]; while (g.oeffne()); g.s.welten = g.s.welten.filter((x) => !geheim.includes(x.w)); g.beste(); u.showStage(7); u.applySettings(); u.field.populate(g.fieldParams()); for (let i = 0; i < 40; i++) { u.input = { on: true, dx: 1, dy: 0.3 }; u.step(1 / 30); } u.input = { on: false, dx: 0, dy: 0 }; }, GEHEIM);
+  await page.locator('.rund', { hasText: 'Urknall' }).tap(); for (let i = 0; i < 14; i++) { await warte(250); await lauf(4); } await bild('dialog'); await page.locator('.knallb .knopf.stark').tap(); await warte(1800); await lauf(1);
+  let t = 0; for (const [i, x] of [1.7, 2.9, 4.1, 4.3, 5.3, 7.2, 8.4].entries()) { await lauf(Math.round((x - t) * 30)); t = x; await warte(200); await bild('film-' + i); }
+  await lauf(60); await page.evaluate(() => { const g = window.__urkern.game; g.s.urkraft = g.s.urkraft.add(1e7); for (let i = 0; i < 22; i++) g.kaufStern(g.naechsterStern().id); }); await lauf(10); await page.locator('.rund', { hasText: 'Sterne' }).tap(); await warte(800); await bild('himmel'); await page.getByLabel('Ganzen Himmel zeigen').tap(); await warte(500); await bild('himmel-ganz');
+}
 if (what === 'liste') {
   const warte = (ms) => page.waitForTimeout(ms);
   await page.evaluate(() => { const u = window.__urkern, g = u.game; g.s.set.gfx = 'niedrig'; g.s.stage = g.s.bestStage = 10; g.s.stats.eaten = 50; u.showStage(10); u.applySettings(); g.s.nebel = [600, 0, 0]; while (g.oeffne()); g.s.nebel = [60, 0, 0]; }); await warte(500);

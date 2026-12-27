@@ -1,7 +1,7 @@
 import { GEHEIM, type FamDef } from '../welt';
 
 export const pilz: FamDef = {
-  id: 'pilz', name: 'Pilze', col: '#ff8a7a', ab: 3, welten: [
+  id: 'pilz', name: 'Pilze', col: '#ff8a7a', ab: 4, welten: [
     ['fliegenhut', 'Fliegenhut', 'Steht bei jedem Wetter im Trockenen, weil er selbst der Schirm ist.', 0],
     ['erdstern', 'Erdstern', 'Fällt nie vom Himmel, pustet dafür kleine Wolken hinauf.', 0],
     ['hexenring', 'Hexenring', 'Zwölf Pilze tanzen im Kreis. Wer hinschaut, sieht sie nur wackeln.', 0],

@@ -1,7 +1,7 @@
 import { GEHEIM, type FamDef } from '../welt';
 
 export const garn: FamDef = {
-  id: 'garn', name: 'Garn', col: '#ffb0a0', ab: 7, welten: [
+  id: 'garn', name: 'Garn', col: '#ffb0a0', ab: 9, welten: [
     ['wollknaeuel', 'Wollknäuel', 'Irgendwo gibt es einen Anfang. Das Ende hängt schon mal heraus.', 0],
     ['knopfmond', 'Knopfmond', 'Hält den Himmel zu, damit nachts nichts herausfällt.', 0],
     ['flickenkissen', 'Flickenkissen', 'Jeder Flicken ein alter Traum. Der Mond schläft hier zur Probe.', 0],

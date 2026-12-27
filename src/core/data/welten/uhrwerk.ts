@@ -1,7 +1,7 @@
 import { type FamDef, GEHEIM } from '../welt';
 
 export const uhrwerk: FamDef = {
-  id: 'uhrwerk', name: 'Uhrwerk', col: '#ffd07a', ab: 4, welten: [
+  id: 'uhrwerk', name: 'Uhrwerk', col: '#ffd07a', ab: 5, welten: [
     ['raederturm', 'Räderturm', 'Jedes Rad hält sich für das, was alle anderen antreibt.', 0],
     ['weckruf', 'Weckruf', 'Zwei Gesichter, zwei Glocken und keinerlei Mitleid.', 0],
     ['kesselruh', 'Kesselruh', 'Dampft aus vier Schloten und nennt das Feierabend.', 0],

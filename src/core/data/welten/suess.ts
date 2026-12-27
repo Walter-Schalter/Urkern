@@ -1,7 +1,7 @@
 import { type FamDef, GEHEIM } from '../welt';
 
 export const suess: FamDef = {
-  id: 'suess', name: 'Süßes', col: '#ff9ac8', ab: 3, welten: [
+  id: 'suess', name: 'Süßes', col: '#ff9ac8', ab: 4, welten: [
     ['kuechlein', 'Küchlein', 'Unten Papier, oben Wolke, ganz oben die Erdbeere, um die sich alle streiten.', 0],
     ['schleckrad', 'Schleckrad', 'Dreht sich so lange, bis dir ganz bunt vor Augen wird.', 0],
     ['makronen', 'Naschturm', 'Drei Makronen hoch und nur aus Trotz noch nicht umgefallen.', 0],

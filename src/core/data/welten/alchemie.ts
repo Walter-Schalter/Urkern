@@ -1,7 +1,7 @@
 import { type FamDef, GEHEIM } from '../welt';
 
 export const alchemie: FamDef = {
-  id: 'alchemie', name: 'Alchemie', col: '#8affb0', ab: 9, welten: [
+  id: 'alchemie', name: 'Alchemie', col: '#8affb0', ab: 12, welten: [
     ['blubberkolben', 'Blubberkolben', 'Auf dem Zettel lächelt jemand. Drinnen weiß keiner, warum es grün geworden ist.', 0],
     ['brodelkessel', 'Brodelkessel', 'Das Rezept sagt: umrühren, bis es überläuft. Dann noch einmal.', 0],
     ['alraune', 'Alraune', 'Wer an ihrem Schopf zieht, wird laut ausgeschimpft. Sie meint es lieb.', 0],

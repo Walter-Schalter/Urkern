@@ -1,7 +1,7 @@
 import { GEHEIM, type FamDef } from '../welt';
 
 export const bluete: FamDef = {
-  id: 'bluete', name: 'Blüten', col: '#ffa0d8', ab: 5, welten: [
+  id: 'bluete', name: 'Blüten', col: '#ffa0d8', ab: 7, welten: [
     ['gaensestern', 'Gänsestern', 'Sie liebt mich, sie liebt mich nicht, sie hat 51 Blätter: Sie liebt mich.', 0],
     ['tulpenkelch', 'Tulpenkelch', 'Schenkt jeden Morgen eine Tasse Sonnenaufgang aus.', 0],
     ['wiesenball', 'Wiesenball', 'Rundherum Blumen. Wer hier picknicken will, findet keine Ecke.', 0],

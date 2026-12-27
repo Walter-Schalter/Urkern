@@ -37,9 +37,9 @@ describe('Simulation und Spiel rechnen gleich', () => {
     }
   });
   it('über ganze Tage: Träumer für AFK, Jäger für langes Spielen', () => {
-    const ertrag = (p: number, weg: 'w1' | 'w2', days: number): number => { const s = new Sim(); s.days({ ...PLAYERS[p]!, weg }, days, 4); return lg(s.g.s.runMatter); };
+    const ertrag = (p: number, weg: 'w1' | 'w2', days: number): number => { const s = new Sim(); s.ohneKnall = true; s.g.nebelRate = () => 0; /* Zufallsfunde schwanken stärker als der Unterschied der Wege, hier zählt nur der Weg */ s.days({ ...PLAYERS[p]!, weg }, days, 4); return lg(s.g.s.runMatter); };
     for (const days of [2, 5]) { expect(ertrag(0, 'w2', days), `AFK ${days} Tage`).toBeGreaterThan(ertrag(0, 'w1', days)); expect(ertrag(2, 'w1', days), `intensiv ${days} Tage`).toBeGreaterThan(ertrag(2, 'w2', days)); }
-    const am_stueck = (weg: 'w1' | 'w2'): number => { const s = new Sim(); s.weg = weg; s.play(3 * 3600, 4); return lg(s.g.s.runMatter); }; expect(am_stueck('w1')).toBeGreaterThan(am_stueck('w2'));
+    const am_stueck = (weg: 'w1' | 'w2'): number => { const s = new Sim(); s.ohneKnall = true; s.g.nebelRate = () => 0; s.weg = weg; s.play(3 * 3600, 4); return lg(s.g.s.runMatter); }; expect(am_stueck('w1')).toBeGreaterThan(am_stueck('w2'));
   }, 30000);
   it('aktiv ist mit jedem Aufbau und Weg grob dreimal so schnell wie AFK', () => {
     const ratio = (sk: Record<string, number>): number => { const g = make(sk, 6); return (g.activeUnits() + g.passiveUnits()) / g.passiveUnits(); };

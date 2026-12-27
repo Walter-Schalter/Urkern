@@ -1,7 +1,7 @@
 import { type FamDef, GEHEIM } from '../welt';
 
 export const klang: FamDef = {
-  id: 'klang', name: 'Klang', col: '#ff9a6a', ab: 7, welten: [
+  id: 'klang', name: 'Klang', col: '#ff9a6a', ab: 10, welten: [
     ['trommelfell', 'Trommelfell', 'Zwei Schlägel, eine Meinung: lauter.', 0],
     ['rillenlauf', 'Rillenlauf', 'Eine einzige Rille, und doch nie zweimal dasselbe Lied.', 0],
     ['morgenglocke', 'Morgenglocke', 'Sie läutet, bis auch der letzte Mond wach ist.', 0],

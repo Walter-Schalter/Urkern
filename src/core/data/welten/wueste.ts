@@ -1,7 +1,7 @@
 import { GEHEIM, type FamDef } from '../welt';
 
 export const wueste: FamDef = {
-  id: 'wueste', name: 'Wüste', col: '#ffc87a', ab: 5, welten: [
+  id: 'wueste', name: 'Wüste', col: '#ffc87a', ab: 6, welten: [
     ['kaktuskugel', 'Kaktuskugel', 'Wer sie umarmt, tut es nur einmal. Die Blüten entschuldigen sich dafür.', 0],
     ['palmenteller', 'Palmenteller', 'Ein Schluck Wasser, drei Palmen und sehr viel Aussicht auf Sand.', 0],
     ['felsentor', 'Felsentor', 'Der Wind hat ewig gefeilt, damit die Sonne genau hindurchpasst.', 0],

@@ -1,7 +1,7 @@
 import { GEHEIM, type FamDef } from '../welt';
 
 export const urzeit: FamDef = {
-  id: 'urzeit', name: 'Urzeit', col: '#a8c86a', ab: 8, welten: [
+  id: 'urzeit', name: 'Urzeit', col: '#a8c86a', ab: 11, welten: [
     ['farnwiege', 'Farnwiege', 'Ein Farn, so alt, dass er sich noch immer nicht ganz ausgerollt hat.', 0],
     ['schluepfling', 'Schlüpfling', 'Trägt die halbe Eierschale als Hut und findet, sie steht ihm.', 0],
     ['trilobit', 'Trilobit', 'Krabbelte schon, als es noch niemanden gab, der sich ekeln konnte.', 0],
