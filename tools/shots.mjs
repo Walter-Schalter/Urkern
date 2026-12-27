@@ -1,8 +1,10 @@
 // Bilder nach .shots/: node tools/shots.mjs stufen [von] [bis]
-import { mkdirSync } from 'node:fs'; import { serve, launch, PHONE, watch } from './lib.mjs';
+import { mkdirSync, readdirSync, readFileSync } from 'node:fs'; import { serve, launch, PHONE, watch } from './lib.mjs';
 mkdirSync('.shots', { recursive: true });
 const klein = process.argv.includes('--klein'), end = klein ? '-klein.png' : '.png'; // --klein: 360×640
 const [what = 'stufen', a = '0', b = '3'] = process.argv.slice(2).filter((x) => x !== '--klein');
+// Geheimes kommt nie auf Bilder
+const DIR = 'src/core/data/welten/', GEHEIM = readdirSync(DIR).flatMap((f) => [...readFileSync(DIR + f, 'utf8').matchAll(/^\s*\['([a-z]+)'.*GEHEIM/gm)].map((m) => f.slice(0, -3) + '.' + m[1])); if (GEHEIM.length < 20) throw new Error('Liste der geheimen Welten unvollständig');
 const srv = await serve(), br = await launch(), errs = [];
 const page = await (await br.newContext({ ...PHONE, deviceScaleFactor: 3, ...(klein ? { viewport: { width: 360, height: 640 } } : {}), serviceWorkers: 'block' })).newPage(); watch(page, errs);
 await page.goto(srv.url); await page.waitForFunction(() => window.__urkern?.game); await page.screenshot({ path: '.shots/titel.png' });
@@ -32,12 +34,14 @@ if (what === 'skills') {
 }
 if (what === 'welten') {
   const warte = (ms) => page.waitForTimeout(ms), bild = (n) => page.screenshot({ path: `.shots/w-${n}${end}` });
-  await page.evaluate((st) => { const u = window.__urkern, g = u.game, D = g.s.mass.constructor; g.s.set.gfx = 'mittel'; g.s.mass = D.pow(10, u.stageLg(st) + (u.stageLg(st + 1) - u.stageLg(st)) * 0.4); g.s.stage = g.s.bestStage = st; g.s.stats.eaten = 50; u.showStage(st); u.applySettings(); u.field.populate(g.fieldParams()); g.s.nebel = [90, 9, 3]; while (g.oeffne()); g.s.nebel = [24, 3, 1]; g.beste(); for (let i = 0; i < 25; i++) u.step(1 / 30); u.field.spawnSpecial('nebel'); u.field.spawnSpecial('nebel').hits = 1; u.field.spawnSpecial('welt'); }, +a || 7);
+  await page.evaluate(([st, geheim]) => { const u = window.__urkern, g = u.game, D = g.s.mass.constructor; g.s.set.gfx = 'mittel'; g.s.mass = D.pow(10, u.stageLg(st) + (u.stageLg(st + 1) - u.stageLg(st)) * 0.4); g.s.stage = g.s.bestStage = st; g.s.stats.eaten = 50; u.showStage(st); u.applySettings(); u.field.populate(g.fieldParams()); g.s.nebel = [90, 9, 3]; while (g.oeffne()); g.s.welten = g.s.welten.filter((x) => !geheim.includes(x.w)); for (const k of geheim) delete g.s.album[k]; g.s.nebel = [24, 3, 1]; g.beste(); for (let i = 0; i < 25; i++) u.step(1 / 30); u.field.spawnSpecial('nebel'); u.field.spawnSpecial('nebel').hits = 1; u.field.spawnSpecial('welt'); }, [+a || 7, GEHEIM]);
   await warte(2500); await bild('umlauf');
   const auf = async (t) => { await page.locator('.rund', { hasText: 'Welten' }).tap(); await warte(500); await page.locator('.reiter button').nth(t).tap(); await warte(2600); };
+  // node tools/shots.mjs welten 10 album = nur das Album, wartet auf die sichtbaren Bilder
+  if (b === 'album') { await auf(2); await page.waitForFunction(() => { const v = window.__urkern.view.vorschau; return v.da.size >= 60; }, null, { timeout: 60000 }); await warte(400); await bild('album'); await br.close(); await srv.close(); process.exit(0); }
   await auf(0); await bild('menue'); await page.locator('.inhalt .gitter .kachel').first().tap(); await warte(1800); await bild('nah'); await page.locator('.nahk .knopf', { hasText: 'Krachen' }).tap(); await warte(900); await bild('krachen'); await warte(2500); await page.locator('.blatt .x').last().tap(); await warte(700);
   await page.locator('.reiter button').nth(1).tap(); await warte(600); await bild('nebel'); await page.locator('summary').tap(); await page.evaluate(() => { const e = document.querySelector('.inhalt'); e.scrollTop = 9999; }); await warte(400); await bild('chancen');
-  await page.locator('.reiter button').nth(2).tap(); await warte(1500); await bild('album'); await page.locator('.inhalt .gitter .kachel').first().tap(); await warte(1500); await bild('art'); await page.locator('.blatt .x').last().tap(); await warte(500);
+  await page.locator('.reiter button').nth(2).tap(); await page.waitForFunction(() => !window.__urkern.view.vorschau.busy && window.__urkern.view.vorschau.q.size < 150, null, { timeout: 40000 }).catch(() => {}); await warte(500); await bild('album'); await page.locator('.inhalt .gitter .kachel').first().tap(); await warte(1500); await bild('art'); await page.locator('.blatt .x').last().tap(); await warte(500);
   await page.locator('.reiter button').nth(1).tap(); await warte(500); await page.locator('.inhalt .knopf.stark').tap(); await warte(9000); await bild('alle');
 }
 if (what === 'liste') {

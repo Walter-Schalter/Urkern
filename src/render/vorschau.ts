@@ -14,7 +14,10 @@ export class Vorschau {
   }
   /** einmal je Bild aufrufen */
   schritt(): void {
-    if (this.busy) return; const e = this.q.entries().next(); if (e.done) return; const [k, j] = e.value; this.q.delete(k); const ziel = j.ziel.filter((c) => c.isConnected); if (!ziel.length) return;
+    if (this.busy) return; let e: [string, { id: string; m: number[]; sil: boolean; ziel: HTMLCanvasElement[] }] | undefined;
+    // was man gerade sieht, kommt zuerst dran
+    for (const x of this.q) { e ??= x; if (x[1].ziel.some((c) => { const b = c.getBoundingClientRect(); return b.height > 0 && b.bottom > 0 && b.top < innerHeight; })) { e = x; break; } }
+    if (!e) return; const [k, j] = e; this.q.delete(k); const ziel = j.ziel.filter((c) => c.isConnected); if (!ziel.length) return;
     this.busy = true; const s = new THREE.Scene(), w = weltView(j.id, 0.55, true, j.m); w.netz.geometry.computeBoundingSphere(); w.scale.setScalar(Math.min(1.28, 1.72 / w.netz.geometry.boundingSphere!.radius)); w.netz.rotation.y = 0.5; w.rotation.x = 0.1; if (j.sil) w.schatten = true; s.add(w);
     void this.r.compileAsync(s, this.cam).catch(() => undefined).then(() => {
       const r = this.r, alt = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), px = new Uint8Array(N * N * 4); r.setRenderTarget(this.rt); r.setClearColor(0, 0); r.clear(); r.render(s, this.cam); r.readRenderTargetPixels(this.rt, 0, 0, N, N, px); r.setRenderTarget(alt); r.setClearColor(cc, ca); w.free();
