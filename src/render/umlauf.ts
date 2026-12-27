@@ -5,7 +5,7 @@ import { additive, U } from './mat';
 import type { WeltView } from './welten/kit';
 import { weltView, zeigbar } from './welten';
 
-export interface Bahnwelt { w: string; g: number; m: number[]; col: string }
+export interface Bahnwelt { w: string; g: number; m: number[]; col: string; /** durch Krachen gewachsen */ k: number }
 export const SICHTBAR = 8;
 interface Platz { key: string; v: WeltView | null; s: number; a: number; t: number }
 /** Eingesetzte Welten kreisen auf geneigten Bahnen um den Kern, vorn wie hinten. Gezeigt werden die stärksten. */
@@ -21,8 +21,8 @@ export class Umlauf extends THREE.Group {
   set(list: Bahnwelt[]): void {
     const l = list.filter((x) => zeigbar(x.w)).slice(0, SICHTBAR), alt = this.p; this.p = l.map((x, i) => {
       const key = x.w + ':' + x.g + ':' + x.m.join(), j = alt.findIndex((q) => q.key === key); new THREE.Color(x.col).toArray(this.col.array, i * 3);
-      if (j >= 0) { const q = alt.splice(j, 1)[0]!; return q; }
-      const q: Platz = { key, v: null, s: 0.2 + (GROESSEN[x.g]!.mass - 0.6) * 0.115, a: i * 2.4, t: 0 }, v = weltView(x.w, 0.3, false, x.m); this.bereit(v, () => { if (!this.p.includes(q)) { v.free(); return; } q.v = v; this.add(v); }); return q;
+      const s = (0.26 + (GROESSEN[x.g]!.mass - 0.6) * 0.15) * x.k; if (j >= 0) { const q = alt.splice(j, 1)[0]!; q.s = s; return q; }
+      const q: Platz = { key, v: null, s, a: i * 2.4, t: 0 }, v = weltView(x.w, 0.3, false, x.m); this.bereit(v, () => { if (!this.p.includes(q)) { v.free(); return; } q.v = v; this.add(v); }); return q;
     });
     for (const q of alt) if (q.v) { this.remove(q.v); q.v.free(); }
     this.col.needsUpdate = true;

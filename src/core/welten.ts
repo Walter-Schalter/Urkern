@@ -17,6 +17,10 @@ const grund = (w: string, g: number, m: number[]): number => (SELTEN[WELT[w]?.se
 export const staerke = (x: Welt): number => { const b = grund(x.w, x.g, x.m); return b * wuchs(x, b); };
 export const wuchs = (x: Welt, b = grund(x.w, x.g, x.m)): number => Math.pow(1 + x.k / (3 * b), 0.45);
 export const wertvoll = (x: Welt): boolean => x.f || x.k > 0 || x.m.length > 0 || x.g >= 4 || (WELT[x.w]?.selten ?? 0) >= 4;
+/** Beim Aufräumen auf Wunsch auch einfache Mutationen freigeben; Diamond und Besseres bleibt immer sicher */
+export const geschuetzt = (x: Welt, auchMut: boolean): boolean => wertvoll(auchMut && x.m.length === 1 && (MUT[x.m[0]!]?.staerke ?? 9) < 3 ? { ...x, m: [] } : x);
+/** So viel größer steht eine gewachsene Welt im Bild */
+export const bildWuchs = (x: Welt): number => Math.min(1.7, Math.pow(wuchs(x), 0.4));
 export const wunschname = (x: { w: string; g: number; m: number[] }): string => [...x.m.map((m) => MUT[m]?.name ?? ''), x.g === 1 ? '' : GROESSEN[x.g]!.name, WELT[x.w]?.name ?? '?'].filter(Boolean).join(' ');
 
 /** Plätze im Umlauf ohne Skills: 3, dazu einer je zwei Stufen */
@@ -51,6 +55,8 @@ export const wucht = (w: string, g: number, m: number[]): number => {
   if (m.includes(5)) return 4; const r = WELT[w]?.selten ?? 0, st = m.length ? Math.max(...m.map((x) => MUT[x]?.staerke ?? 1)) : 1;
   if (r >= 4 || g === 5 || st >= 3.5) return 3; if (r === 3 || g === 4 || st >= 2) return 2; return r === 2 || g === 3 || st > 1 ? 1 : 0;
 };
+/** Hält das Schnellöffnen hier an? Nur wirklich Seltenes und große Neuheiten, sonst nutzt sich der Moment ab. */
+export const haelt = (f: Fund): boolean => { const r = WELT[f.w]?.selten ?? 0; return f.stufe === 4 || r >= 5 || (f.stufe === 3 && (f.neuW || f.neuM)) || (f.neuW && r >= 3); };
 /** Fund in Sammlung und Album legen */
 export function ablegen(s: State, f: { w: string; g: number; m: number[] }): Fund {
   const a = (s.album[f.w] ??= { g: 0, m: 0, n: 0 }), neuW = a.n === 0, neuG = !(a.g & bit(f.g)), neuM = f.m.some((x) => !(a.m & bit(x)));

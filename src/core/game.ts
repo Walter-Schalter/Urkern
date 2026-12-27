@@ -8,7 +8,7 @@ import { SKILL, Skill, SKILLS } from './data/skills';
 import { computeStats, Stats } from './stats';
 import { NEBEL } from './data/welt';
 import { WELT } from './data/welten';
-import { ablegen, albumBonus, albumZahl, einzeln, Fund, Glueck, grundPlaetze, nebelArt, staerke, Welt, wertvoll, ziehe } from './welten';
+import { ablegen, albumBonus, albumZahl, einzeln, Fund, Glueck, grundPlaetze, nebelArt, staerke, Welt, geschuetzt, ziehe } from './welten';
 
 export type GameEvent =
   | { t: 'stage'; from: number; to: number; first: boolean }
@@ -82,8 +82,11 @@ export class Game {
   liebling(id: number): number { const x = einzeln(this.s, id); if (!x) return id; x.f = !x.f; return x.i; }
   /** Verkaufswert: ein Stück der eigenen Rate */
   preis(x: Welt): D { return this.unitMass().mul(this.matterPerMass()).mul(this.passiveUnits() * BAL.verkauf * Math.pow(staerke(x), 0.6) * this.st.verkauf); }
-  /** Gibt es ungeschützte Welten bis zu dieser Seltenheit? Eingesetzte, Lieblinge und Wertvolles bleiben immer außen vor. */
-  uebrig(bis: number, ausser = -1): { x: Welt; n: number }[] { const s = this.s; return s.welten.map((x) => ({ x, n: x.n - s.umlauf.filter((i) => i === x.i).length })).filter(({ x, n }) => n > 0 && x.i !== ausser && !wertvoll(x) && SELTENHEIT(x) <= bis); }
+  /** Ungeschützte Welten bis zu dieser Seltenheit. Eingesetzte, Lieblinge und Wertvolles bleiben immer außen vor, von `ausser` bleibt eine übrig. */
+  uebrig(bis: number, ausser = -1, auchMut = false): { x: Welt; n: number }[] {
+    const s = this.s, ein = new Map<number, number>(); for (const i of s.umlauf) ein.set(i, (ein.get(i) ?? 0) + 1);
+    return s.welten.map((x) => { const e = ein.get(x.i) ?? 0; return { x, n: x.n - (x.i === ausser ? Math.max(1, e) : e) }; }).filter(({ x, n }) => n > 0 && !geschuetzt(x, auchMut) && SELTENHEIT(x) <= bis);
+  }
   private nimm(id: number, n: number): number { const s = this.s, x = s.welten.find((y) => y.i === id); if (!x) return 0; const k = Math.min(n, x.n); x.n -= k; while (s.umlauf.filter((i) => i === id).length > x.n) s.umlauf.splice(s.umlauf.lastIndexOf(id), 1); if (x.n <= 0) s.welten.splice(s.welten.indexOf(x), 1); return k; }
   verkaufe(list: { x: Welt; n: number }[]): D { let sum = D0; for (const { x, n } of list) { if (x.f) continue; const p = this.preis(x), k = this.nimm(x.i, n); sum = sum.add(p.mul(k)); this.s.stats.verkauft += k; } this.addMatter(sum); this.fuelle(); this.refresh(); return sum; }
   /** Welten in eine andere krachen lassen: Ihre Stärke geht in das Wachstum der Zielwelt */

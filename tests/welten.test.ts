@@ -6,7 +6,7 @@ import { lg } from '../src/core/num';
 import { Rng } from '../src/core/rng';
 import { deserialize, serialize } from '../src/core/save';
 import { newState } from '../src/core/state';
-import { ablegen, albumBonus, chanceGroesse, chanceSelten, staerke, wertvoll, ziehe } from '../src/core/welten';
+import { ablegen, albumBonus, bildWuchs, chanceGroesse, chanceSelten, geschuetzt, haelt, staerke, wertvoll, ziehe } from '../src/core/welten';
 
 const spiel = (st = 6, seed = 1): Game => { const s = newState(0, seed); s.stage = s.bestStage = st; s.mass = s.mass.add(1e6); return new Game(s); };
 describe('Welten', () => {
@@ -35,6 +35,17 @@ describe('Welten', () => {
     g.verkaufe(g.uebrig(5)); expect(s.matter.gt(vor)).toBe(true); expect(s.welten.some((x) => x.i === f)).toBe(true); expect(s.welten.filter(wertvoll).reduce((a, x) => a + x.n, 0)).toBe(schutz + 1); expect(s.umlauf.length).toBe(g.plaetze());
     for (const id of s.umlauf) expect(s.umlauf.filter((i) => i === id).length).toBeLessThanOrEqual(s.welten.find((x) => x.i === id)!.n);
     g.verkaufe([{ x: s.welten.find((x) => x.i === f)!, n: 1 }]); expect(s.welten.some((x) => x.i === f)).toBe(true);
+  });
+  it('krachen auch in Gleiche, geben nur auf Wunsch einfache Mutationen frei und wachsen sichtbar', () => {
+    const g = spiel(), s = g.s, w = WELTEN.find((x) => x.selten === 0)!.id; for (let i = 0; i < 20; i++) ablegen(s, { w, g: 1, m: [] }); g.beste(); const id = s.welten[0]!.i, u = g.uebrig(5, id), pl = g.plaetze(); expect(u.reduce((a, x) => a + x.n, 0)).toBe(20 - pl);
+    const z = g.krache(id, u)!; expect(s.welten.reduce((a, x) => a + x.n, 0)).toBe(pl); expect(s.umlauf.length).toBe(pl); expect(z.n).toBe(1); expect(bildWuchs(z)).toBeGreaterThan(1.1); expect(bildWuchs({ ...z, k: 1e12 })).toBeLessThanOrEqual(1.7);
+    const x = (m: number[], gr = 1): Parameters<typeof wertvoll>[0] => ({ i: 0, w, g: gr, m, n: 1, k: 0, f: false }); expect(geschuetzt(x([1]), false)).toBe(true); expect(geschuetzt(x([1]), true)).toBe(false); for (const y of [x([5]), x([3]), x([1, 2]), x([1], 5), { ...x([1]), f: true }, { ...x([1]), k: 2 }]) expect(geschuetzt(y, true)).toBe(true);
+  });
+  it('halten beim Schnellöffnen nur selten an', () => {
+    const g = spiel(9), z = new Rng(3); let halt = 0, void_ = 0; for (let i = 0; i < 4000; i++) { const f = ablegen(g.s, ziehe(g.s, z, { glueck: 4, groesse: 3, mutation: 4 })); if (haelt(f)) halt++; if (f.m.includes(5) && !haelt(f)) void_++; } expect(halt / 4000).toBeLessThan(0.15); expect(halt).toBeGreaterThan(20); expect(void_).toBe(0);
+  });
+  it('überstehen ein Update, das eine Welt entfernt', () => {
+    const g = spiel(), s = g.s; ablegen(s, { w: 'eis.gibtsnicht', g: 2, m: [1] }); ablegen(s, { w: 'weg.auch', g: 1, m: [] }); const r = deserialize(serialize(s)); expect(r.welten.length).toBe(2); for (const x of r.welten) expect(WELT[x.w]).toBeTruthy(); expect(WELT[r.welten[0]!.w]!.fam.id).toBe('eis'); for (const w of Object.keys(r.album)) expect(WELT[w]).toBeTruthy(); expect(Object.values(r.album).reduce((a, x) => a + x.n, 0)).toBe(2);
   });
   it('setzen ein, tauschen das Schwächste und melden, wenn es besser geht', () => {
     const g = spiel(), s = g.s, z = new Rng(8); for (let i = 0; i < 60; i++) ablegen(s, ziehe(s, z, g.glueck())); expect(g.besser()).toBe(true); g.beste(); expect(g.besser()).toBe(false); const w = g.welt;

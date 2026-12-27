@@ -1,6 +1,9 @@
 import { Decimal, d } from './num';
 import { newState, SAVE_VERSION, State } from './state';
 import { hash } from './rng';
+import { GEHEIM } from './data/welt';
+import { WELT, WELTEN } from './data/welten';
+import type { AlbumE } from './welten';
 
 export class SaveError extends Error {}
 
@@ -38,8 +41,14 @@ export function deserialize(text: string): State {
   if (v > SAVE_VERSION) throw new SaveError('Der Spielstand stammt aus einer neueren Spielversion.');
   while (v < SAVE_VERSION) { MIGRATIONS[v]?.(o); v++; o.v = v; }
   const st = fill(o, newState(Number(o.created) || 0, Number(o.rng) || 1) as unknown as Json) as unknown as State;
-  validate(st);
+  validate(st); ersetze(st);
   return st;
+}
+/** Welten, die es nach einem Update nicht mehr gibt, werden zu einer anderen derselben Familie. Nichts geht verloren. */
+function ersetze(s: State): void {
+  const neu = (w: string): string => { const fam = w.split('.')[0], offen = WELTEN.filter((x) => x.selten !== GEHEIM), l = offen.filter((x) => x.fam.id === fam), p = l.length ? l : offen; return p[hash(w) % p.length]!.id; };
+  for (const x of s.welten) if (!WELT[x.w]) x.w = neu(x.w);
+  for (const [w, a] of Object.entries(s.album)) if (!WELT[w]) { const z: AlbumE = (s.album[neu(w)] ??= { g: 0, m: 0, n: 0 }); z.g |= a.g; z.m |= a.m; z.n += a.n; delete s.album[w]; }
 }
 
 /** Fehlende Felder aus dem Neuzustand ergänzen, falsche Typen ersetzen */

@@ -16,7 +16,7 @@ import { kachel, openFund } from './ui/fund';
 import { openWelten } from './ui/welten';
 import { MUT, NEBEL, SELTEN } from './core/data/welt';
 import { WELT } from './core/data/welten';
-import { ablegen, type Fund, staerke, wunschname } from './core/welten';
+import { bildWuchs, ablegen, type Fund, staerke, wunschname } from './core/welten';
 import { advice } from './core/goal';
 import { current, sheet } from './ui/sheet';
 
@@ -79,10 +79,13 @@ export class App {
   /** Umlauf im Bild an den Stand angleichen, die stärksten zuerst */
   umlaufNeu(): void {
     const s = this.game.s; this.umlaufS = this.game.stand; const l = s.umlauf.map((i) => s.welten.find((x) => x.i === i)!).filter(Boolean).sort((a, b) => staerke(b) - staerke(a));
-    this.view.umlauf.set(l.map((x) => ({ w: x.w, g: x.g, m: x.m, col: x.m.length ? MUT[x.m[0]!]!.col : SELTEN[WELT[x.w]?.selten ?? 0]!.col })));
+    this.view.umlauf.set(l.map((x) => ({ w: x.w, g: x.g, m: x.m, k: bildWuchs(x), col: x.m.length ? MUT[x.m[0]!]!.col : SELTEN[WELT[x.w]?.selten ?? 0]!.col })));
   }
   /** Gefangener Weltkeim: kurzer Hinweis mit Bild, sehr Seltenes bekommt die große Bühne */
-  private keimGefangen(): void { this.game.gefangen(3); const f = this.game.keim(); if (f.stufe >= 3 && !current()) { let da: Fund | null = f; openFund(this, () => { const x = da; da = null; return x; }, 1, () => 0, false, () => void this.save()); return; } this.sound.fundWelt(WELT[f.w]!.selten); if (f.m.length) this.sound.mutation(f.m[0]!); this.vibe([20, 30, 30]); this.hud.fund(kachel(this, f.w, { g: f.g, m: f.m }), wunschname(f), f.neuW ? 'Neue Welt gefangen' : 'Welt gefangen', SELTEN[WELT[f.w]!.selten]!.col); }
+  /** Hinter einem Menü gefangene Keime warten, bis man wieder hinsieht; bis dahin zählen sie als treibend und gehen nie verloren */
+  private keime = 0;
+  private birg(): void { this.keime = 0; this.game.bergen(); }
+  private keimGefangen(): void { if (current()) { this.keime++; return; } this.game.gefangen(3); const f = this.game.keim(); if (f.stufe >= 3) { let da: Fund | null = f; openFund(this, () => { const x = da; da = null; return x; }, 1, () => 0, false, () => void this.save()); return; } this.sound.fundWelt(WELT[f.w]!.selten); if (f.m.length) this.sound.mutation(f.m[0]!); this.vibe([20, 30, 30]); this.hud.fund(kachel(this, f.w, { g: f.g, m: f.m }), wunschname(f), f.neuW ? 'Neue Welt gefangen' : 'Welt gefangen', SELTEN[WELT[f.w]!.selten]!.col); }
   /** nur für Bilder und Tests: einen bestimmten Fund zeigen */
   probe(w: string, g: number, m: number[]): void { let da: Fund | null = ablegen(this.game.s, { w, g, m }); openFund(this, () => { const x = da; da = null; return x; }, 0, () => 0); }
   /** offenes Menü auffrischen */
@@ -99,7 +102,7 @@ export class App {
 
   /** Spiel mit einem Zustand starten */
   private begin(s: State): void {
-    this.game = new Game(s); this.game.bergen(); this.besserS = this.umlaufS = -1; this.field = new Field(new Rng(this.game.rng.next() * 2 ** 32));
+    this.game = new Game(s); this.birg(); this.besserS = this.umlaufS = -1; this.field = new Field(new Rng(this.game.rng.next() * 2 ** 32));
     this.applySettings();
     const away = elapsed(s.seen, this.now()); s.seen = this.now();
     const rep = this.game.offline(away); this.game.drain();
@@ -232,7 +235,7 @@ export class App {
   private ascend(n: number, quiet: boolean): void {
     const s = this.game.s, dur = s.set.short ? 1.2 : 2.4;
     this.view.celebrate(this.field, 1); this.sound.stageUp(); this.sound.setStage(n); if (s.set.flash) this.hud.blitz(0.35);
-    this.game.bergen(); this.field.zoomOut(this.game.fieldParams()); this.view.setStage(n, true, dur); this.hud.theme(n); this.hud.stageUp(n, dur + 1.4); this.slow = dur * 0.55; this.vibe([40, 60, 90]);
+    this.birg(); this.field.zoomOut(this.game.fieldParams()); this.view.setStage(n, true, dur); this.hud.theme(n); this.hud.stageUp(n, dur + 1.4); this.slow = dur * 0.55; this.vibe([40, 60, 90]);
     const d = stage(n), key = 'stufe' + n;
     if (!s.tips.includes(key)) { s.tips.push(key); setTimeout(() => this.hud.tip(d.neu, d.neuText), (dur + (quiet ? 1 : 0.6)) * 1000); }
     void this.save();
@@ -251,7 +254,7 @@ export class App {
   };
   /** Ein Bild: Logik in festen Teilschritten, dann zeichnen */
   step(dt: number): void {
-    const g = this.game, f = this.field, open = current() !== null || !this.started;
+    const g = this.game, f = this.field, open = current() !== null || !this.started; if (!open && this.keime > 0) { this.keime--; this.keimGefangen(); }
     if (g.progress() > 0.6) this.view.prepare(g.s.stage + 1);
     this.view.covered = open; this.film?.(dt); this.hud.versteck(this.view.buehne.an); if (this.umlaufS !== g.stand && !this.view.buehne.an) this.umlaufNeu();
     const p = g.fieldParams(); this.slow = Math.max(0, this.slow - dt);

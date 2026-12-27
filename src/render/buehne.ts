@@ -31,8 +31,10 @@ export class Buehne {
   farben(a: string, b: string, sofort = false): void { this.A.set(a); this.B.set(b); if (sofort) { this.u.A.value.copy(this.A); this.u.B.value.copy(this.B); } }
   /** Welt bereitstellen; erfüllt, sobald ohne Ruckeln gezeichnet werden kann */
   async lade(id: string, m: number[]): Promise<void> { this.weg(); const v = weltView(id, 1, true, m); v.visible = false; this.welt = v; this.scene.add(v); await this.bereit(v, this.scene, this.cam).catch(() => undefined); }
+  /** k = Wachstum durch Krachen; passt immer noch ganz ins Bild */
+  wachse(g: number, k: number): void { this.ziel = Math.min(2.15, BILD[g]! * k); }
   weg(): void { if (this.welt) { this.scene.remove(this.welt); this.welt.free(); this.welt = null; } }
-  auftritt(g: number, von = 0): void { this.ziel = BILD[g]!; this.s = this.ziel * von; this.sv = 0; if (this.welt) this.welt.visible = true; }
+  auftritt(g: number, von = 0, k = 1): void { this.wachse(g, k); this.s = this.ziel * von; this.sv = 0; if (this.welt) this.welt.visible = true; }
   schlag(blitz: number, stark = 1, c = this.B, n = 40): void { this.blitz = Math.max(this.blitz, blitz); this.welle = 0.2; this.sv += 2.4 * stark * this.ziel; this.bebenT = Math.max(this.bebenT, stark * 0.25); this.parts.burst(0, this.y, Math.round(n * stark), 5 + 3 * stark, 0.16 + 0.05 * stark, 1 + 0.4 * stark, c, this.B); }
   /** Funken stürzen zur Mitte */
   sog(n: number, c = this.B): void { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 2.6 + Math.random() * 2.2, l = 0.7 + Math.random() * 0.4; this.parts.emit(Math.cos(a) * r, this.y + Math.sin(a) * r, 0, (-Math.cos(a) * r * 2.6) / l / 0.93, (-Math.sin(a) * r * 2.6) / l / 0.93, 0, l, 0.05 + 0.08 * Math.random(), c); } }
