@@ -12,6 +12,6 @@ export const ruinen: FamDef = {
     ['steinhand', 'Steinhand', 'Vom Riesen blieb nur die Hand. Loslassen kam nie in Frage.', 3],
     ['weltentor', 'Weltentor', 'Auf der anderen Seite ist gerade Frühling, wenn man genau hinhört.', 4],
     ['himmelsturm', 'Himmelsturm', 'Der Bau dauert noch an, seit die Baumeister oben ohne Leiter stehen.', 5],
-    ['moosriese', 'Moosriese', 'Er hält seit tausend Jahren ganz still, damit der kleine Vogel nicht erschrickt.', GEHEIM, 'Einer dieser Steinhaufen atmet. Sag ruhig Hallo.'],
+    ['moosriese', 'Moosriese', 'Er hält seit tausend Jahren ganz still, damit der kleine Vogel nicht erschrickt.', GEHEIM, 'Hier wartet jemand seit tausend Jahren auf ein Hallo.'],
   ],
 };
