@@ -10,7 +10,6 @@ export const geist: FamDef = {
     ['zweigesicht', 'Zweigesicht', 'Eine lacht, eine weint, und hinter dem Vorhang tauschen sie heimlich.', 2],
     ['kuerbisgrinsen', 'Kürbisgrinsen', 'Innen wohnt eine Kerze, die viel zu gute Laune hat.', 2],
     ['nebelkutter', 'Nebelkutter', 'Der Kapitän hat den Hafen nie gefunden und inzwischen aufgehört zu suchen.', 3],
-    ['zwischentor', 'Zwischentor', 'Hinter dem Mondtor ist es gleich spät und doch ganz anders.', 4],
     ['lichterhirtin', 'Lichterhirtin', 'Sie zählt ihre kleinen Geister jeden Abend. Es ist immer einer mehr.', 5],
     ['hueterhaende', 'Hüterhände', 'Zwei Hände aus Nachtlicht halten ein ganzes Dorf, damit es ruhig schlafen kann.', GEHEIM, 'Fürchte dich nicht. Du fällst nicht.'],
   ],

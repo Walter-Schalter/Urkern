@@ -4,8 +4,8 @@ import { type Bauer, haut, stell, weich, wurst } from './suess';
 import { tropfen } from './alchemie';
 
 type V = THREE.Vector3; type Um = Anstrich['um'];
-/** Zahl in glow wählt den Stoff in boden2: Schleier (Normalfall), Geisterfeuer, Tor, Geisterhaut, Segeltuch */
-const FEUER = 0.1, TOR = 0.2, GEIST = 0.3, SEGEL = 0.4;
+/** Zahl in glow wählt den Stoff in boden2: Schleier (Normalfall), Geisterfeuer, Geisterhaut, Segeltuch */
+const FEUER = 0.1, GEIST = 0.3, SEGEL = 0.4;
 const GOLD = { s: 'metall', c: '#ffd070', c2: '#c0702a' } as const;
 const feuer = (b: Bauer, x: number, y: number, z: number, r: number, h: number, c: string, c2: string, ph: number, um?: Um): void => { b.teil(F.dreh(tropfen(r, h, b.n(8, 5)), b.n(12, 6)).applyMatrix4(new THREE.Matrix4().makeShear(0, 0, 0.16, 0, 0, 0)).rotateY(ph * 2).translate(x, y, z), { s: 'boden2', glow: FEUER, c, c2, um: um ?? { art: 'puls', t: 3, amp: 0.1, ph, piv: v3(x, y, z) } }); };
 /** Laken mit Falten und welligem Saum, Höhe 2, Mitte im Ursprung */
@@ -164,23 +164,6 @@ export default familie({
         const segel = (x: number, y0: number, y1: number, l: number): void => { b.teil(doppelt(haut(b.n(22, 10), b.n(12, 6), (u, t) => { const z = (0.5 - u) * l * (1.12 - 0.14 * t), fr = 0.12 * (1 - t) ** 5 * (Math.sin(u * 31) + 0.7 * Math.sin(u * 13 + 1)); return v3(x + 0.05 + 0.26 * Math.sin(t * 3.1416) * (1 - (2 * u - 1) ** 2 * 0.6), y0 + (y1 - y0) * t + fr, z); }, false)), { s: 'boden2', glow: SEGEL, c: '#8affe0', c2: '#1a9ab0' }); }; segel(0.12, 0.48, 0.97, 0.62 * 1.1); segel(0.12, -0.18, 0.4, 0.92 * 1.1); segel(-0.58, 0.12, 0.7, 0.55 * 1.1);
         b.teil(doppelt(haut(b.n(8, 4), b.n(10, 5), (u, t) => { const p = v3(1.55, 0.18, 0).lerp(v3(0.16, 1.05, 0), t), q = v3(0.5, -0.05, 0.16).lerp(v3(0.16, 1.05, 0), t); return p.lerp(q, u).add(v3(0, 0, 0.13 * Math.sin(u * 3.1416) * (1 - t))); }, false)), { s: 'boden2', glow: SEGEL, c: '#8affe0', c2: '#1a9ab0' }).teil(doppelt(F.platte([[0, 0], [-0.36, 0.08], [-0.28, 0.0], [-0.38, -0.12], [0, -0.16]], 0.01)).translate(0.12, 1.32, 0), { s: 'glanz', c: '#ff5a8a', c2: '#ffb0c8', um: { art: 'wiege', t: 2.2, amp: 0.25, piv: v3(0.12, 1.25, 0) } });
         b0.funken({ n: 40, c: '#7affd8', c2: '#ffd88a', art: 'steig', size: 1.2, r: 1.25 });
-      },
-    },
-    zwischentor: {
-      f: ['#a890f0', '#3a2a7a', '#5af0ff', '#ff8ae0'], v: 9, bau: (b) => {
-        b.neig = 0.03; b.kipp = 0.1; b.tempo = 0.15; const w = vnoise(17), Y = 0.12;
-        b.teil(F.knolle(b.n(18, 7), (v) => 1 + 0.28 * w(v.x * 3, v.y * 2, v.z * 3), true).scale(1.12, 0.34, 0.8).translate(0, -1.22, 0), { s: 'fels', c: '#7a6ac8', c2: '#2a1a5a' }); [[1.05, 0.7, -1.06], [0.85, 0.55, -0.96], [0.66, 0.42, -0.86]].forEach(([x, z, y]) => b.teil(F.box(x! * 2, 0.11, z! * 2).translate(0, y!, 0), { s: 'boden' }));
-        // Mondtor: Ring aus Runensteinen
-        b.teil(haut(b.n(80, 32), 8, (u, t) => { const a = u * 6.2832, q = [[1.14, -0.16], [1.14, 0.16], [1.1, 0.2], [0.82, 0.2], [0.78, 0.16], [0.78, -0.16], [0.82, -0.2], [1.1, -0.2], [1.14, -0.16]][Math.round(t * 8)]!; return v3(Math.cos(a) * q[0]!, Y + Math.sin(a) * q[0]!, -q[1]!); }), { s: 'boden' }).teil(F.reif(0.79, 0.04, b.n(60, 26)).rotateX(1.5708).translate(0, Y, 0.18), GOLD).teil(F.reif(0.79, 0.04, b.n(60, 26)).rotateX(1.5708).translate(0, Y, -0.18), GOLD);
-        // liegende Mondsichel als Krone, Kristalle an den Flanken
-        b.teil(haut(b.n(22, 10), b.n(40, 18), (u, t) => { const q = u * 6.2832, k = Math.sin(t * 3.1416), a = 3.1416 + 0.25 + t * 2.64, r = 0.62 - 0.08 * k + Math.cos(q) * 0.17 * k; return v3(Math.cos(a) * r, 1.62 + Math.sin(a) * r * 0.82, -Math.sin(q) * 0.13 * k); }), { s: 'licht', c: '#ffc24a', c2: '#ff7a5a' }).teil(F.stern(5, 0.5, 0.35).scale(0.16, 0.16, 0.16).translate(0, 1.5, 0), { s: 'licht', c: '#7ae8ff', c2: '#4a7aff', um: { art: 'dreh', t: 0.6 } });
-        for (const x of [-1, 1]) for (const [a, h, r] of [[0.35, 0.5, 0.1], [0.75, 0.36, 0.085], [-0.05, 0.34, 0.08]] as const) b.teil(F.gem(5, h, r).rotateZ(a - 1.5708).translate(Math.cos(a) * 1.1, Y + Math.sin(a) * 1.1, 0).scale(1, 1, 1).rotateY(x < 0 ? 3.1416 : 0), { s: 'kristall', c: '#ff9af0', c2: '#8a2af0' });
-        // Laternen auf der Treppe
-        for (const x of [-1, 1]) { b.teil(F.zyl(0.07, 0.05, 0.3, 6).translate(x * 0.86, -0.95, 0.48), { s: 'fels', c: '#a89af0', c2: '#4a3a9a' }).teil(F.box(0.2, 0.18, 0.2).translate(x * 0.86, -0.66, 0.48), { s: 'licht', c: '#ffc84a', c2: '#ff7a3a' }).teil(new THREE.ConeGeometry(0.22, 0.17, 4).rotateY(0.785).translate(x * 0.86, -0.4, 0.48), { s: 'fels', c: '#a89af0', c2: '#4a3a9a' }); }
-        b.teil(doppelt(haut(b.n(48, 20), b.n(8, 4), (u, t) => { const a = u * 6.2832, r = 0.8 * (1 - t); return v3(Math.cos(a) * r, Y + Math.sin(a) * r, 0.0); })), { s: 'boden2', glow: TOR, c: '#7af0ff', c2: '#a82af0' });
-        // Seelen ziehen in weitem Bogen durch das Tor
-        const P = [['#e8fff8', '#6ae0d0'], ['#ffe0f4', '#e07ac8'], ['#fff4c8', '#ffb05a'], ['#e0d8ff', '#8a7af0'], ['#d8ffe0', '#5ad890']] as const; P.forEach(([c, c2], i) => { const a = i * 1.2566 + 0.7, um = { art: 'dreh', t: 0.4, piv: v3(0.62, 0, 0), ax: v3(0, 1, 0) } as const; geistlein(b, 0.62 + Math.cos(a) * 0.62, Y + 0.24 * Math.sin(i * 2), Math.sin(a) * 0.62, 0.19 + 0.03 * (i % 2), c, c2, um, -a + 3.14); });
-        b.funken({ n: 56, c: '#8af0ff', c2: '#ff9ae8', art: 'kreis', size: 1.4, r: 1.2 });
       },
     },
     lichterhirtin: {
