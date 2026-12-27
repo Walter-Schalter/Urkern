@@ -21,17 +21,22 @@ export function lump(detail: number, f: (v: THREE.Vector3) => number, flat = fal
   const g = ico(detail);
   const p = g.attributes.position as THREE.BufferAttribute;
   const v = new V();
-  const bump = (n: THREE.Vector3): THREE.Vector3 => n.clone().multiplyScalar(f(n));
+  const qa = new V(), qb = new V(), q = new V(), bump = (n: THREE.Vector3, o: THREE.Vector3): THREE.Vector3 => o.copy(n).multiplyScalar(f(n));
   const nor = g.attributes.normal as THREE.BufferAttribute;
   const a = new V(), b = new V(), t1 = new V(), t2 = new V();
+  // Jede Ecke gehört zu etwa sechs Dreiecken: nur einmal rechnen, sonst stockt das Bild beim Vorbereiten der nächsten Stufe
+  const da = new Map<number, number>();
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).normalize();
-    const q = bump(v);
+    const key = (Math.round(v.x * 8191) + 8192) * 268435456 + (Math.round(v.y * 8191) + 8192) * 16384 + Math.round(v.z * 8191) + 8192, j = da.get(key);
+    if (j !== undefined) { p.setXYZ(i, p.getX(j), p.getY(j), p.getZ(j)); nor.setXYZ(i, nor.getX(j), nor.getY(j), nor.getZ(j)); continue; }
+    da.set(key, i);
+    bump(v, q);
     p.setXYZ(i, q.x, q.y, q.z);
     if (!flat) {
       t1.set(Math.abs(v.x) < 0.7 ? 1 : 0, Math.abs(v.x) < 0.7 ? 0 : 1, 0).cross(v).normalize(); t2.copy(v).cross(t1);
       a.copy(v).addScaledVector(t1, 0.03).normalize(); b.copy(v).addScaledVector(t2, 0.03).normalize();
-      const qa = bump(a).sub(q), qb = bump(b).sub(q);
+      bump(a, qa).sub(q); bump(b, qb).sub(q);
       const n = qa.cross(qb).normalize(); if (n.dot(v) < 0) n.negate();
       nor.setXYZ(i, n.x, n.y, n.z);
     }
@@ -62,8 +67,8 @@ export function gem(n: number, h: number, r: number): G {
 
 /** Krater als Höhe: Mulde, erhöhter Rand */
 export function craters(seed: number, n: number, max: number): (v: THREE.Vector3) => number {
-  const g = new Rng(seed); const c = Array.from({ length: n }, (_, i) => ({ d: new V(g.range(-1, 1), g.range(-1, 1), g.range(-1, 1)).normalize(), a: max * (i < 3 ? 1 - i * 0.18 : 0.25 + 0.35 * g.next()) }));
-  return (v) => { let h = 0; for (const k of c) { const x = Math.acos(Math.max(-1, Math.min(1, v.dot(k.d)))) / k.a; if (x < 1.6) h += k.a * (x < 1 ? -0.2 * (1 - x * x) : 0) + k.a * 0.11 * Math.exp(-(((x - 1) * 5) ** 2)); } return h; };
+  const g = new Rng(seed); const c = Array.from({ length: n }, (_, i) => ({ d: new V(g.range(-1, 1), g.range(-1, 1), g.range(-1, 1)).normalize(), a: max * (i < 3 ? 1 - i * 0.18 : 0.25 + 0.35 * g.next()) })).map((k) => ({ ...k, c: Math.cos(Math.min(3.14, 1.6 * k.a)) }));
+  return (v) => { let h = 0; for (const k of c) { const w = v.dot(k.d); if (w < k.c) continue; const x = Math.acos(Math.min(1, w)) / k.a; if (x < 1.6) h += k.a * (x < 1 ? -0.2 * (1 - x * x) : 0) + k.a * 0.11 * Math.exp(-(((x - 1) * 5) ** 2)); } return h; };
 }
 
 const rohr = (p: THREE.Vector3[], r: number, n: number): G => new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), n, r, 6);

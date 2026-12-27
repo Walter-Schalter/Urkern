@@ -4,8 +4,6 @@ const SCALES = [[0, 2, 4, 7, 9], [0, 3, 5, 7, 10], [0, 2, 5, 7, 9]];
 /** Akkordfolgen in Halbtönen zum Grundton */
 const CHORDS = [[[0, 4, 7, 11], [-3, 0, 4, 7], [-7, -3, 0, 4], [-5, -1, 2, 7]], [[0, 3, 7, 10], [-4, 0, 3, 7], [-7, -4, 0, 3], [-2, 2, 5, 10]], [[0, 5, 7, 12], [-2, 2, 5, 9], [-7, -3, 0, 5], [-5, 0, 2, 7]]];
 
-const MOTIFS = [[0, 1, 2, 4, 3, 5, 4, 6, 5, 7, 6, 8], [0, 2, 4, 2, 5, 4, 7, 5, 4, 6, 5, 9], [4, 3, 5, 2, 4, 6, 3, 5, 7, 4, 6, 8], [0, 4, 1, 5, 2, 6, 3, 7, 4, 8, 6, 9], [2, 2, 5, 4, 4, 7, 5, 5, 8, 7, 6, 4]];
-const TIMBRE: [number, number, OscillatorType][] = [[2.01, 1.1, 'sine'], [3.01, 0.9, 'sine'], [1, 0.8, 'triangle'], [4.02, 0.6, 'sine'], [1.5, 1.3, 'sine']];
 /** Klang und Musik, vollständig erzeugt */
 export class Sound {
   private c: AudioContext | null = null;
@@ -13,7 +11,7 @@ export class Sound {
   private noise!: AudioBuffer;
   private vs = 0.8; private vm = 0.6;
   private key = 0; private scale = 0; private layer = 0; private st = 0;
-  private lastNote = 0; private voices = 0;
+  private lastNote = 0; private voices = 0; private rieseln!: GainNode; private rieselF!: BiquadFilterNode; private dicht = 0; private dichtT = 0;
   private next = 0; private step = 0; private timer = 0; energy = 0;
 
   /** Erst nach einer Berührung erlaubt */
@@ -23,12 +21,14 @@ export class Sound {
     if (!AC) return;
     const c = new AC({ latencyHint: 'interactive' }); this.c = c;
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.release.value = 0.2; comp.connect(c.destination);
-    this.sfx = c.createGain(); this.mus = c.createGain(); this.duck = c.createGain(); this.wet = c.createGain(); this.wet.gain.value = 0.42;
+    this.sfx = c.createGain(); this.mus = c.createGain(); this.duck = c.createGain(); this.wet = c.createGain(); this.wet.gain.value = 0.3;
     const rev = c.createConvolver(); const len = c.sampleRate * 2.4, ir = c.createBuffer(2, len, c.sampleRate);
     for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const e = Math.pow(1 - i / len, 3); lp += ((Math.random() * 2 - 1) - lp) * (0.25 + 0.5 * e); d[i] = lp * e; } }
     rev.buffer = ir; this.wet.connect(rev); rev.connect(comp);
     this.sfx.connect(comp); this.sfx.connect(this.wet); this.mus.connect(this.duck); this.duck.connect(comp); this.duck.connect(this.wet);
     this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate); const n = this.noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = Math.random() * 2 - 1;
+    // Dauerrauschen für viele Kleine zugleich: Statt dreißig einzelner Töne schwillt ein weiches Rieseln an
+    const rs = c.createBufferSource(); rs.buffer = this.noise; rs.loop = true; this.rieselF = c.createBiquadFilter(); this.rieselF.type = 'lowpass'; this.rieselF.frequency.value = 320; this.rieselF.Q.value = 0.4; this.rieseln = c.createGain(); this.rieseln.gain.value = 0; rs.connect(this.rieselF).connect(this.rieseln).connect(this.sfx); rs.start();
     this.volume(this.vs, this.vm); this.next = c.currentTime + 0.2;
     this.timer = window.setInterval(() => this.schedule(), 90);
   }
@@ -54,9 +54,9 @@ export class Sound {
     last.connect(out); this.voices++; os.onended = () => { this.voices--; last.disconnect(); };
     os.start(t); os.stop(t + att + dur + 0.05);
   }
-  private hiss(t: number, dur: number, vol: number, f0: number, f1: number, q = 1, type: BiquadFilterType = 'bandpass'): void {
+  private hiss(t: number, dur: number, vol: number, f0: number, f1: number, q = 1, type: BiquadFilterType = 'bandpass', out: AudioNode = this.sfx): void {
     const c = this.c!; const s = c.createBufferSource(); s.buffer = this.noise; s.loop = true; const b = c.createBiquadFilter(); b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + dur);
-    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(b).connect(g).connect(this.sfx); s.start(t, Math.random()); s.stop(t + dur + 0.05);
+    const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur * 0.25); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(b).connect(g).connect(out); s.start(t, Math.random()); s.onended = () => { g.disconnect(); }; s.stop(t + dur + 0.05);
   }
 
   // ---- Welten
@@ -90,32 +90,31 @@ export class Sound {
   still(on: boolean): void { if (this.c) this.duck.gain.setTargetAtTime(on ? 0.04 : 1, this.c.currentTime, on ? 0.25 : 0.9); }
   /** Etwas kracht in eine Welt */
   krach(k: number): void { const c = this.on; if (!c) return; const t = c.currentTime; this.tone(this.sfx, 180 + 20 * k, t, 0.35, 0.26, 'sine', { to: 60 }); this.hiss(t, 0.28, 0.16, 1500, 200, 0.8, 'lowpass'); this.tone(this.sfx, this.hz(this.deg(5 + k)), t + 0.02, 0.5, 0.1, 'triangle', { fm: 1, ratio: 2 }); }
-  nebel(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 0.7, 0.07, 700, 2600, 1.4); [5, 9, 14].forEach((d, i) => this.tone(this.sfx, this.hz(this.deg(d)), t + i * 0.08, 0.8, 0.07, 'sine', { att: 0.05, fm: 0.5, ratio: 2 })); }
+  nebel(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 0.7, 0.07, 700, 2600, 1.4); [3, 7].forEach((d, i) => this.tone(this.sfx, this.hz(this.deg(d)), t + i * 0.14, 1.2, 0.07, 'sine', { att: 0.08 })); }
 
   private get on(): AudioContext | null { return this.c && this.c.state === 'running' && this.vs > 0 ? this.c : null; }
   /**
-   * Einsaugen: Motive wandern mit der Wärme der Serie nach oben, passen zum laufenden Akkord
-   * und wechseln nach jedem Durchlauf Klangfarbe und Muster. Nie schriller als etwa 2 kHz.
+   * Einsaugen: Kleines ist ein weiches, tiefes Plopp. Kommt viel auf einmal, verschmilzt es zu einem Rieseln.
+   * Großes schlägt dumpf ein und bröckelt nach. Töne mit Glockenklang gibt es nur bei Besonderem.
    */
-  absorb(n: number, heat: number, k: number, pan: number, special = false): void {
-    const c = this.on; if (!c) return; const t = c.currentTime;
-    if (t - this.lastNote < 0.045 && k < 2 && !special) return; this.lastNote = t;
-    const run = Math.floor(n / 12), M = MOTIFS[run % MOTIFS.length]!, d = 7 + Math.min(6, Math.floor(heat / 22)) + M[n % 12]!;
-    let semi = this.deg(d);
-    if (n % 4 === 0) { const ch = CHORDS[this.scale]![Math.floor(this.step / 16) % 4]!; let best = 99; for (const q of ch) for (let o = 0; o < 5; o++) if (Math.abs(q + 12 * o - semi) < Math.abs(best - semi)) best = q + 12 * o; if (best < 99) semi = best; }
-    let f = this.hz(semi); while (f > 2000) f /= 2;
-    const [ratio, fm, type] = TIMBRE[run % TIMBRE.length]!;
-    this.tone(this.sfx, f, t, 0.26 + 0.07 * k, 0.15, type, { fm: fm * (0.7 + 0.6 * this.energy), ratio, pan });
-    this.tone(this.sfx, f * 0.5, t, 0.08, 0.13, 'sine', { to: f * 0.92, pan });
-    if (n % 12 === 11) for (let i = 0; i < 4; i++) this.tone(this.sfx, this.hz(this.deg(10 + (run % 3) * 2 + i * 2)), t + 0.03 + i * 0.045, 0.55, 0.05, 'sine', { fm: 1.2, ratio: 3, pan: i * 0.5 - 0.75 });
-    if (k >= 1) this.tone(this.sfx, f * 0.75, t + 0.012, 0.3, 0.06, 'triangle', { pan });
-    if (k >= 2) { this.tone(this.sfx, 158 - k * 14, t, 0.22 + 0.06 * k, 0.34, 'sine', { to: 44 }); this.hiss(t, 0.12, 0.12, 900, 300, 0.8); }
-    if (special) for (let i = 0; i < 5; i++) this.tone(this.sfx, this.hz(this.deg(12 + i * 2)), t + i * 0.055, 0.5, 0.1, 'sine', { fm: 1.6, ratio: 3.01, pan: (i - 2) * 0.3 });
+  absorb(_n: number, heat: number, k: number, pan: number, special = false): void {
+    const c = this.on; if (!c) return; const t = c.currentTime, S = this.sfx;
+    this.dicht = Math.min(1, this.dicht * Math.exp(-(t - this.dichtT) * 2.6) + 0.1 + 0.05 * k); this.dichtT = t;
+    const g = this.rieseln.gain, laut = 0.16 * Math.max(0, this.dicht - 0.25); g.cancelScheduledValues(t); g.setTargetAtTime(laut, t, 0.05); g.setTargetAtTime(0, t + 0.16, 0.28); this.rieselF.frequency.setTargetAtTime(420 + 800 * this.dicht, t, 0.12);
+    if (special) [0, 4].forEach((d, i) => this.tone(S, this.hz(this.deg(5 + d)), t + i * 0.12, 1.3, 0.07, 'sine', { att: 0.02, pan: i * 0.4 - 0.2 }));
+    // je dichter, desto seltener ein einzelnes Plopp und desto leiser
+    if (k < 2 && t - this.lastNote < 0.075 + 0.13 * this.dicht) return; this.lastNote = t;
+    const f = (k ? 205 : 262) * (0.9 + 0.2 * Math.random()) * (1 + Math.min(0.22, heat * 0.004)), v = (k ? 0.24 : 0.17) * (1 - 0.45 * this.dicht);
+    if (k < 2) { this.tone(S, f * 1.5, t, 0.1 + 0.03 * k, v, 'triangle', { to: f, att: 0.007, pan, lp: 900 }); this.hiss(t, 0.035, 0.05 * (1 - 0.5 * this.dicht), 900, 500, 0.6); return; }
+    const w = Math.min(4, k); this.tone(S, 128 - 14 * w, t, 0.2 + 0.09 * w, 0.24 + 0.05 * w, 'sine', { to: 46 - 3 * w, att: 0.005, pan: pan * 0.5 });
+    this.tone(S, 300 - 25 * w, t, 0.12 + 0.03 * w, 0.13, 'triangle', { to: 118, att: 0.004, lp: 1000 }); // auch auf Handylautsprechern hörbar
+    this.hiss(t, 0.14 + 0.07 * w, 0.12 + 0.05 * w, 1300, 220, 0.5, 'lowpass');
+    for (let i = 0; i < w; i++) this.hiss(t + 0.07 + 0.07 * i + 0.05 * Math.random(), 0.05, 0.05 * (1 - i / 6), 700 + 500 * Math.random(), 260, 0.9);
   }
   bounce(force: number, crack = false): void {
     const c = this.on; if (!c) return; const t = c.currentTime, v = Math.min(0.3, 0.1 + force * 0.03);
-    this.tone(this.sfx, 190, t, 0.22, v, 'sine', { to: 84 }); this.tone(this.sfx, this.hz(this.deg(4)), t, 0.3, v * 0.3, 'triangle', { fm: 0.6, ratio: 1.41 });
-    if (crack) this.hiss(t, 0.16, 0.3, 2400, 600, 0.8);
+    this.tone(this.sfx, 120, t, 0.2, v, 'sine', { to: 58, att: 0.006 }); this.hiss(t, 0.1, v * 0.4, 500, 160, 0.5, 'lowpass');
+    if (crack) { this.hiss(t, 0.18, 0.2, 1500, 320, 0.6, 'lowpass'); this.hiss(t + 0.09, 0.08, 0.08, 1100, 400, 0.9); }
   }
   /** Kollaps: Alles wird tiefer, dichter, schneller, und bricht dann ab */
   kollaps(d: number): void {
@@ -133,18 +132,20 @@ export class Sound {
   }
   /** Ein Stern geht auf */
   stern(gross: boolean): void { const c = this.on; if (!c) return; const t = c.currentTime; [0, 4, 7, 9, 14].slice(0, gross ? 5 : 3).forEach((d, i) => this.tone(this.sfx, this.hz(this.deg(9 + d)), t + i * 0.09, 1.6, 0.1, 'sine', { fm: 1.1, ratio: 3, att: 0.01, pan: (i - 2) * 0.3 })); if (gross) { this.tone(this.sfx, 74, t, 0.9, 0.35, 'sine', { to: 40 }); this.hiss(t, 1.1, 0.12, 1200, 6500, 1.2); } }
-  shatter(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 0.5, 0.45, 3200, 240, 0.7); this.tone(this.sfx, 120, t, 0.5, 0.4, 'sine', { to: 36 }); for (let i = 0; i < 6; i++) this.tone(this.sfx, this.hz(this.deg(12 + i * 2)), t + 0.04 + i * 0.04, 0.4, 0.07, 'sine', { fm: 2, ratio: 3.5, pan: Math.random() * 2 - 1 }); }
-  dash(): void { const c = this.on; if (!c) return; this.hiss(c.currentTime, 0.4, 0.28, 500, 3600, 1.4); }
+  /** Stein bricht: dumpfer Schlag, Knirschen, fallende Brocken */
+  shatter(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.tone(this.sfx, 96, t, 0.6, 0.42, 'sine', { to: 31 }); this.hiss(t, 0.55, 0.36, 1900, 150, 0.5, 'lowpass'); for (let i = 0; i < 7; i++) this.hiss(t + 0.09 + i * 0.06 + 0.04 * Math.random(), 0.07, 0.11 * (1 - i / 9), 500 + 900 * Math.random(), 220, 1); }
+  dash(): void { const c = this.on; if (!c) return; this.hiss(c.currentTime, 0.45, 0.24, 260, 1500, 0.8); }
   /** Flut: eine Welle, die anschwillt und ausrollt */
   flut(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 1.5, 0.3, 240, 1100, 0.7); this.hiss(t + 1, 1.4, 0.16, 1500, 320, 0.7); this.tone(this.sfx, this.hz(this.deg(0)) / 2, t, 1.8, 0.2, 'sine', { att: 0.5 }); }
-  /** Sternschnuppe: ein heller Ton, der fällt */
+  /** Sternschnuppe: ein leises Zischen, das fällt */
   private schnT = 0;
-  schnuppe(pan: number): void { const c = this.on; if (!c) return; const t = c.currentTime; if (t - this.schnT < 0.09) return; this.schnT = t; const f = this.hz(this.deg(14 + Math.floor(Math.random() * 4))); this.tone(this.sfx, f, t, 0.5, 0.09, 'sine', { to: f * 0.5, fm: 0.8, ratio: 3, pan }); }
-  eruption(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 1.4, 0.5, 200, 5200, 0.6); this.tone(this.sfx, 70, t, 1.2, 0.5, 'sine', { to: 32 }); this.arp(12, 9, 0.05); }
-  private arp(from: number, n: number, gap: number, vol = 0.1): void { const t = this.c!.currentTime; for (let i = 0; i < n; i++) this.tone(this.sfx, this.hz(this.deg(from + i)), t + i * gap, 0.7, vol, 'sine', { fm: 1.4, ratio: 2, pan: Math.sin(i) * 0.6 }); }
-  tap(): void { const c = this.on; if (c) this.tone(this.sfx, this.hz(this.deg(12)), c.currentTime, 0.08, 0.08, 'sine', { fm: 0.6 }); }
-  buy(big = false): void { const c = this.on; if (!c) return; this.arp(big ? 8 : 11, big ? 7 : 3, 0.055, 0.12); if (big) this.tone(this.sfx, 90, c.currentTime, 0.6, 0.35, 'sine', { to: 45 }); }
-  rank(): void { const c = this.on; if (!c) return; this.arp(8, 6, 0.07, 0.12); }
+  schnuppe(_pan: number): void { const c = this.on; if (!c) return; const t = c.currentTime; if (t - this.schnT < 0.16) return; this.schnT = t; this.hiss(t, 0.42, 0.07, 1900, 420, 0.9); }
+  eruption(): void { const c = this.on; if (!c) return; const t = c.currentTime; this.hiss(t, 1.4, 0.5, 200, 5200, 0.6); this.tone(this.sfx, 70, t, 1.2, 0.5, 'sine', { to: 32 }); this.arp(3, 4, 0.12, 0.07); }
+  /** Warme, weiche Töne mit langsamem Einschwingen, kein Klimpern */
+  private arp(from: number, n: number, gap: number, vol = 0.1): void { const t = this.c!.currentTime; for (let i = 0; i < n; i++) this.tone(this.sfx, this.hz(this.deg(from + i * 2)), t + i * gap, 0.9, vol, 'sine', { att: 0.035, pan: Math.sin(i) * 0.4 }); }
+  tap(): void { const c = this.on; if (c) this.tone(this.sfx, 210, c.currentTime, 0.06, 0.1, 'sine', { to: 150, att: 0.005 }); }
+  buy(big = false): void { const c = this.on; if (!c) return; const t = c.currentTime; this.tone(this.sfx, 108, t, 0.22, 0.24, 'sine', { to: 70, att: 0.006 }); this.arp(4, big ? 3 : 2, 0.09, big ? 0.09 : 0.07); if (big) this.tone(this.sfx, 90, t, 0.6, 0.3, 'sine', { to: 45 }); }
+  rank(): void { const c = this.on; if (!c) return; this.arp(2, 3, 0.11, 0.08); }
   /** Aufstieg: Sog nach unten, dann großer Akkord */
   stageUp(): void {
     const c = this.on; if (!c) return; const t = c.currentTime;
@@ -153,29 +154,25 @@ export class Sound {
     const C = CHORDS[this.scale]![0]!;
     C.forEach((s, i) => { for (const o of [0, 12, 24]) this.tone(this.sfx, this.hz(s + o), t + 0.75 + i * 0.05, 2.6, 0.075, o === 24 ? 'sine' : 'triangle', { fm: o === 24 ? 1 : 0, att: 0.03, pan: (i - 1.5) * 0.4 }); });
     this.tone(this.sfx, 55, t + 0.75, 1.8, 0.5, 'sine', { to: 34 });
-    for (let i = 0; i < 12; i++) this.tone(this.sfx, this.hz(this.deg(14 + i)), t + 0.9 + i * 0.07, 0.9, 0.06, 'sine', { fm: 1.5, ratio: 3, pan: Math.sin(i * 1.3) * 0.8 });
+    for (let i = 0; i < 4; i++) this.tone(this.sfx, this.hz(this.deg(10 + i * 2)), t + 1 + i * 0.16, 1.8, 0.045, 'sine', { fm: 0.5, ratio: 2, att: 0.03, pan: Math.sin(i * 1.3) * 0.6 });
   }
 
-  /** Musik: Schichten kommen mit der Größe dazu */
+  /** Musik: nur ruhige Flächen, die ineinander übergehen, dazu ein tiefer Grundton und ferner Wind. Nichts Gezupftes, kein Schlagzeug. */
   private schedule(): void {
     const c = this.c; if (!c || c.state !== 'running') return;
     if (this.next < c.currentTime) this.next = c.currentTime + 0.05;
     if (this.vm <= 0) { this.next = c.currentTime + 0.3; return; }
-    const beat = 60 / (62 + Math.min(16, this.st)) / 2;
-    while (this.next < c.currentTime + 0.35) {
-      const t = this.next, s = this.step, L = this.layer, bar = Math.floor(s / 16), ch = CHORDS[this.scale]![bar % 4]!;
-      const M = this.mus;
-      if (s % 16 === 0) {
-        ch.forEach((n, i) => { this.tone(M, this.hz(n + 12), t, beat * 15, 0.075, 'sawtooth', { att: beat * 5, lp: 420 + 90 * L + 500 * this.energy, pan: (i - 1.5) * 0.5 }); if (L > 3) this.tone(M, this.hz(n + 24) * 1.004, t, beat * 14, 0.022, 'sawtooth', { att: beat * 6, lp: 1500, pan: (1.5 - i) * 0.5 }); });
-        this.tone(M, this.hz(ch[0]! - 12 + (ch[0]! < -5 ? 12 : 0)), t, beat * 13, 0.2, 'sine', { att: 0.3 });
-      }
-      const h = Math.sin(s * 12.9898 + bar * 7.1) * 43758.5; const r = h - Math.floor(h);
-      if (r < 0.2 + 0.05 * L + this.energy * 0.25) this.tone(M, this.hz(ch[Math.floor(r * 97) % 4]! + 24 + (s % 3 === 0 ? 12 : 0)), t + r * 0.02, 1.5, 0.055, 'sine', { fm: 0.9, ratio: 2, pan: r * 1.8 - 0.9 });
-      if (L > 2 && s % 2 === 0) this.tone(M, this.hz(ch[(s / 2) % 4]! + 12), t, 0.35, 0.05, 'triangle', { lp: 1600 });
-      if (L > 2.6 && s % 8 === 0) this.tone(M, 82, t, 0.28, 0.24, 'sine', { to: 42 });
-      if (L > 4 && s % 8 === 4) this.tone(M, this.hz(this.deg(20)), t, 0.12, 0.02, 'square', { lp: 2600 });
-      if (L > 5 && s % 16 === 10) this.tone(M, this.hz(ch[2]! + 36), t, 2.4, 0.03, 'sine', { fm: 2, ratio: 1.5 });
-      this.step++; this.next += beat;
+    const dur = 11 - Math.min(2, this.st * 0.15); // Sekunden je Akkord
+    while (this.next < c.currentTime + 0.5) {
+      const t = this.next, L = this.layer, ch = CHORDS[this.scale]![this.step % 4]!, M = this.mus;
+      ch.forEach((n, i) => {
+        this.tone(M, this.hz(n + (i ? 12 : 0)), t + i * 0.7, dur * 0.95, 0.07, 'triangle', { att: dur * 0.45, lp: 620 + 80 * L + 300 * this.energy, pan: (i - 1.5) * 0.45 });
+        this.tone(M, this.hz(n + 12) * (i % 2 ? 1.004 : 0.996), t + i * 0.5, dur * 0.95, 0.034, 'sawtooth', { att: dur * 0.5, lp: 420 + 70 * L + 350 * this.energy, pan: (1.5 - i) * 0.5 });
+      });
+      if (L > 3) this.tone(M, this.hz(ch[2]! + 24), t + dur * 0.3, dur * 0.7, 0.014, 'sine', { att: dur * 0.4, pan: 0.3 });
+      this.tone(M, this.hz(ch[0]! - 12 + (ch[0]! < -5 ? 12 : 0)), t, dur, 0.17, 'sine', { att: dur * 0.3 });
+      this.hiss(t, dur, 0.018 + 0.004 * L, 240, 420, 0.7, 'bandpass', M);
+      this.step++; this.next += dur * 0.85;
     }
   }
 }

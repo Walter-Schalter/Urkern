@@ -9,6 +9,6 @@ export async function serve(port = 0) {
   });
   await new Promise((ok) => srv.listen(port, '127.0.0.1', ok)); return { url: `http://127.0.0.1:${srv.address().port}/Urkern/`, close: () => new Promise((ok) => { srv.closeAllConnections(); srv.close(ok); }) };
 }
-export const launch = () => chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+export const launch = () => chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
 export const PHONE = { viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1, locale: 'de-DE' };
 export function watch(page, errs) { page.on('console', (m) => { if (m.type() === 'error' || (m.type() === 'warning' && !/GPU stall|KHR_parallel_shader_compile|GL Driver|swiftshader|SwiftShader/i.test(m.text()))) errs.push(m.text()); }); page.on('pageerror', (e) => errs.push('pageerror: ' + e.message)); }

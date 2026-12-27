@@ -6,6 +6,7 @@ import { Trails } from './fx';
 import { itemGeo } from './geo';
 import { col, Glows, ToonMesh } from './mat';
 
+const NULL = new THREE.Vector3();
 interface Slot { mesh: ToonMesh; hell: number; a: THREE.Color[]; b: THREE.Color[]; glow: number; n: number }
 const shift = (c: string, h: number, s: number, l: number): THREE.Color => col(c).offsetHSL(h, s, l);
 
@@ -66,6 +67,8 @@ export class ItemsView extends THREE.Group {
       this.slots.set(key, { mesh, hell: k.pat === 'stern' || k.pat === 'strahl' ? 0.55 : 0, glow: k.glow, n: 0, a: v.map((h, j) => shift(k.a, h, up, up + li[j]!)), b: v.map((h, j) => shift(k.b, h * 1.4, up, up + li[j]!)) });
     }
   }
+  /** Bauschritte für die Formen einer Stufe, einzeln abzuarbeiten */
+  formen(n: number): (() => void)[] { const s = stage(n); return [...s.kinds, s.giant, ...(s.krumen ? [s.krumen] : [])].flatMap((k) => (k.auch ? [k, k.auch] : [k])).flatMap((k) => [() => void itemGeo(k.geo), () => void itemGeo(k.geo, true)]); }
   /** Farbkettenstufe: drei klar trennbare Farben */
   chainColors(on: boolean): void {
     if (!on) return;
@@ -99,7 +102,7 @@ export class ItemsView extends THREE.Group {
       o.position.set(i.x, i.y, z); o.rotation.set(0, 0, a); o.scale.set(st, 1 / Math.sqrt(st), 1 / Math.sqrt(st)); o.updateMatrix();
       this.axis.set(Math.sin(i.seed * 30), Math.cos(i.seed * 17), 0.55).normalize();
       this.q1.setFromAxisAngle(this.axis, i.rot + i.seed * 6);
-      this.m1.makeRotationZ(-a); this.m2.compose(new THREE.Vector3(), this.q1, this.axis.set(r, r, r));
+      this.m1.makeRotationZ(-a); this.m2.compose(NULL, this.q1, this.axis.set(r, r, r));
       o.matrix.multiply(this.m1).multiply(this.m2);
       s.mesh.setMatrixAt(s.n, o.matrix);
       const A = s.a[i.hue % 3]!, B = s.b[i.hue % 3]!;

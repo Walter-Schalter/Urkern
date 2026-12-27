@@ -48,6 +48,7 @@ export class App {
       { id: 'sterne', icon: 'stern2', label: 'Sterne', open: () => openSterne(this), show: () => this.game.s.urknalle > 0, glow: () => { const k = this.game.naechsterStern(); return !!k && this.game.sternState(k) === 'kaufbar'; } },
       { id: 'urknall', icon: 'knall', label: 'Urknall', open: () => openUrknall(this), show: () => this.game.s.bestStage >= 7, glow: () => this.game.urRat() },
     ], () => { this.sound.tap(); });
+    try { const [q, t] = (localStorage.getItem('urkern-grafik') ?? '').split(' '); if (q === 'niedrig' && Date.now() - Number(t) < 6048e5) this.autoQ = q; } catch { /* egal */ }
     this.bind(canvas);
     addEventListener('resize', () => this.view.resize());
   }
@@ -101,7 +102,9 @@ export class App {
   coreAnswer(): void { this.view.goldFx(this.field); this.sound.rank(); this.vibe(20); }
   private rescue = false;
   /** Kurzes Anhalten, wenn etwas Großes einschlägt */
-  private stop = 0;
+  private stop = 0; private stopT = 0;
+  /** Nur für seltene große Momente und nie zweimal kurz hintereinander: Bei Dauerserie fühlt sich jedes Anhalten wie Hakeln an */
+  private bremse(): void { const n = performance.now(); if (n < this.stopT) return; this.stopT = n + 8000; this.stop = 0.05; }
   /** Rettung bleibt offen, bis ein Stand geladen oder bewusst neu begonnen wurde */
   rescueAgain(): void { if (this.rescue) setTimeout(() => { if (this.rescue && !current()) void copies(this, true); }, 60); }
   freshStart(): void { this.rescue = false; this.begin(newState(this.now(), (Math.random() * 2 ** 31) | 0)); this.canSave = true; void this.save(); }
@@ -116,7 +119,7 @@ export class App {
     this.showStage(s.stage); this.field.r = 0.9; this.field.populate(this.game.fieldParams()); this.auftakt();
     if (away > 60) this.welcome(rep);
     this.idleT = s.stats.eaten < 5 ? 9 : 0;
-    if (!this.running) { this.running = true; this.hud.title(!current()); this.started = current() !== null; this.last = performance.now(); requestAnimationFrame(this.frame); }
+    if (!this.running) { this.view.aufwaermen(); this.running = true; this.hud.title(!current()); this.started = current() !== null; this.last = performance.now(); requestAnimationFrame(this.frame); }
   }
   /** Stern „Auftakt“: Die Serie ist schon halb geladen */
   private auftakt(): void { if (this.game.hat('d2')) this.field.heat = Math.max(this.field.heat, 24); }
@@ -220,11 +223,11 @@ export class App {
     const g = this.game, f = this.field;
     for (const e of ev) {
       this.view.fx(e, f, this.energy);
-      if (e.t === 'absorb' && (e.it.sp === 'nebel' || e.it.sp === 'welt')) { if (e.it.sp === 'welt') this.keimGefangen(); else { g.gefangen(e.it.hits); this.sound.nebel(); this.vibe([15, 25, 20]); this.hud.note(NEBEL[e.it.hits]!.name + ' gefangen'); } this.stop = 0.05; continue; }
+      if (e.t === 'absorb' && (e.it.sp === 'nebel' || e.it.sp === 'welt')) { if (e.it.sp === 'welt') this.keimGefangen(); else { g.gefangen(e.it.hits); this.sound.nebel(); this.vibe([15, 25, 20]); this.hud.note(NEBEL[e.it.hits]!.name + ' gefangen'); } this.bremse(); continue; }
       if (e.t === 'absorb') {
         const st = g.s.stats; st.eaten++; st.bestSerie = Math.max(st.bestSerie, f.serieN); if (e.it.sp === 'funkel') st.funkel++; if (g.hat('d7') && st.eaten % 250 === 0) { g.s.nebel[0]!++; this.sound.nebel(); this.hud.note('Zugabe: ein Nebel'); }
         const got = g.eat(e.units, e.it.sp || (e.it.data === 9 ? 'bruch' : ''), e.schatz, f.swing < 0.3), big = e.it.k + (e.it.sp ? 2 : 0);
-        if (big >= 3 && e.by === 0) this.stop = 0.07; else if (big >= 2 && e.by === 0) this.stop = Math.max(this.stop, 0.035);
+        if (e.it.k >= 4 && e.by === 0) this.bremse();
         const [sx, sy] = this.view.screen(e.it.x, e.it.y);
         this.sound.absorb(f.serieN, f.heat, e.it.k, sx / innerWidth * 1.4 - 0.7, e.it.sp === 'funkel');
         if (got.gold) { this.view.goldFx(f); this.sound.absorb(f.serieN, f.heat, 1, 0, true); this.hud.gain(sx, sy - 60, '+' + fmt(got.matter), 1.2); }
@@ -298,8 +301,17 @@ export class App {
   }
   private measure(dt: number): void {
     if (this.game.s.set.gfx !== 'auto' || dt > 0.5) return;
-    this.ft += dt; if (++this.fn < 90) return;
+    if (this.view.zooming || current() || this.film) { this.ft = this.fn = this.lang = 0; return; } // Aufstieg und Menüs zählen nicht
+    // einzelne lange Bilder: drei in zehn Sekunden reichen, ein Ausrutscher nicht
+    if (dt > 0.065) { const n = performance.now(); if (n - this.langT > 10000) { this.langT = n; this.lang = 0; } if (++this.lang >= 3) { this.lang = 0; this.senke(); } return; }
+    this.ft += dt; if (++this.fn < 50) return;
     const avg = this.ft / this.fn; this.ft = this.fn = 0;
-    if (avg > 1 / 44) { if (++this.slowRuns >= 2) { this.slowRuns = 0; if (this.autoQ !== 'niedrig') { this.autoQ = this.autoQ === 'hoch' ? 'mittel' : 'niedrig'; this.applySettings(); } } } else this.slowRuns = 0;
+    if (avg > 1 / 32) this.senke(); else if (avg > 1 / 48) { if (++this.slowRuns >= 2) this.senke(); } else this.slowRuns = 0;
+  }
+  private lang = 0; private langT = 0;
+  /** Eine Grafikstufe tiefer; gilt eine Woche, damit nicht jeder Start wieder mit Ruckeln beginnt */
+  private senke(): void {
+    this.slowRuns = 0; if (this.autoQ === 'niedrig') return; this.autoQ = this.autoQ === 'hoch' ? 'mittel' : 'niedrig'; this.applySettings();
+    try { localStorage.setItem('urkern-grafik', this.autoQ + ' ' + Date.now()); } catch { /* egal */ }
   }
 }

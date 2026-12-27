@@ -57,7 +57,17 @@ export class View {
     this.coreGlow.renderOrder = -12;
     // Alle Muster einmal beim Start übersetzen, nie mitten im Spiel
     const warm = new THREE.Scene(); const g = itemGeo('metal'); for (const p of ALL_PATS) { const m = new ToonMesh(g, p, 1); m.count = 1; warm.add(m); }
-    this.renderer.compile(warm, this.cam); for (const m of warm.children) (m as ToonMesh).free();
+    this.renderer.compile(warm, this.cam); this.warm = warm;
+  }
+  private warm: THREE.Scene | null = null;
+  /** Einmal vor dem Spiel alles wirklich zeichnen, auch was noch unsichtbar ist: Viele Handys übersetzen erst beim ersten Zeichnen, und das stockt sonst mitten im Spiel */
+  aufwaermen(): void {
+    if (!this.warm) return; const w = this.warm, rt = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), aus: THREE.Object3D[] = []; this.warm = null;
+    this.scene.traverse((o) => { if (!o.visible) { aus.push(o); o.visible = true; } });
+    for (const o of w.children) (o as THREE.InstancedMesh).setMatrixAt(0, new THREE.Matrix4());
+    this.renderer.setRenderTarget(rt); this.renderer.render(w, this.cam); this.renderer.render(this.scene, this.cam); this.renderer.setRenderTarget(null);
+    for (const o of aus) o.visible = false; rt.dispose(); for (const o of w.children) (o as ToonMesh).free();
+    (this.post ??= new Post()).size(16, 16, 2, 4); this.post.render(this.renderer, new THREE.Scene(), this.cam); this.resize();
   }
   setQuality(q: Quality): void { this.quality = q; this.resize(); }
   resize(): void {
@@ -90,10 +100,15 @@ export class View {
   /** Nach dem Urknall: Die Kamera kommt aus dem neuen Kern heraus */
   neuAnfang(n: number, dur: number): void { if (this.oldCore) { this.scene.remove(this.oldCore); this.oldCore.free(); this.oldCore = null; } this.setStage(n, false); this.zoomFrom = 0.3; this.zoom = 0.3; this.zoomT = 0; this.zoomDur = dur; }
   private nextCore: CoreView | null = null; private fx0 = 0; private fy0 = 0;
-  /** Nächste Stufe im Hintergrund übersetzen */
+  /** Nächste Stufe im Hintergrund bauen und übersetzen: je Bild nur eine Form, damit nichts stockt */
+  private vor = -1; private vorL: (() => void)[] = [];
   prepare(n: number): void {
-    if (this.nextCore?.n === n || this.zoomT < 1) return; this.nextCore?.free(); this.nextCore = new CoreView(n);
-    void this.renderer.compileAsync(this.nextCore, this.cam, this.scene); this.back.prepare(this.renderer, n);
+    if (this.nextCore?.n === n || this.zoomT < 1) return;
+    if (this.vor !== n) { this.vor = n; this.vorL = this.items.formen(n); return; }
+    if (this.vorL.length) { this.vorL.pop()!(); return; }
+    if (this.nextCore) { this.nextCore.free(); this.nextCore = null; return; }
+    const c = this.nextCore = new CoreView(n); // die Übersetzung folgt in eigenen Bildern
+    setTimeout(() => { if (this.nextCore !== c) return; void this.renderer.compileAsync(c, this.cam, this.scene); setTimeout(() => { if (this.nextCore === c) this.back.prepare(this.renderer, n); }, 60); }, 60);
   }
   get zooming(): boolean { return this.zoomT < 1; }
   addShake(a: number): void { if (this.shakeOn) this.shake = Math.min(1, this.shake + a); }
