@@ -62,7 +62,7 @@ export class View {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance', alpha: false });
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.info.autoReset = false;
-    maleRausch(this.renderer); this.scene.add(this.scheibe, this.welle, this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.arc, this.parts, this.far, this.nah, this.blitze, this.umlauf); this.vorschau = new Vorschau(this.renderer);
+    maleRausch(this.renderer); /* Handys werfen beim App-Wechsel manchmal alle Grafikdaten weg: die gemalte Textur neu malen */ canvas.addEventListener('webglcontextrestored', () => maleRausch(this.renderer)); this.scene.add(this.scheibe, this.welle, this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.arc, this.parts, this.far, this.nah, this.blitze, this.umlauf); this.vorschau = new Vorschau(this.renderer);
     this.coreGlow.renderOrder = -12; void ladeGestein(this.renderer);
     // Alle Muster einmal beim Start übersetzen, nie mitten im Spiel
     const warm = new THREE.Scene(), fm = new FelsMesh(0, 1, true), mm = new MolekuelMesh(9), q = new THREE.Quaternion(); fm.put(new THREE.Matrix4(), 'splitt', 0.5, 0, 1); fm.end(); mm.begin(); mm.put('klein', 0, 0, 0, 1, q, 0, 0, 0, 1); mm.end(); warm.add(fm, mm);

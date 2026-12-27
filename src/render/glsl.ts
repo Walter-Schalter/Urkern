@@ -2,6 +2,8 @@ export const NOISE = /* glsl */ `
 // smoothstep mit vertauschten Grenzen ist laut Norm undefiniert, hier gilt es auf jedem Handy gleich
 float sanft(float a,float b,float x){ x=clamp((x-a)/(b-a),0.,1.); return x*x*(3.-2.*x); }
 #define smoothstep sanft
+// Quadrat: pow mit negativer Basis ist laut Norm undefiniert
+float q2(float x){ return x*x; }
 float h11(float p){ p=fract(p*.1031); p*=p+33.33; p*=p+p; return fract(p); }
 float h21(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float h31(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }

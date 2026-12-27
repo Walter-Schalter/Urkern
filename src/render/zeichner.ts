@@ -14,7 +14,7 @@ export function bruch(s: Stoff): Bruch {
 /** Alle Arten von Dingen in höchstens fünf Zeichenaufrufen: Gestein klein und fein, Himmelskörper, Gas, Moleküle */
 export class Zeichner extends THREE.Group {
   readonly f: [FelsMesh, FelsMesh]; readonly k: [SchildMesh, SchildMesh]; readonly m: MolekuelMesh; private M = new THREE.Matrix4(); private p = new THREE.Vector3(); private g = new THREE.Vector3(); private st = new THREE.Vector3();
-  constructor(klein = 260, fein = 100, schild = 170, atome = 3000, ordnung?: number) {
+  constructor(klein = 260, fein = 100, schild = 170, atome = 7000, ordnung?: number) {
     super(); this.f = [new FelsMesh(0, klein), new FelsMesh(1, fein)]; this.k = [new SchildMesh(0, schild), new SchildMesh(1, schild)]; this.m = new MolekuelMesh(atome); const L = [...this.f, ...this.k, this.m]; if (ordnung !== undefined) for (const x of L) x.renderOrder = ordnung; this.add(...L);
   }
   begin(): void { this.f[0].begin(); this.f[1].begin(); this.k[0].begin(); this.k[1].begin(); this.m.begin(); }

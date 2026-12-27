@@ -31,7 +31,7 @@ function points(n: number, f: (i: number, v: THREE.Vector3, c: THREE.Color, z: (
   const m = new THREE.Points(g, new THREE.ShaderMaterial({
     ...additive, uniforms: { ...U, px: PX, spin: { value: spin } },
     vertexShader: `attribute vec3 c; attribute float s; uniform float uT,px,spin; varying vec3 v; varying float z; void main(){ z=s; vec3 p=position; float r=length(p.xy)+.15; float a=uT*spin/r; p.xy=mat2(cos(a),sin(a),-sin(a),cos(a))*p.xy; v=c*(.75+.25*sin(uT*2.+position.x*40.)); vec4 m=modelViewMatrix*vec4(p,1.); float sc=length(modelMatrix[0].xyz); gl_PointSize=max(1.,s*sc*px/-m.z); gl_Position=projectionMatrix*m; }`,
-    fragmentShader: `varying vec3 v; varying float z; void main(){ float d=length(gl_PointCoord*2.-1.); float g=exp(-d*d*3.8)*smoothstep(1.,.7,d); if(z>.2){ vec2 q=abs(gl_PointCoord*2.-1.); g=exp(-d*d*26.)*1.1+(exp(-q.x*22.)*exp(-q.y*3.2)+exp(-q.y*22.)*exp(-q.x*3.2))*.75*smoothstep(1.,.6,d); } gl_FragColor=vec4(mix(v,vec3(1.),clamp(g*g*.6,0.,1.))*g,1.); }`,
+    fragmentShader: `varying vec3 v; varying float z; void main(){ float d=length(gl_PointCoord*2.-1.); float g=exp(-d*d*3.8)*(1.-smoothstep(.7,1.,d)); if(z>.2){ vec2 q=abs(gl_PointCoord*2.-1.); g=exp(-d*d*26.)*1.1+(exp(-q.x*22.)*exp(-q.y*3.2)+exp(-q.y*22.)*exp(-q.x*3.2))*.75*(1.-smoothstep(.6,1.,d)); } gl_FragColor=vec4(mix(v,vec3(1.),clamp(g*g*.6,0.,1.))*g,1.); }`,
   }));
   m.frustumCulled = false; return m;
 }

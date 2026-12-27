@@ -10,6 +10,8 @@ export const SICHTBAR = 8;
 interface Platz { key: string; v: WeltView | null; s: number; a: number; t: number }
 /** Eingesetzte Welten kreisen auf geneigten Bahnen um den Kern, vorn wie hinten. Gezeigt werden die stärksten. */
 export class Umlauf extends THREE.Group {
+  /** fertige Welten kommen einzeln dazu: Das erste Zeichnen einer Familie kostet schwache Handys spürbar Zeit */
+  private neu: [Platz, WeltView][] = []; private pause = 0;
   private p: Platz[] = []; private bahn: THREE.InstancedMesh; private inf: THREE.InstancedBufferAttribute; private col: THREE.InstancedBufferAttribute; private o = new THREE.Object3D();
   constructor(private bereit: (v: WeltView, ok: () => void) => void) {
     super(); const g = new THREE.RingGeometry(0.982, 1.018, 90, 1); this.inf = new THREE.InstancedBufferAttribute(new Float32Array(SICHTBAR * 2), 2); this.col = new THREE.InstancedBufferAttribute(new Float32Array(SICHTBAR * 3), 3); g.setAttribute('inf', this.inf); g.setAttribute('col', this.col);
@@ -22,7 +24,7 @@ export class Umlauf extends THREE.Group {
     const l = list.filter((x) => zeigbar(x.w)).slice(0, SICHTBAR), alt = this.p; this.p = l.map((x, i) => {
       const key = x.w + ':' + x.g + ':' + x.m.join(), j = alt.findIndex((q) => q.key === key); new THREE.Color(x.col).toArray(this.col.array, i * 3);
       const s = (0.26 + (GROESSEN[x.g]!.mass - 0.6) * 0.15) * x.k; if (j >= 0) { const q = alt.splice(j, 1)[0]!; q.s = s; return q; }
-      const q: Platz = { key, v: null, s, a: i * 2.4, t: 0 }, v = weltView(x.w, 0.3, false, x.m); this.bereit(v, () => { if (!this.p.includes(q)) { v.free(); return; } q.v = v; this.add(v); }); return q;
+      const q: Platz = { key, v: null, s, a: i * 2.4, t: 0 }, v = weltView(x.w, 0.3, false, x.m); this.bereit(v, () => { this.neu.push([q, v]); }); return q;
     });
     for (const q of alt) if (q.v) { this.remove(q.v); q.v.free(); }
     this.col.needsUpdate = true;
@@ -31,7 +33,8 @@ export class Umlauf extends THREE.Group {
   huepf(): void { for (const q of this.p) q.t = Math.min(q.t, 0.35); }
   /** klein = winzige Weltkeime in frühen Stufen, 1 = volle Größe */
   update(f: Field, dt: number, grow: number, klein: number, energy: number): void {
-    const o = this.o; let n = 0;
+    const o = this.o; let n = 0; this.pause -= dt;
+    while (this.neu.length && this.pause <= 0) { const [q, v] = this.neu.shift()!; if (!this.p.includes(q)) { v.free(); continue; } q.v = v; this.add(v); this.pause = 0.3; }
     this.p.forEach((q, i) => {
       if (q.v) q.t = Math.min(1, q.t + dt * 1.6); const R = (1.62 + 0.235 * i) * f.r, k = q.t < 1 ? 1 - (1 - q.t) ** 3 * Math.cos(q.t * 9) : 1; q.a += dt * (0.62 + energy * 0.25) * Math.pow(1.7 / (1.62 + 0.235 * i), 1.5) * (i % 3 === 1 ? -1 : 1);
       o.position.set(f.x, f.y, 0); o.rotation.set(-1.12 + 0.14 * Math.sin(i * 2.1), 0, 0); o.rotation.order = 'ZXY'; o.rotation.z = [0.35, -0.42, 0.95, -1.05, 0.05, 1.45, -0.75, 0.62][i]!; o.scale.setScalar(R * grow); o.updateMatrix(); this.bahn.setMatrixAt(n, o.matrix); this.inf.setXY(n++, i % 3 === 1 ? -99 : q.a % 6.28318, i % 3 === 1 ? 0.5 : q.t);

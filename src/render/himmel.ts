@@ -35,7 +35,13 @@ export const OBER = /* glsl */ `${TNOISE}
       alb=mix(alb,b*vec3(1.15,.6,.42),inn*.75*(.7+.5*f.g)); alb=mix(alb,alb*vec3(.55,.62,.75),smoothstep(.62,.98,abs(p.y))); luf=mix(a,vec3(.7,.75,.9),.4)*.4; }
     else if(ty<7.5){ // Stern: brodelnde Körnung, Fackeln, Flecken mit Hof
       vec4 g=K(p,.24,o+T*.0012),m=K(p,.95,o-T*.0035),f=K(p,2.6,o+T*.007); float kf=m.r*.45+f.g*.55; float ak=smoothstep(.45,.75,g.a*.6+g.r*.55); vec4 h=K(p,5.2,o-T*.009); float rot_=smoothstep(.1,.5,a.r-a.b); float fl=smoothstep(.76,.84,g.g*.8+m.r*.2)*smoothstep(.7,.3,abs(p.y))*rot_;
-      emi=mix(b,a,.28+.72*smoothstep(.2,.8,kf*.6+h.g*.4))*(.86+.28*(h.r*.6+kf*.4)); emi+=a*vec3(1.,.9,.75)*(pow(m.a,3.)*ak*.5+pow(f.a,4.)*.22); emi*=1.-.7*fl; alb=vec3(0.); }
+      emi=mix(b,a,.28+.72*smoothstep(.2,.8,kf*.6+h.g*.4))*(.86+.28*(h.r*.6+kf*.4)); emi+=a*vec3(1.,.9,.75)*(pow(m.a,3.)*ak*.5+pow(f.a,4.)*.22); emi*=1.-.7*fl; alb=vec3(0.);
+#ifdef KERN
+      // Der eigene Stern aus der Nähe: Ströme aus Plasma, helle Fäden, dunklere Täler
+      vec3 q=normalize(p+(vec3(g.r,g.g,g.b)-.5)*.55); vec4 u=K(q,.62,o+T*.004),w=K(q,1.7,o-T*.007); float t=clamp((u.r*.5+w.g*.3+h.r*.2-.3)*2.3,0.,1.); float fa=q2(clamp(1.-abs(u.b-.5)*7.,0.,1.))*(.35+.9*w.a);
+      emi=mix(b*vec3(.42,.2,.1),b*.95,smoothstep(.05,.45,t)); emi=mix(emi,a*1.15,smoothstep(.4,.95,t)); emi+=a*vec3(1.1,1.,.8)*(fa*.55+pow(m.a,3.)*ak*.7); emi*=1.-.75*fl;
+#endif
+      }
     else if(ty<8.5){ // Brauner Zwerg: glimmt nur noch, dunkle Wolkenbänder
       vec4 w=K(p,.3,o+T*.002),f=K(normalize(p*vec3(1.,2.6,1.)),.7,o+T*.003); float la=p.y+(w.r-.5)*.16; float B=texture2D(uN,vec2(.3+s,la*.6+s),1.).r; float k=smoothstep(.36,.68,B*.7+f.r*.3); alb=b*.25; emi=mix(b*.16,a*.75,k)*(.55+.7*f.g); luf=b*.3; }
     else { // Dunstwelt: dichte, glatte Wolkendecke mit großen Schwüngen

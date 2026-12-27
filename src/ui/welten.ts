@@ -54,7 +54,7 @@ export function openWelten(app: App, r: Reiter = letzter): void {
 
   const nebel = (): (Node | string)[] => {
     const s = g.s, n = g.nebelZahl;
-    return [h('div.nebelreihe', null, ...NEBEL.map((a, i) => { const c = s.nebel[i]!, b = h('button.nebelk', { 'aria-label': a.name, onclick: () => nebelStart(app, i, false) }, h('i.wolke'), h('b', null, a.name), h('span', null, c ? String(c) : '–')); css(b, '--c', a.col); b.disabled = !c; return b; })),
+    return [h('div.nebelreihe', null, ...NEBEL.map((a, i) => { const c = s.nebel[i]!, bild = h('canvas.wolke') as HTMLCanvasElement, b = h('button.nebelk', { 'aria-label': a.name, onclick: () => nebelStart(app, i, false) }, bild, h('b', null, a.name), h('span', null, c ? String(c) : '–')); css(b, '--c', a.col); b.disabled = !c; requestAnimationFrame(() => app.view.vorschau.male(bild, 'nebel' + i)); return b; })),
       h('p.leise.mitte', null, n ? 'Tippe auf einen Nebel, um ihn zu öffnen.' : `Beim Einsaugen treibt etwa jede Minute ein Nebel vorbei. Auch in Ruhe sammeln sich welche.`),
       n > 1 ? h('button.knopf.stark', { onclick: () => nebelStart(app, undefined, true) }, `Alle ${n} öffnen`, h('small', null, 'hält nur bei Seltenem an')) : '',
       chancen()];

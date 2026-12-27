@@ -1,6 +1,6 @@
 # Fortschritt
 
-**Nächster Schritt:** siehe „Offen“, oberster Punkt.
+**Nächster Schritt:** Die Verbesserungsrunden A, B und C sind fertig. Phase 5 beginnt erst, wenn Leon es sagt. Kurzfassung für Leon: `MORGEN-LESEN.md`.
 
 ## Erledigt
 - Projektgerüst, Arbeitsregeln, Plan mit eingearbeiteter Planprüfung
@@ -31,6 +31,13 @@
   - Gemessen: Stufe 4 unverändert 45 Zeichenaufrufe und 185 000 Dreiecke, Stufe 7 jetzt 56 (vorher 55) und 239 000 (vorher 216 000, zufallsabhängig). Im Rausch höchstens 22 Zeichenaufrufe, 0 neue Programme. Keine gebremsten Bilder
   - Prüfung: eine Runde, acht echte Fehler, alle behoben (Wellen verschluckten den Goldbrocken, Beute wuchs im offenen Menü, Verluste bei Neuladen und Urknall, „Blitze aus“ im Rausch). Dabei Spielstand Version 7. Bot 52 von 52 Punkten grün, 85 Tests. Die Korrekturen haben Tests und Bot geprüft, kein eigener Prüfer
   - Bilder: vorher `screenshots/meteorit-nachher.png`, nachher `screenshots/rausch-meteorit.jpg` und `rausch-gesteinsplanet.jpg`. **Nur auf dem Handy prüfbar:** Bildrate im Rausch, Klang über den Lautsprecher, Vibration
+
+- Verbesserungsrunde C abgeschlossen, alle Stufen:
+  - **Look:** Alle 16 Stufen und die endlosen danach haben echte Stoffe, hartes Licht und eigene Hintergründe. Neue Bausteine siehe `STIL.md`. Welten behalten ihre Figur und haben jetzt echtes Material (`welten/kit.ts`). Nebel im Menü zeigt dasselbe Gas wie im Spiel
+  - **Einschlag und Rausch:** Farben je Stufe (`wucht`), Explosion folgt dem Kern, beim Aufstieg wechselt der Kern im Lichtblitz
+  - **Gemessen (Software-Grafik):** höchstens 30 Zeichenaufrufe (vorher 44 bis 58), höchstens 152 000 Dreiecke (vorher 189 000 bis 239 000; die meisten Stufen liegen jetzt unter 135 000), 25 Programme beim Start (vorher 48), 159 KB neue Bilddaten. Die nächste Stufe vorzubereiten kostet höchstens rund 40 ms. Welten in Nahansicht rechnen in Software-Grafik etwa 1,6- bis 1,9-mal so lang wie vorher
+  - **Prüfung:** eine Runde. Zwei echte Fehler behoben (nach einem Verlust der Grafikdaten fehlte die Struktur; in Stufe Staubkorn waren einzelne Moleküle unsichtbar, aber fangbar), dazu Stellen im Shader, die manche Handys anders rechnen könnten. Der Bot fand, dass der Planetenkern beim Start nicht vorbereitet wurde. Die Korrekturen haben Tests, Bot und Bilder geprüft, kein eigener Prüfer. 85 Tests und alle vier Bot-Teile grün. Keine Balance geändert, deshalb keine neue Simulation
+  - Bilder: `screenshots/alle-stufen-runde-c-vorher.jpg`, `-nachher.jpg` und `runde-c-*.jpg` (links vorher, rechts nachher). **Nur auf dem Handy prüfbar:** Bildrate, Wärme, Akku
 
 ## Simulation, Stand Runde B (`npm run sim`, 90 Tage, alle Ziele eingehalten)
 
@@ -96,7 +103,7 @@ Drei Tage ohne Urknall:
 Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,8- bis 1,25-fach, mit den Testaufbauten auf den Stufen 2, 5, 7, 8 und 9 gemessen 0,81- bis 1,22-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist, und eine eben erst betretene Stufe zieht nicht durch Abwesenheit vorbei. Beide Wege im Skilltree lohnen sich, geprüft über ganze Tage: der Jäger bei langem Spielen am Stück, der Träumer, wenn das Spiel meist zu ist (auch bei 1 Stunde pro Tag).
 
 ## Offen
-1. Prüftor Phase 4: Runde 1 nicht bestanden, alle gemeldeten Fehler behoben (Rat zum Urknall, Reife des ersten Urknalls, Gedächtnis und Wege, alte Stände ab Stufe 8, doppelte Nebel, Doppeltipp, Prallfeder, Sterne der Ruhe, kleine Handys, Chancenliste, Schalter nach dem Kauf, fehlende Tests), Runde 2 wurde nicht mehr gemacht. **Zurzeit laufen die Verbesserungsrunden A, B und C aus `PLAN.md` §11, Runde A und B sind fertig, als Nächstes Runde C (alle Stufen).** Phasen 5 bis 7 ruhen, bis Leon sie wieder will. Vor Phase 5 fehlt noch Prüfrunde 2 der Phase 4. Dafür vorgemerkt: geheime Mutationen, `GEHEIM-NICHT-LESEN.md`, weitere Sterne für Ereignisse und Bewohner
+1. Prüftor Phase 4: Runde 1 nicht bestanden, alle gemeldeten Fehler behoben (Rat zum Urknall, Reife des ersten Urknalls, Gedächtnis und Wege, alte Stände ab Stufe 8, doppelte Nebel, Doppeltipp, Prallfeder, Sterne der Ruhe, kleine Handys, Chancenliste, Schalter nach dem Kauf, fehlende Tests), Runde 2 wurde nicht mehr gemacht. **Die Verbesserungsrunden A, B und C aus `PLAN.md` §11 sind fertig.** Phasen 5 bis 7 ruhen, bis Leon sie freigibt. Vor Phase 5 fehlt noch Prüfrunde 2 der Phase 4. Dafür vorgemerkt: geheime Mutationen, `GEHEIM-NICHT-LESEN.md`, weitere Sterne für Ereignisse und Bewohner
 2. Phasen 5 bis 7 laut `BAUPLAN.md`
 
 Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Fehlern.
@@ -110,8 +117,9 @@ Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Feh
 - Das Feld gegen die Formel (`Game.expected()`) prüfen Tests: Wer am Feld etwas ändert, misst mit `src/sim/fieldbot.ts` nach.
 
 ## Kleinigkeiten (gesammelt, nicht dringend)
-- Aus Runde B: Die Explosion sitzt fest am Ort, der Kern fliegt bei schneller Fahrt aus ihr heraus; Goldbrocken-Hinweis und Sog-Kreis sind auf den bunten Stufen noch im alten Stil; mit dem Stern „Boden“ klingt die vertiefte Serie bis zum Urknall nicht ab (wächst nur sehr langsam)
-- Aus Runde A: Nebel und Weltkeim leuchten beim Meteoriten noch im alten bunten Stil; beim Aufstieg zum Asteroiden stecken alter und neuer Kern kurz ineinander und der Stil springt (beides Runde C); Umrisse großer Brocken zeigen aus der Nähe gerade Strecken; einige Mutationsklänge klimpern noch bewusst als Besonderes
+- Aus Runde C: Atom und Galaxienhaufen haben eher dunkle, zarte Kerne; Aufbauten auf Welten werfen keine Schatten aufeinander; lackiertes Gold wirkt noch wie Lack; nach einem Verlust der Grafikdaten fehlt der Hintergrund einige Bilder lang
+- Aus Runde B: Mit dem Stern „Boden“ klingt die vertiefte Serie bis zum Urknall nicht ab (wächst nur sehr langsam)
+- Aus Runde A: Umrisse großer Brocken zeigen aus der Nähe gerade Strecken; einige Mutationsklänge klimpern noch bewusst als Besonderes
 - Aus der Prüfung von Phase 4: „Wechselspiel“ bringt mit drei Wegen nichts mehr, „Ansteckung“ erreicht nur einfache Mutationen, laufendes „Morgenlicht“ wird nicht angezeigt, „Nachklang“ vergisst den Höchststand beim Neuladen
 - Urknall-Dialog: nur die 24 stärksten Welten wählbar, von einem Stapel nur ein Stück
 - „Ein neuer Himmel“ entfällt, wenn man im ersten Urknall-Film neu lädt

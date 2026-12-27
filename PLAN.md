@@ -144,7 +144,7 @@ Rückmeldung: sehr entspannt, aber wenig Dopamin, hakt ab und zu stark, Klimperg
 3. **Rausch:** Volle Serie lädt ihn auf, dann etwa 8 s lang alles einsaugen, auch Riesen, am Ende Explosion mit Belohnung. Dazu seltene Überraschungen wie ein goldener Brocken zum Jagen. Serie und Fortschritt sollen auch am Anschlag (×2,50) spürbar weitergehen. Danach Balance neu prüfen.
 4. **Realismus pur:** Bisher ist jede Oberfläche reine Rechnung im Shader, es gibt keine Bildtexturen. Künftig fotografische Materialien aus `BILDER-PROMPT.md`, auf die Formen projiziert ohne Naht, Relief und Rauheit daraus abgeleitet, unregelmäßige Bruchformen, ein hartes Hauptlicht mit echten Schattenseiten, gedämpfte Farben, weniger Leuchten. Bewegung mit Gewicht: Trudeln, Zerbrechen, Splitter und Staub statt Gummi. Zuerst nur eine Stufe (Meteorit), Leon zeigen, dann übertragen. Grenzen: Ladegröße und Bildrate am Handy. Vorlage liegt in `vorlagen/materialien.jpg` (4×4, je rund 400 Pixel): Muster daraus auf viele verschiedene, erzeugte Formen legen, nie die Fotos selbst als flache Bilder. Jedes Stück bekommt eigenen Ausschnitt, Drehung, Farbton, Größe und Mischung zweier Materialien. Eingebackene Schatten vorher herausrechnen.
 
-### Ablauf: drei Runden, je eine Sitzung
+### Ablauf: drei Runden, je eine Sitzung (alle fertig)
 Dauerauftrag von Leon, ohne Rückfragen und Bestätigungen. Immer nur eine Sitzung am Branch.
 
 - **Runde A, der Meteorit:** Punkte 1, 2 und 4 nur für die Stufe Meteorit (Kern, alle Brocken, Licht, Hintergrund, Einschlag). Bremse und Klang gelten gleich für alle Stufen. Vorher/Nachher ansehen, ein frischer Unteragent nennt die drei schwächsten Stellen, diese verbessern. Look in `STIL.md` festhalten.

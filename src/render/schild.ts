@@ -85,7 +85,7 @@ const KUGEL = /* glsl */ `
 #endif
        vec3 p=transpose(R)*n; ober(ty,p,s,vA,vB,uT); if(selbst){ float mu=pow(max(z,.02),.6); c=emi*mix(ty<7.5?mix(vB*.42,vec3(.5,.3,.2),.25):vec3(.4,.25,.2),vec3(1.),mu)*(ty<7.5?1.7:1.5)+(ty<7.5?vA*vA*pow(z,5.)*.25:vec3(0.));
 #ifdef KERN
-      c=mix(vec3(dot(c,vec3(.33))),c,1.3)*.78;
+      c*=ty<7.5?.86:.8;
 #endif
        }
       else { vec2 g=vec2(dFdx(hh)/max(abs(dFdx(v.x)),1e-4)*sign(dFdx(v.x)),dFdy(hh)/max(abs(dFdy(v.y)),1e-4)*sign(dFdy(v.y))); g*=smoothstep(.0,.35,z); n=normalize(n-vec3(clamp(g,-4.,4.),0.)*.10); }
@@ -102,8 +102,12 @@ const KUGEL = /* glsl */ `
       for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>5.) continue; float kw=uHitC[i].w,g=length(n0-normalize(uHit[i].xyz)),R0=.07+.36*kw; if(g>R0*2.2) continue; vec4 w=K(p,1.1,float(i)*.37); float q=g/R0+(w.r-.5)*2.2,fl=1.-smoothstep(.3,1.2,q),T0=fl*exp(-a*2.1)*(.6+.8*w.g); if(!selbst) c*=1.-.6*(1.-smoothstep(.6,1.5,q))*(1.-smoothstep(2.5,5.,a)); c+=(vec3(3.2,.7,.09)*T0*T0*1.6+vec3(1.4,1.1,.6)*pow(T0,4.)+vec3(2.,1.7,1.2)*fl*exp(-a*24.)*(.4+kw))*(selbst?.8:1.); }
 #endif
       }
-    if(r>1.-fw*2.){ float o=1.-k; if(selbst&&ty<7.5){ float an=atan(v.y,v.x); float st=texture2D(uN,vec2(an*.4775+s,r*.25-uT*.006),1.).a*.7+texture2D(uN,vec2(an*.9549+s*2.,r*.16-uT*.004),2.).r*.5; float g=(exp(-(r-1.)*(8.-5.*st))+.22*exp(-(r-1.)*2.2))*smoothstep(2.45,1.2,r)*(.35+.85*st); c+=mix(vB,vA,.35)*g*1.05*o+vA*exp(-(r-1.)*26.)*.5*o; al=max(al,g*.10); } else { float g=exp(-max(r-1.,0.)*26.)*smoothstep(1.19,1.05,r); float ta=smoothstep(-.35,.7,dot(v/max(r,.01),L.xy)); if(selbst) c+=vB*g*.4*o; else c+=vec3(0.); vec3 lf=ty>1.5&&ty<3.5?vec3(.23,.47,1.):ty>5.5?vec3(.35,.3,.25):vec3(.0); c+=lf*g*ta*.75*o*sch; } }
-    if(vR>0.){ vec3 N=normalize(vec3(.32*sin(s*9.)+.12,.9,.42)); float z=-(N.x*v.x+N.y*v.y)/N.z; vec3 q=vec3(v,z); float R=length(q); float vor_=step(0.,z); if(R>1.25&&R<2.25&&(r>1.||vor_>.5)){ float b=tN(vec2(R*.62+s,.3+s)).r*.6+tN(vec2(R*1.9+s,.7)).g*.55; float a=smoothstep(1.28,1.36,R)*smoothstep(2.2,2.08,R)*(.25+.85*smoothstep(.25,.75,b))*(1.-.9*exp(-pow((R-1.82)/.03,2.)))*vR; vec3 qs=q-L*dot(q,L); float pl=1.-.93*smoothstep(1.04,.96,length(qs))*step(dot(q,L),0.); vec3 rc=mix(vB,mix(vA,vec3(.8,.76,.7),.5),b)*(1.55*pl*sch+.02); a*=.9; c=c*(1.-a)+rc*a; al=al*(1.-a)+a; } }
+    if(r>1.-fw*2.){ float o=1.-k; if(selbst&&ty<7.5){ float an=atan(v.y,v.x); float st=textureLod(uN,vec2(an*.4775+s,r*.25-uT*.006),1.).a*.7+textureLod(uN,vec2(an*.9549+s*2.,r*.16-uT*.004),2.).r*.5; float g=(exp(-(r-1.)*(8.-5.*st))+.22*exp(-(r-1.)*2.2))*smoothstep(2.45,1.2,r)*(.35+.85*st); 
+#ifdef KERN
+      float pr=smoothstep(.52,.8,textureLod(uN,vec2(an*.31831+s,.37+uT*.002),2.).g); g=g*1.5+pr*exp(-(r-1.)*(13.-6.*st))*1.4*st;
+#endif
+      c+=mix(vB,vA,.35)*g*1.05*o+vA*exp(-(r-1.)*26.)*.5*o; al=max(al,g*.10); } else { float g=exp(-max(r-1.,0.)*26.)*smoothstep(1.19,1.05,r); float ta=smoothstep(-.35,.7,dot(v/max(r,.01),L.xy)); if(selbst) c+=vB*g*.4*o; else c+=vec3(0.); vec3 lf=ty>1.5&&ty<3.5?vec3(.23,.47,1.):ty>5.5?vec3(.35,.3,.25):vec3(.0); c+=lf*g*ta*.75*o*sch; } }
+    if(vR>0.){ vec3 N=normalize(vec3(.32*sin(s*9.)+.12,.9,.42)); float z=-(N.x*v.x+N.y*v.y)/N.z; vec3 q=vec3(v,z); float R=length(q); float vor_=step(0.,z); if(R>1.25&&R<2.25&&(r>1.||vor_>.5)){ float b=tN(vec2(R*.62+s,.3+s)).r*.6+tN(vec2(R*1.9+s,.7)).g*.55; float a=smoothstep(1.28,1.36,R)*smoothstep(2.2,2.08,R)*(.25+.85*smoothstep(.25,.75,b))*(1.-.9*exp(-q2((R-1.82)/.03)))*vR; vec3 qs=q-L*dot(q,L); float pl=1.-.93*smoothstep(1.04,.96,length(qs))*step(dot(q,L),0.); vec3 rc=mix(vB,mix(vA,vec3(.8,.76,.7),.5),b)*(1.55*pl*sch+.02); a*=.9; c=c*(1.-a)+rc*a; al=al*(1.-a)+a; } }
     if(al<.004&&dot(c,c)<1e-6) discard; c*=mix(.55,1.,es); c=c/(1.+c*.22); c=pow(max(c,0.),vec3(.4545)); float ne=smoothstep(-6.,-80.,vW.z)*.86; c=mix(c,uFog*.8*al,ne); gl_FragColor=vec4(c*(al<.99?max(al,sqrt(al)):1.),al); }`;
 /** Treffer auf Gas: Die Stelle leuchtet auf und zerfließt */
 const GAS = /* glsl */ `uniform float uT,uCorePow; uniform vec3 uCore,uFog; uniform vec4 uHit[5]; uniform vec4 uHitC[5]; varying vec2 v; varying vec4 vD,vT; varying vec3 vA,vB,vW; varying float vR,vS; ${NOISE} uniform sampler2D uN; vec4 tN(vec2 p){ return texture2D(uN,p); } ${TIEF}

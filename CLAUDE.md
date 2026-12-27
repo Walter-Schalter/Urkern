@@ -8,6 +8,7 @@
 - `npm run sim` = Balance-Simulation (3 Spielertypen, 90 Tage), Fehler bei Zielverletzung
 - `npm run bot` = Playwright-Bot mit echten Berührungen gegen den Build; einzeln mit `npm run bot knall`, `rausch`, `stand` oder `spiel`
 - `node tools/messen.mjs` = Aussetzer, Zeichenaufrufe, Dreiecke im Spiel (vor und nach Grafikänderungen)
+- `node tools/kosten.mjs 0,7,12` = Malzeit je Stufe und Bestandteil (nur Software-Grafik, nur im Vergleich)
 - `npm run shots` = Screenshots nach `.shots/` (nicht im Git); `node tools/shots.mjs rausch <stufe>` zeigt einen ganzen Rausch
 
 ## Regeln

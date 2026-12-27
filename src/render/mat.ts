@@ -25,7 +25,7 @@ export class Glows extends THREE.InstancedMesh {
     super(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
       ...additive,
       vertexShader: `attribute vec4 iC; varying vec2 vU; varying vec4 vC; void main(){ vU=position.xy; vC=iC; gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.); }`,
-      fragmentShader: `varying vec2 vU; varying vec4 vC; void main(){ float d=length(vU); float g=exp(-d*d*4.2)*smoothstep(1.,.55,d); gl_FragColor=vec4(vC.rgb*g*vC.a,1.); }`,
+      fragmentShader: `varying vec2 vU; varying vec4 vC; void main(){ float d=length(vU); float g=exp(-d*d*4.2)*(1.-smoothstep(.55,1.,d)); gl_FragColor=vec4(vC.rgb*g*vC.a,1.); }`,
     }), cap);
     this.c = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4);
     this.geometry.setAttribute('iC', this.c); this.frustumCulled = false; this.count = 0;
