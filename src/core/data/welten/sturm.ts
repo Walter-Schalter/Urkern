@@ -11,7 +11,7 @@ export const sturm: FamDef = {
     ['trommeln', 'Paukenkranz', 'Hier wird der Donner gemacht, jeden Abend und ohne Noten.', 2],
     ['blitzbaum', 'Blitzeiche', 'Wurzelt im Donner und blüht, sobald es kracht.', 3],
     ['schiff', 'Wolkenbrecher', 'Segelt auf Gewittern und geht nur bei Sonnenschein vor Anker.', 4],
-    ['drache', 'Wetterdrache', 'Wenn er gähnt, klappern drei Täler weiter die Fensterläden.', 5],
+    ['bulle', 'Donnerbulle', 'Scharrt er mit den Hufen, klirren drei Täler weiter die Tassen.', 5],
     ['auge', 'Sturmauge', 'Mitten im Sturm ist es still, und jemand blinzelt zurück.', GEHEIM, 'Wo der Wind plötzlich schweigt, ist man nicht allein.'],
   ],
 };
