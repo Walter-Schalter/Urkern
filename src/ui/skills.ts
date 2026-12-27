@@ -24,7 +24,7 @@ export function openSkills(app: App): void {
   const map = new TreeMap((id) => { sel = SKILL[id]!; map.sel = id; app.sound.tap(); upd(); });
   const name = h('b'), info = h('span'), eff = h('div.wirkung'), buy = h('button.knopf.stark'), all = h('button.knopf', { onclick: () => { const n = g.buyAll(); if (n) { app.sound.buy(n > 4); app.vibePub(20); upd(); } } }, 'Alles kaufen');
   const card = h('div.auswahl', null, h('div.kopfz', null, name, info), eff, h('div.reihe', null, all, buy));
-  buy.onclick = () => { if (!sel) return; if (g.buySkill(sel.id)) { app.sound.buy((g.level(sel.id) % JUMP === 0 && sel.max === 0) || !!sel.weg); app.vibePub(18); buy.animate([{ transform: 'scale(1.06)' }, { transform: 'none' }], 160); upd(); } };
+  buy.onclick = () => { if (!sel) return; if (g.buySkill(sel.id)) { app.sound.buy((g.level(sel.id) % JUMP === 0 && sel.max === 0) || !!sel.weg); app.vibePub(18); if (g.skillState(sel) === 'voll') sel = g.cheapest() ?? sel; buy.animate([{ transform: 'scale(1.06)' }, { transform: 'none' }], 160); upd(); } };
   sh.body.append(map.root, card);
   const nodes = (): TreeNode[] => SKILLS.filter((k) => visible(k, app)).map((k) => {
     const st = g.skillState(k), l = g.level(k.id);
