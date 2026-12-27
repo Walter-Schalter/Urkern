@@ -34,15 +34,15 @@ export const STAGES: StageDef[] = [
   {
     id: 0, name: 'Atom', art: 'ein', lg: 0, sky: ['#04121f', '#0a3a4e', '#1fb5a8', '#8dfff0'], style: 0,
     core: 'atom', coreA: '#ff7bd0', coreB: '#58f0ff', coreC: '#fff2a8',
-    kinds: [k('Quark', 'ball', 'glatt', '#ff8fd8', '#7a2cff', 0.9), k('Elektron', 'ring', 'glatt', '#7ffcff', '#1c6dff', 1), k('Photonenknäuel', 'blob', 'wirbel', '#fff3a0', '#ff8a3c', 0.9)],
-    giant: k('Wasserstoffatom', 'atom', 'wirbel', '#49d8d0', '#123a7a', 0.35),
+    kinds: [k('Quark', 'ball', 'wirbel', '#ff8fd8', '#7a2cff', 0.9), k('Elektron', 'ring', 'plasma', '#7ffcff', '#1c6dff', 1), k('Photonenknäuel', 'blob', 'wirbel', '#fff3a0', '#ff8a3c', 0.9)],
+    giant: k('Wasserstoffatom', 'atom', 'wirbel', '#4fe0d8', '#17509a', 0.4),
     rules: ['sog'], neu: 'Sog', neuText: 'Zieh mit dem Finger. Kleines gehört dir.', key: 0, scale: 0,
   },
   {
     id: 1, name: 'Molekül', art: 'ein', lg: 2, sky: ['#120626', '#3a1266', '#8a3fd1', '#ffb3f5'], style: 1,
     core: 'molekuel', coreA: '#ff9a5c', coreB: '#a06bff', coreC: '#6fffd0',
-    kinds: [k('Ion', 'ball', 'punkte', '#ffb86b', '#e0387a', 0.8), k('Doppelbindung', 'molekel', 'glatt', '#9dffcf', '#2a8fd6', 0.6), k('Kohlenstoffring', 'ring', 'facette', '#d9b3ff', '#5b2bd9', 0.7)],
-    giant: k('Riesenmolekül', 'molekel', 'glatt', '#6a4bd0', '#2b1160', 0.25),
+    kinds: [k('Ion', 'ball', 'punkte', '#ffb86b', '#e0387a', 0.8), k('Doppelbindung', 'molekel', 'band', '#9dffcf', '#2a8fd6', 0.6), k('Kohlenstoffring', 'ring', 'facette', '#d9b3ff', '#5b2bd9', 0.7)],
+    giant: k('Riesenmolekül', 'molekel', 'fleck', '#8a62e8', '#35187a', 0.25),
     rules: ['serie'], neu: 'Serie', neuText: 'Schnelles Einsaugen baut eine Serie auf und bringt mehr.', key: 3, scale: 0,
   },
   {

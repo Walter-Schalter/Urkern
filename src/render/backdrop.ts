@@ -75,7 +75,7 @@ export class Backdrop {
       depthTest: false, depthWrite: false, vertexShader: `varying vec2 vU; void main(){ vU=uv; gl_Position=vec4(position.xy,0.,1.); }`, fragmentShader: frag(s.style),
       uniforms: { T: { value: 0 }, uA: { value: 1 }, uS: { value: 1 }, uZoom: { value: 1 }, uW: { value: new THREE.Vector2() }, c0: { value: c[0] }, c1: { value: c[1] }, c2: { value: c[2] }, c3: { value: c[3] } },
     });
-    return { mat, stage: n, rt: new THREE.WebGLRenderTarget(Math.round(this.h * this.aspect), this.h, { depthBuffer: false, generateMipmaps: false }) };
+    return { mat, stage: n, rt: new THREE.WebGLRenderTarget(Math.round(this.h * this.aspect), this.h, { depthBuffer: false, generateMipmaps: false, wrapS: THREE.MirroredRepeatWrapping, wrapT: THREE.MirroredRepeatWrapping }) };
   }
   size(aspect: number, h: number): void {
     this.aspect = aspect; this.h = h;
@@ -108,9 +108,9 @@ export class Stars extends THREE.Points {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('s', new THREE.BufferAttribute(c, 1));
     super(g, new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
       uniforms: { T: { value: 0 }, w: { value: new THREE.Vector2() }, asp: { value: 0.5 }, px: { value: 1 }, col: { value: new THREE.Color('#fff') }, z: { value: 1 }, a: { value: 1 } },
-      vertexShader: `attribute float s; uniform float T,asp,px,z; uniform vec2 w; varying float v; void main(){ float d=.15+.85*position.z*position.z; vec2 q=fract(position.xy-w*d*.05*vec2(1./asp,1.)*.6)*2.-1.; q*=mix(1.,z,d); gl_Position=vec4(q*1.05,.99,1.); v=(.35+.65*d)*(.55+.45*sin(T*(.6+s*2.)+s*50.)); gl_PointSize=px*(1.2+4.2*d*d*(.4+s)); }`,
+      vertexShader: `attribute float s; uniform float T,asp,px,z; uniform vec2 w; varying float v; void main(){ float d=.15+.85*position.z*position.z; vec2 q=fract(position.xy-w*d*.05*vec2(1./asp,1.)*.6)*2.-1.; q*=mix(1.,z,d); gl_Position=vec4(q*1.05,.9999,1.); v=(.35+.65*d)*(.55+.45*sin(T*(.6+s*2.)+s*50.)); gl_PointSize=px*(1.2+4.2*d*d*(.4+s)); }`,
       fragmentShader: `uniform vec3 col; uniform float a; varying float v; void main(){ vec2 p=gl_PointCoord*2.-1.; float d=length(p); float g=exp(-d*d*5.); gl_FragColor=vec4(mix(col,vec3(1.),g*.7)*g*v*a,1.); }`,
     }));
     this.frustumCulled = false; this.renderOrder = -90;

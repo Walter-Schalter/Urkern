@@ -28,7 +28,7 @@ export function bodyMaterial(kind: Body, a: string, b: string, c: string, atm = 
       vec3 L=normalize(vec3(-.5,.62,.6)),V=normalize(cameraPosition-vW); float d=dot(n,L);
       float band=smoothstep(-.3,.25,d)*.6+smoothstep(.35,.62,d)*.4; float fr=pow(1.-max(dot(n,V),0.),2.2);
       vec3 c=mix(base*.3+uDeep*.6,base*1.08,mix(band,1.,selfl)); c+=smoothstep(.93,.98,dot(reflect(-L,n),V))*spec; c+=em; c+=cC*night*(1.-band)*.8;
-      c+=mix(cC,uRim,.4)*fr*atm*(1.+selfl*.5); c+=hit*(.35+.4*fr); gl_FragColor=vec4(c,1.); }`,
+      c+=mix(cC,uRim,.4)*fr*atm*(1.+selfl*.5); c+=hit*(.08+.35*fr); gl_FragColor=vec4(c,1.); }`,
   });
 }
 
@@ -86,7 +86,7 @@ export class CoreView extends THREE.Group {
     const m = new ToonMesh(itemGeo('ball'), 'wirbel', list.length); m.count = list.length;
     const o = new THREE.Object3D();
     const put = (t: number, e: number): void => {
-      list.forEach((q, i) => { o.position.copy(q.v).multiplyScalar(1 + 0.05 * Math.sin(t * 3 + i * 1.7) + e * 0.05 * Math.sin(t * 19 + i * 2.3)); o.scale.setScalar(q.r); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.look(i, col(q.a), col(q.b), glow, i * 0.13, 1, this.hit * 0.45); });
+      list.forEach((q, i) => { o.position.copy(q.v).multiplyScalar(1 + 0.05 * Math.sin(t * 3 + i * 1.7) + e * 0.05 * Math.sin(t * 19 + i * 2.3)); o.scale.setScalar(q.r); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.look(i, col(q.a), col(q.b), glow, i * 0.13, 1, this.hit * 0.16); });
       m.flush();
     };
     put(0, 0); this.shape.add(m); this.ups.push((t, _d, e) => put(t, e)); return m;
@@ -114,7 +114,7 @@ export class CoreView extends THREE.Group {
   }
   b_staub(A: string, B: string, C: string): void {
     const m = new ToonMesh(merge([itemGeo('crystal').clone().scale(1.05, 1.05, 1.05), itemGeo('crystal').clone().rotateX(1.9).rotateY(0.8).scale(0.95, 0.95, 0.95), at(ico(2), 0, 0, 0, 0.5)]), 'facette', 1); m.count = 1; m.setMatrixAt(0, new THREE.Matrix4());
-    this.shape.add(m); this.ups.push((t, dt, e) => { m.rotation.y += dt * (0.5 + e); m.rotation.x = Math.sin(t * 0.4) * 0.3; m.look(0, col(A), col(B), 0.35 + 0.15 * Math.sin(t * 3), 0.3, 1, this.hit * 0.45); m.flush(); });
+    this.shape.add(m); this.ups.push((t, dt, e) => { m.rotation.y += dt * (0.5 + e); m.rotation.x = Math.sin(t * 0.4) * 0.3; m.look(0, col(A), col(B), 0.35 + 0.15 * Math.sin(t * 3), 0.3, 1, this.hit * 0.16); m.flush(); });
     this.shape.add(points(60, (i, v, c) => { v.setFromSphericalCoords(1.15 + 0.35 * ((i * 0.37) % 1), i * 2.4, i * 1.1); c.set(i % 3 ? A : C); return 0.09 + 0.08 * ((i * 0.61) % 1); }, 0.35));
   }
   b_kiesel(A: string, B: string, C: string): void {

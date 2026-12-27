@@ -41,7 +41,7 @@ function textSheet(app: App): void {
   s.body.append(h('div', { style: 'display:grid;gap:10px' }, out, copy, inp, h('button.knopf', { onclick: () => { if (inp.value.trim()) confirmLoad(app, inp.value); } }, 'Text laden')));
 }
 export async function copies(app: App, broken = false): Promise<void> {
-  const list = (await allSlots()).filter((x) => x.key !== 'aktuell').sort((a, b) => b.time - a.time);
+  const list = (await allSlots()).filter((x) => x.key !== 'aktuell').sort((a, b) => b.time - a.time).filter((x, i, l) => l.findIndex((y) => y.time === x.time) === i);
   const s = sheet(app.ui, 'kopien', broken ? 'Spielstand retten' : 'Sicherungskopien', { noX: broken });
   if (broken) s.body.append(h('p', null, 'Der letzte Stand lässt sich nicht lesen. Er wird aufgehoben, nichts geht verloren. Wähle eine Kopie:'));
   let n = 0;

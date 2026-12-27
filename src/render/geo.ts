@@ -84,7 +84,7 @@ export function itemGeo(name: Geo): G {
     case 'ring': g = new THREE.TorusGeometry(0.72, 0.26, 10, 28); break;
     case 'atom': {
       const parts: G[] = [at(ico(2), 0, 0, 0, 0.42)];
-      for (let i = 0; i < 3; i++) parts.push(new THREE.TorusGeometry(0.95, 0.035, 5, 40).rotateX(1.15).rotateZ(i * 1.047));
+      for (let i = 0; i < 3; i++) parts.push(new THREE.TorusGeometry(0.95, 0.06, 6, 44).rotateX(1.15).rotateZ(i * 1.047));
       parts.push(at(ico(1), 0.95, 0, 0.1, 0.12), at(ico(1), -0.5, 0.75, 0.2, 0.12)); g = merge(parts); break;
     }
     case 'molekel': {

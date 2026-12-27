@@ -149,7 +149,7 @@ export class App {
         const got = g.gain(e.units), big = e.it.k + (e.it.sp ? 2 : 0);
         const [sx, sy] = this.view.screen(e.it.x, e.it.y);
         this.sound.absorb(f.serieN, e.it.k, sx / innerWidth * 1.4 - 0.7, e.it.sp === 'funkel');
-        if (big >= 2) { this.hud.gain(sx, sy, '+' + fmt(got.matter), Math.min(2, big - 2)); this.vibe(big >= 3 ? 16 : 8); }
+        if (big >= 2) { this.hud.gain(sx, sy - 46, '+' + fmt(got.matter), Math.min(2, big - 2)); this.vibe(big >= 3 ? 16 : 8); }
       } else if (e.t === 'bounce') { this.sound.bounce(e.force); this.vibe(12); }
       else if (e.t === 'crack') { this.sound.bounce(3, true); this.vibe(18); }
       else if (e.t === 'break') { this.sound.shatter(); this.vibe([20, 30, 30]); }

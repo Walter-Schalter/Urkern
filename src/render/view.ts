@@ -80,7 +80,7 @@ export class View {
       const k = Math.round((3 + big * 5 + energy * 3) * n);
       const a = Math.atan2(e.it.y - f.y, e.it.x - f.x);
       for (let i = 0; i < k; i++) { const b = a + (Math.random() - 0.5) * 2.4, s = (2 + big * 1.5) * (0.4 + Math.random()); this.parts.emit(f.x + Math.cos(b) * f.r, f.y + Math.sin(b) * f.r, 0.2, Math.cos(b) * s + f.vx * 0.5, Math.sin(b) * s + f.vy * 0.5, Math.random(), 0.35 + 0.3 * Math.random() + big * 0.06, 0.13 + 0.05 * big, i % 3 ? c : this.cC, 0.55); }
-      this.core.hit = Math.min(1, this.core.hit + 0.25 + 0.2 * big); this.kick(0.9 + big * 0.9);
+      this.core.hit = Math.min(1, this.core.hit + 0.12 + 0.2 * big); this.kick(0.9 + big * 0.9);
       if (big >= 1.8) this.rings.ping(f.x, f.y, f.r * 0.8, f.r * (1.7 + 0.5 * big), 0.45 + 0.06 * big, c, 0.1 + 0.02 * big, true);
       if (big >= 3) this.addShake(0.1);
     } else if (e.t === 'bounce' || e.t === 'crack') {
@@ -142,7 +142,7 @@ export class View {
     this.cam.position.set(this.look.x + sh * Math.sin(t * 61), this.look.y + sh * Math.cos(t * 53), this.dist * z * (1 + energy * 0.025));
     this.cam.rotation.set(0, 0, sh * 0.03 * Math.sin(t * 47)); this.cam.near = Math.max(0.05, this.dist * z * 0.3); this.cam.far = this.dist * z + 60; this.cam.updateProjectionMatrix();
     const su = this.stars.u; su.T!.value = t; (su.w!.value as THREE.Vector2).set(f.x, f.y); su.z!.value = 1 / Math.max(0.35, z);
-    this.items.update(f, t, z); this.parts.flush();
+    this.items.update(f, t, z); this.parts.px = PX.value * 0.9 * z; this.parts.flush();
     this.renderer.info.reset();
     const q = Q[this.quality];
     this.back.render(this.renderer, t, dt, f.x, f.y, this.covered ? 12 : q.every);

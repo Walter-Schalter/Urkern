@@ -66,7 +66,7 @@ export class Rings extends THREE.InstancedMesh {
 export class Vortex extends THREE.Mesh {
   constructor() {
     super(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-      ...additive, depthTest: false,
+      ...additive,
       uniforms: { ...U, c: { value: new THREE.Color() }, c2: { value: new THREE.Color() }, p: { value: 0 }, ph: { value: 0 }, core: { value: 0.3 } },
       vertexShader: `varying vec2 u; void main(){ u=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: `varying vec2 u; uniform vec3 c,c2; uniform float p,ph,core;
