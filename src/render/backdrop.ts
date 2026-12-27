@@ -94,8 +94,11 @@ export class Backdrop {
   /** Nächsten Ort vorab übersetzen, damit der Aufstieg nicht ruckelt */
   prepare(r: THREE.WebGLRenderer, n: number): void {
     if (this.ready?.stage === n || this.cur.stage === n) return; if (this.ready) { this.ready.mat.dispose(); this.ready.rt.dispose(); }
-    this.ready = this.layer(n); const m = this.quad.material; this.quad.material = this.ready.mat; void r.compileAsync(this.scene, this.cam); this.quad.material = m;
+    this.ready = this.layer(n); const m = this.quad.material; this.quad.material = this.ready.mat;
+    // ins selbe Ziel wie später zeichnen, sonst entsteht beim Aufstieg doch noch ein zweites Programm
+    const z = r.getRenderTarget(); r.setRenderTarget(this.ready.rt); void r.compileAsync(this.scene, this.cam); r.setRenderTarget(z); this.quad.material = m;
   }
+  bereit(n: number): boolean { return this.ready?.stage === n || this.cur.stage === n; }
   set(n: number, blend: boolean): void {
     if (this.cur && this.cur.stage === n) return;
     if (this.old) { this.old.mat.dispose(); this.old.rt.dispose(); this.old = null; }

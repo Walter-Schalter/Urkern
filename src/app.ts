@@ -133,7 +133,7 @@ export class App {
     });
   }
   /** nächste bekannte Stufe, die auf das Ende des laufenden Zooms wartet */
-  private warte = -1;
+  private warte = -1; private warteNeu = false; private warteT = 0;
   private showStage(n: number): void { this.view.setStage(n, false); this.hud.theme(n); this.sound.setStage(n); }
 
   // ---- Speichern
@@ -256,11 +256,12 @@ export class App {
     }
     if (zuend) { if (!current()) this.knall(undefined, true); return; }
     // Bekannte Stufen rasen vorbei, aber jede erst, wenn der letzte Zoom fertig ist
-    if (to >= 0) { if (!neu && this.view.zooming) this.warte = to; else this.ascend(to, false, !neu); }
+    // und erst, wenn die neue Stufe fertig gebaut ist, sonst stockt der schönste Moment
+    if (to >= 0) { if ((!neu && this.view.zooming) || !this.view.bereit(to)) { this.warte = to; this.warteNeu ||= neu; this.warteT = 0; } else this.ascend(to, false, !neu); }
   }
   /** Der große Moment: herauszoomen */
   private ascend(n: number, quiet: boolean, rasch = false): void {
-    const s = this.game.s, dur = rasch ? 0.95 : s.set.short ? 1.2 : 2.4; this.warte = -1;
+    const s = this.game.s, dur = rasch ? 0.95 : s.set.short ? 1.2 : 2.4; this.warte = -1; this.warteNeu = false;
     this.view.celebrate(this.field, 1); this.sound.stageUp(); this.sound.setStage(n); if (s.set.flash) this.hud.blitz(rasch ? 0.18 : 0.35);
     this.birg(); this.field.zoomOut(this.game.fieldParams()); this.view.setStage(n, true, dur); this.hud.theme(n); this.hud.stageUp(n, dur + 1.4); this.slow = rasch ? 0 : dur * 0.55; this.vibe([40, 60, 90]);
     const d = stage(n), key = 'stufe' + n;
@@ -282,8 +283,9 @@ export class App {
   /** Ein Bild: Logik in festen Teilschritten, dann zeichnen */
   step(dt: number): void {
     const g = this.game, f = this.field, open = current() !== null || !this.started; if (!open && this.keime > 0) { this.keime--; this.keimGefangen(); }
-    if (this.warte >= 0 && !this.view.zooming) this.ascend(this.warte, true, true);
-    if (g.progress() > 0.6) this.view.prepare(g.s.stage + 1);
+    if (this.warte >= 0) {
+      if (!this.view.zooming) { this.view.prepare(this.warte); this.warteT += dt; if (this.view.bereit(this.warte) || this.warteT > 1.5) this.ascend(this.warte, !this.warteNeu, !this.warteNeu); }
+    } else if (g.progress() > 0.6) this.view.prepare(g.s.stage + 1);
     this.view.covered = open; this.view.verdeckt = !!current()?.root.classList.contains('voll'); this.film?.(dt); this.hud.versteck(this.view.buehne.an || this.view.urknall.an); if (this.umlaufS !== g.stand && !this.view.buehne.an && !this.view.urknall.an) this.umlaufNeu();
     const p = g.fieldParams(); this.slow = Math.max(0, this.slow - dt);
     const ts = this.stop > 0 ? 0.12 : this.slow > 0 ? 0.3 : 1; this.stop = Math.max(0, this.stop - dt);

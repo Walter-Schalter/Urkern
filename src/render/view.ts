@@ -112,6 +112,8 @@ export class View {
     const c = this.nextCore = new CoreView(n); // die Übersetzung folgt in eigenen Bildern
     setTimeout(() => { if (this.nextCore !== c) return; void this.renderer.compileAsync(c, this.cam, this.scene); setTimeout(() => { if (this.nextCore === c) this.back.prepare(this.renderer, n); }, 60); }, 60);
   }
+  /** Steht alles für Stufe n bereit, Formen, Kern und übersetzte Kulisse? */
+  bereit(n: number): boolean { return this.stageN === n || (this.nextCore?.n === n && this.back.bereit(n)); }
   get zooming(): boolean { return this.zoomT < 1; }
   addShake(a: number): void { if (this.shakeOn) this.shake = Math.min(1, this.shake + a); }
   kick(a: number): void { this.pv += a; }
