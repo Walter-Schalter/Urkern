@@ -95,3 +95,33 @@ Innerhalb jeder Stufe wächst der Kern sichtbar, dazu Ränge I–V.
 ## 9. Phasen und Prüftor
 
 Phasen 1–7 wie im Bauplan Abschnitt 10, Prüftor Abschnitt 11 nach jeder Phase.
+
+## 10. Ergänzungen aus der Planprüfung
+
+**Tempo**
+- Urknall gibt zweierlei: Urkraft zum Ausgeben und zusätzlich einen dauerhaften Faktor auf alles („Tempo ×2,1“), der aus der je verdienten Urkraft folgt und durch Ausgeben nicht sinkt.
+- 5-Minuten-Regel: harte Prüfung in der Simulation. Im Run gesichert durch viele versetzte Knoten mit Rängen, bei langen Runs durch die Urknall-Empfehlung.
+- Simulation: `src/sim` nutzt ausschließlich Aktionen aus `src/core` (Käufe, Welten, Urknall, Sterne, Ereignisse). Drei Spielertypen, 90+ Tage. Prüft: erster Urknall 60–90 min, Sonnensystem 10–16 / 4–5 Tage, längste Pause ohne Kauf (5 min aktiv), Takte klein / 1–3 min / 15–30 min / täglich Neues. Ausgabe als Tabelle in `FORTSCHRITT.md`.
+- Taktquellen: klein = Einsaugen, Serie, Splitter; mittel = Skill, Nebel, Welt, Erfolg; groß = Stufe oder Rang, Ereignis, Stern, seltener Fund; täglich = Sternknoten, Familie, Bewohnerstufe, Stufe, Geheimnis.
+- Offenes Spiel ohne Finger und geschlossenes Spiel haben dieselbe Rate (ein Drittel). Der Kern treibt dabei sichtbar von selbst und saugt Kleines ein.
+- AFK-Stufenaufstiege werden nach der Rückkehr-Zusammenfassung als Zoom nacherlebt.
+
+**Urknall**
+- Behalten: Sterne, Urkraft, Album, Erfolge, Geheimnisse, Bewohner, Lieblingswelten (3 Plätze, später mehr). Neu: Masse, Materie, Skilltree, übrige Welten, ungeöffnete Nebel. Vorschau zeigt Bekommen/Bleibt/Weg. Automatik nur nach eigenem Einschalten. Test sichert die Liste.
+- Größte Animation im Spiel. Startstufe überspringen kommt als Sternbild-Fähigkeit.
+
+**Welten**
+- Quellen: Nebel fallen beim Einsaugen und aus Ereignissen; seltene Welten schweben vorbei. Öffnen zeigt Größe → Welt → Mutation. Wahrscheinlichkeiten im Info-Blatt, Geheimes nur als „???“.
+- „Beste einsetzen“, Sperren, mehr Plätze über Stufen und Skills, höchstens etwa 8 sichtbar, alle zählen. Krachenlassen gibt der Zielwelt Ränge.
+- Album mit Größen- und Mutationsmarken, Schatten, Hinweisen, Dauerbonus je Eintrag.
+- Jede Mutation: eigenes Material, eigene Partikel, eigener Klang. Doppelmutation über Sternbild.
+- Void-Fund: Dunkel, Stille, Zeitlupe, Ausbruch. Häufiges unter 1 s.
+
+**Oberfläche**
+- Freischaltung: Stufe 1 nur Kern, Materie, Ziel. Skilltree ab Stufe 2, Welten ab 4, Ereignisse und Urknall ab 7, Bewohner ab 8; Album, Erfolge, Geheimnisse beim ersten Eintrag.
+- Rückkehr-Bildschirm. Einstellungen: Ton, Musik, Vibration, Wackeln, Blitze, kurze Animationen, Grafikstufe, Spielstand (Export/Import als Datei und Text).
+- Spielstand: Uhrsprung rückwärts setzt den Zeitstempel auf jetzt (kein Gewinn, keine Sperre). Migrationstest je Version. `navigator.storage.persist()`.
+- Leistung: höchstens etwa 60 Zeichenaufrufe und 4 ms Logik je Bild.
+
+**Stufen: Kern und Dinge**
+Atom (Kern mit Elektronenbahnen; Quarks, Elektronen, Wasserstoff) · Molekül (verbundene Kugeln; Atome, Ionen, Ringe) · Staubkorn (Kristallflocke; Moleküle, Ruß, Eisnadeln) · Kiesel (gebänderter Stein; Staub, Perlen, Scherben) · Meteorit (Glutrisse, Schweif; Kiesel, Metall, Funken) · Asteroid (Krater, Kristalle; Meteoriten, Eisbrocken, Erz) · Mond (Krater, Trümmerring; Asteroiden, Kometen) · Gesteinsplanet (Meere, Wolken; Monde, Zwergplaneten) · Riesenplanet (Bänder, Ring; Planeten, Eiswelten) · Stern (Plasma, Korona; Riesen, braune Zwerge) · Sonnensystem (Stern mit Planeten; Sterne) · Sternhaufen (viele Sterne; Systeme) · Nebel (Wolke mit Sternen; Haufen) · Galaxie (Spirale; Nebel) · Galaxienhaufen (Galaxien und Fäden; Galaxien) · Multigalaxie (Blase voller Galaxien; Haufen). Ab 17: Kern aus zwei zufälligen Bausteinen, Farbwelt und Name aus der Stufennummer erzeugt, 2 Regeln aus dem Vorrat.
