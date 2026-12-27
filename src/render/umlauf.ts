@@ -22,7 +22,7 @@ export class Umlauf extends THREE.Group {
     const l = list.filter((x) => zeigbar(x.w)).slice(0, SICHTBAR), alt = this.p; this.p = l.map((x, i) => {
       const key = x.w + ':' + x.g + ':' + x.m.join(), j = alt.findIndex((q) => q.key === key); new THREE.Color(x.col).toArray(this.col.array, i * 3);
       if (j >= 0) { const q = alt.splice(j, 1)[0]!; return q; }
-      const q: Platz = { key, v: null, s: 0.2 + (GROESSEN[x.g]!.mass - 0.6) * 0.115, a: i * 2.4, t: 0 }, v = weltView(x.w, 0.36, false, x.m); this.bereit(v, () => { if (!this.p.includes(q)) { v.free(); return; } q.v = v; this.add(v); }); return q;
+      const q: Platz = { key, v: null, s: 0.2 + (GROESSEN[x.g]!.mass - 0.6) * 0.115, a: i * 2.4, t: 0 }, v = weltView(x.w, 0.3, false, x.m); this.bereit(v, () => { if (!this.p.includes(q)) { v.free(); return; } q.v = v; this.add(v); }); return q;
     });
     for (const q of alt) if (q.v) { this.remove(q.v); q.v.free(); }
     this.col.needsUpdate = true;
