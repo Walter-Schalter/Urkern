@@ -4,7 +4,7 @@ on:
     branches: [main, 'claude/**']
   workflow_dispatch:
 permissions: { contents: read, pages: write, id-token: write }
-concurrency: { group: seite-${{ github.ref }}, cancel-in-progress: true }
+concurrency: { group: 'seite-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   bauen:
     runs-on: ubuntu-latest
