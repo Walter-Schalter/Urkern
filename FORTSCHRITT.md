@@ -110,7 +110,7 @@ Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Feh
 - Stufenschwellen kommen aus der Simulation (Phase 2 und 4) und sind bis dahin vorläufig.
 
 ## Nur Leon kann das
-- GitHub Pages einschalten: Repo → Settings → Pages → Source „GitHub Actions“. Bis dahin baut und prüft die Action nur, danach veröffentlicht jeder Push.
+- Erledigt: GitHub Pages ist eingeschaltet. Jeder Push veröffentlicht nach https://walter-schalter.github.io/Urkern/
 
 ## Bekannte Grenzen
 - In der Bauumgebung gibt es keine Grafikkarte. Bildrate auf dem Handy ist deshalb nicht gemessen. Gemessen: etwa 18 Zeichenaufrufe, 32 000 bis 49 000 Dreiecke, Logik unter 0,1 ms je Bild.
