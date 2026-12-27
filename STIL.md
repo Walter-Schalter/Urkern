@@ -63,3 +63,9 @@ Jede Familie hat zwei Dateien: `src/core/data/welten/<familie>.ts` (Schlüssel, 
 
 ### Ansehen
 `node tools/galerie.mjs <familie|familie.welt>… [--aus=…] [--px=420] [--spalten=n]`, dazu `--klein` (Umlaufbahn), `--schatten` (Umrisse), `--mut` (alle Mutationen), `--sichten` (von allen Seiten). Fragen: Weiß ich beim Umriss, was es ist? Sehe ich auf einen Blick, dass es nicht die Nachbarwelt ist? Würde ich mich freuen, wenn sie aus einem Nebel kommt?
+
+## Rausch
+- Sogscheibe: Material stürzt in Spiralen nach innen, innen heißer. Echt: deckender Staub mit glühendem Innenrand. Sonst strömendes Licht in Stufenfarben.
+- Der Kern bleibt erkennbar: Kruste dunkel, Spalten heller. Nie zu einem gelben oder weißen Fleck aufhellen.
+- Explosion: ausgefranste Wolke, die von Weißglut über Orange zu dunklem Staub abkühlt, dazu Trümmer und Funken. Echt ohne Ringe, sonst höchstens zwei dünne Ringe.
+- Kein graues oder weißes Vollbild als Blitz. Im Rausch Zahlen nur bei Riesen, die Summe steht oben.

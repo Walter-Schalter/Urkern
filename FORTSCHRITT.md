@@ -22,25 +22,35 @@
   - Gemessen (Software-Grafik): 44 Zeichenaufrufe (vorher 51 bis 54), höchstens 159 000 Dreiecke (vorher bis 187 000, Ziel 150 000), 12 Texturen, 604 KB neue Bilddaten. **Nur auf dem Handy prüfbar:** Bildrate, Wärme, ob das Hakeln wirklich weg ist, und wie der Klang über den Lautsprecher wirkt. Die Bildtexturen kosten in der Software-Grafik mehr Zeit als der alte Look
   - Bot: Wischt im Test jetzt im Tempo eines Daumens. Der gelegentlich rote Punkt „Karte findet zurück“ lag daran, nicht am Spiel
 
-## Simulation, Stand Phase 4 (`npm run sim`, 90 Tage, alle Ziele eingehalten)
+- Verbesserungsrunde B abgeschlossen, der Rausch:
+  - **Rausch:** Eine warme Serie lädt ihn auf (etwa 70 s, feiner Faden unter der Serie, bleibt gespeichert). Dann 8 s: Alles stürzt spiralförmig in den Kern, auch Riesen, die dabei zerreißen. Am Ende Explosion mit Belohnung. Ohne Finger läuft die Zeit nur mit 35 %, in Menüs steht sie. Kein Countdown, die Anzeige zählt nur die Beute hoch
+  - **Überraschungen:** Goldbrocken (weicht aus, drei Treffer, ab Staubkorn) und Trümmerschauer (ab Kiesel)
+  - **Serie am Anschlag:** Jeder Rausch derselben Serie legt etwas auf ×2,50 drauf (`tiefBonus`), dazu zählt die Serie sichtbar weiter
+  - **Bild und Klang:** `src/render/rausch.ts` (Sogscheibe, Druckwelle), je ein Zeichenaufruf, beim Start übersetzt. Meteorit mit Glut, Trümmern und Staub, übrige Stufen in Stufenfarben. Klang tief: Grollen, Einatmen, Schlag
+  - **Balance:** Werte in `BAL.rausch` und `RAUSCH`. Damit das Tempo gleich bleibt, gleicht `Game.einsaug()` den Mehrertrag aus. Der Ausgleich steckt in `activeUnits`, deshalb ist nichts davon ein dauerhafter Bonus
+  - Gemessen: Stufe 4 unverändert 45 Zeichenaufrufe und 185 000 Dreiecke, Stufe 7 jetzt 56 (vorher 55) und 239 000 (vorher 216 000, zufallsabhängig). Im Rausch höchstens 22 Zeichenaufrufe, 0 neue Programme. Keine gebremsten Bilder
+  - Bilder: vorher `screenshots/meteorit-nachher.png`, nachher `screenshots/rausch-meteorit.jpg` und `rausch-gesteinsplanet.jpg`. **Nur auf dem Handy prüfbar:** Bildrate im Rausch, Klang über den Lautsprecher, Vibration
+
+## Simulation, Stand Runde B (`npm run sim`, 90 Tage, alle Ziele eingehalten)
 
 | | Fast nur AFK | 1 Stunde pro Tag | Sehr intensiv |
 |---|---|---|---|
 | Gesteinsplanet (Tag) | 2,5 | 0,5 | 0,04 |
 | Riesenplanet | 4,5 | 2 | 0,3 |
 | Stern | 9,5 | 5 | 1,2 |
-| Sonnensystem | 23,5 | 14 | 4,2 |
-| Sternhaufen | 40 | 23 | 7 |
-| Nebel | 69,5 | 40 | 13 |
-| Galaxie | später | 72 | 23,5 |
-| Galaxienhaufen | später | später | 35 |
-| Multigalaxie | später | später | 61 |
+| Sonnensystem | 23,5 | 14 | 4,0 |
+| Sternhaufen | 39 | 23 | 7,2 |
+| Nebel | 68,5 | 40 | 12,6 |
+| Galaxie | später | 72 | 23,2 |
+| Galaxienhaufen | später | später | 34,2 |
+| Multigalaxie | später | später | 59,6 |
 | Erster Urknall nach aktivem Spiel | 35 min | 1 h | 1 h 10 min |
-| Urknalle in 90 Tagen | 238 | 457 | 1561 |
-| Aktive Zeit je Run (Mitte) | 4 min | 10 min | 29 min |
-| Längste aktive Kaufpause | 2 min | 3 min | 3 min |
-| Längste aktive Zeit ohne Neues | 6 min | 31 min | 48 min |
-| Längste Zeit ohne wirklich Neues | 0,8 Tage | 0,7 Tage | 0,4 Tage |
+| Urknalle in 90 Tagen | 243 | 455 | 1599 |
+| Rausche in 90 Tagen | 633 | 3809 | 30492 |
+| Aktive Zeit je Run (Mitte) | 4 min | 10 min | 28 min |
+| Längste aktive Kaufpause | 3 min | 3 min | 3 min |
+| Längste aktive Zeit ohne Neues | 6 min | 30 min | 47 min |
+| Längste Zeit ohne wirklich Neues | 0,5 Tage | 0,5 Tage | 0,4 Tage |
 
 „Wirklich Neues“ zählt neue Stufen, neue Sterne, neue Welten und jeden Urknall. Ohne die Urknalle wären die Lücken in späten Wochen größer, Ereignisse, Bewohner, Geheimnisse und Erfolge aus Phase 5 sollen sie füllen. Die Spieler der Simulation zünden genau dann, wenn das Spiel selbst dazu rät (`Game.urRat`), eigene Regeln haben sie nicht mehr. Die Kaufpausen zählen auch Käufe der eingeschalteten Automatik. Ohne jede Automatik gemessen (25 Tage mit 1 Stunde, 10 Tage intensiv): längste Pause gut 3 Minuten.
 
@@ -85,7 +95,7 @@ Drei Tage ohne Urknall:
 Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,8- bis 1,25-fach, mit den Testaufbauten auf den Stufen 2, 5, 7, 8 und 9 gemessen 0,81- bis 1,22-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist, und eine eben erst betretene Stufe zieht nicht durch Abwesenheit vorbei. Beide Wege im Skilltree lohnen sich, geprüft über ganze Tage: der Jäger bei langem Spielen am Stück, der Träumer, wenn das Spiel meist zu ist (auch bei 1 Stunde pro Tag).
 
 ## Offen
-1. Prüftor Phase 4: Runde 1 nicht bestanden, alle gemeldeten Fehler behoben (Rat zum Urknall, Reife des ersten Urknalls, Gedächtnis und Wege, alte Stände ab Stufe 8, doppelte Nebel, Doppeltipp, Prallfeder, Sterne der Ruhe, kleine Handys, Chancenliste, Schalter nach dem Kauf, fehlende Tests), Runde 2 wurde nicht mehr gemacht. **Zurzeit laufen die Verbesserungsrunden A, B und C aus `PLAN.md` §11, Runde A ist fertig, als Nächstes Runde B (der Rausch).** Phasen 5 bis 7 ruhen, bis Leon sie wieder will. Vor Phase 5 fehlt noch Prüfrunde 2 der Phase 4. Dafür vorgemerkt: geheime Mutationen, `GEHEIM-NICHT-LESEN.md`, weitere Sterne für Ereignisse und Bewohner
+1. Prüftor Phase 4: Runde 1 nicht bestanden, alle gemeldeten Fehler behoben (Rat zum Urknall, Reife des ersten Urknalls, Gedächtnis und Wege, alte Stände ab Stufe 8, doppelte Nebel, Doppeltipp, Prallfeder, Sterne der Ruhe, kleine Handys, Chancenliste, Schalter nach dem Kauf, fehlende Tests), Runde 2 wurde nicht mehr gemacht. **Zurzeit laufen die Verbesserungsrunden A, B und C aus `PLAN.md` §11, Runde A und B sind fertig, als Nächstes Runde C (alle Stufen).** Phasen 5 bis 7 ruhen, bis Leon sie wieder will. Vor Phase 5 fehlt noch Prüfrunde 2 der Phase 4. Dafür vorgemerkt: geheime Mutationen, `GEHEIM-NICHT-LESEN.md`, weitere Sterne für Ereignisse und Bewohner
 2. Phasen 5 bis 7 laut `BAUPLAN.md`
 
 Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Fehlern.
