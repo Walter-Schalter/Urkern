@@ -11,7 +11,7 @@ export const BAL = {
   /** Anteile der Extras am Einsaugen, relativ zum Grundstrom (gemessen) */
   field: { kette: 2.1, puls: 0.03, fern: 0.1, funkel: 0.032, perle: 0.03, perleSchatz: 1.6, bruch: 0.2, flut: 0.26, ring: 0.24, eruption: 0.16, klein: 1.32, gross: 0.7 },
   /** Ertrag je Stärkepunkt einer eingesetzten Welt */
-  welt: 0.04,
+  welt: 0.02,
   /** Nebel je Sekunde: aktiv etwa alle 55 s, in Ruhe etwa alle 8 min; Weltkeime aktiv alle 4 min */
   nebelAktiv: 1 / 60, nebelRuhe: 1 / 500, keim: 1 / 240,
   /** Verkaufswert in Sekunden der Ruhe-Rate */
