@@ -34,12 +34,12 @@ const SURF: Record<Body, { ho: string; f: string }> = {
 
 /** Einschläge: verkohlter Krater, der in der Farbe des Dings nachglüht, und bei Großem eine Welle um den Kern. Weiß nur für einen Wimpernschlag. */
 export const HITS = `uniform vec4 uHit[5]; uniform vec4 uHitC[5];
-  vec3 hits(vec3 b, vec3 wn){ for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>1.6) continue; float k=uHitC[i].w; float g=acos(clamp(dot(wn,uHit[i].xyz),-1.,1.)); vec3 c=uHitC[i].rgb; float R=.1+.3*k; float j=R*(.82+.36*n3(wn*9.+float(i)*7.));
+  vec3 hits(vec3 b, vec3 wn){ float hell=smoothstep(.75,1.3,max(b.r,max(b.g,b.b))); for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>1.6) continue; float k=uHitC[i].w; float g=acos(clamp(dot(wn,uHit[i].xyz),-1.,1.)); vec3 c=uHitC[i].rgb; float R=.1+.3*k; float j=R*(.82+.36*n3(wn*9.+float(i)*7.));
     float in_=smoothstep(j,j*.55,g),cool=exp(-a*2.6); vec3 glut=mix(c*1.15,vec3(1.25,.42,.1),.45);
-    b=mix(b,b*.28,smoothstep(j*1.25,j*.8,g)*smoothstep(1.6,.6,a)*min(1.,k*1.6)); b+=glut*in_*cool*(.35+.9*k)*(.6+.8*n3(wn*16.-a)); b+=mix(c,glut,.4)*smoothstep(j*.28,.0,abs(g-j))*cool*(.3+.8*k);
+    b=mix(b,b*.28,smoothstep(j*1.25,j*.8,g)*smoothstep(1.6,.6,a)*min(1.,k*1.6)); b=mix(b,mix(c*c*.5,vec3(.1,.02,.12),.5),hell*in_*min(1.,k*2.2+.25)*smoothstep(1.5,.35,a)*.85); b+=glut*in_*cool*(.35+.9*k)*(.6+.8*n3(wn*16.-a))*(1.-.75*hell); b+=(c*1.3+.15)*hell*smoothstep(j*.3,.0,abs(g-j*(1.+a*.35)))*smoothstep(1.3,.1,a)*min(1.,k*2.+.2); b+=mix(c,glut,.4)*smoothstep(j*.28,.0,abs(g-j))*cool*(.3+.8*k);
     b+=vec3(1.1,1.05,.95)*exp(-g*g*(26./(.2+k)))*exp(-a*26.)*(.5+k); b+=c*smoothstep(.13*k,.0,abs(g-a*2.6))*exp(-a*3.2)*step(.55,k)*.8; } return b; }`;
 export const DENT = `uniform vec4 uHit[5]; uniform vec4 uHitC[5]; uniform float uT;
-  float dent(vec3 wn){ float o=0.; for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>1.) continue; float g=acos(clamp(dot(wn,uHit[i].xyz),-1.,1.)); o-=uHitC[i].w*.17*exp(-g*g*6.)*exp(-a*5.5)*cos(a*24.); } return o; }`;
+  float dent(vec3 wn){ float o=0.; for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>1.) continue; float g=acos(clamp(dot(wn,uHit[i].xyz),-1.,1.)); o-=uHitC[i].w*.24*exp(-g*g*5.)*exp(-a*5.5)*cos(a*24.); } return o; }`;
 
 /** Hochwertige Oberfläche für den Kern: Relief aus der Höhe, farbige Schatten, Lichtkante */
 export function bodyMaterial(kind: Body, a: string, b: string, c: string, atm = 0.6): THREE.ShaderMaterial {
@@ -60,12 +60,12 @@ export function bodyMaterial(kind: Body, a: string, b: string, c: string, atm = 
 }
 
 /** Flächige Körper (Nebel, Galaxien, Haufen, Netz): Bild zur Kamera, deckend gemischt statt aufaddiert, damit nie ein weißer Fleck entsteht. v = -1.6..1.6 */
-const TREFF = `uniform vec4 uHit[5]; uniform vec4 uHitC[5]; vec3 treff(vec2 v){ vec3 o=vec3(0.); for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>1.4) continue; float g=length(v-uHit[i].xy*1.02),k=uHitC[i].w; o+=uHitC[i].rgb*(exp(-g*g*(9./(.25+k)))*exp(-a*4.)*(.5+k)+smoothstep(.12,.0,abs(g-a*1.7))*exp(-a*3.4)*k*.8); } return o; }`;
+const TREFF = `uniform vec4 uHit[5]; uniform vec4 uHitC[5]; vec3 treff(vec2 v,inout vec3 b){ vec3 o=vec3(0.); for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>1.4) continue; float g=length(v-uHit[i].xy*1.02),k=uHitC[i].w; float R=.16+.34*k; b=mix(b,uHitC[i].rgb*uHitC[i].rgb*.22,smoothstep(R,R*.35,g)*smoothstep(1.3,.2,a)*min(.8,k*1.8+.2)); o+=uHitC[i].rgb*(smoothstep(R*.32,.0,abs(g-R*(1.+a*.5)))*exp(-a*2.6)*(.45+k)+exp(-g*g*(30./(.25+k)))*exp(-a*9.)*(.5+k)+smoothstep(.12,.0,abs(g-a*1.7))*exp(-a*3.4)*k*.8); } return o; }`;
 const flaeche = (f: string, a: string, b: string, c: string, seed = 0, size = 1.6): THREE.Mesh => new THREE.Mesh(new THREE.PlaneGeometry(size * 2, size * 2), new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
   uniforms: { ...U, cA: { value: col(a) }, cB: { value: col(b) }, cC: { value: col(c) }, se: { value: seed } },
   vertexShader: `varying vec2 v; varying vec2 vR; void main(){ v=position.xy; vec4 w=modelMatrix*vec4(position,1.); vR=(w.xy-modelMatrix[3].xy)/length(modelMatrix[1].xyz); gl_Position=projectionMatrix*viewMatrix*w; }`,
-  fragmentShader: `uniform float uT,se; uniform vec3 cA,cB,cC,uRim,uDeep; varying vec2 v,vR; ${NOISE} ${TREFF} void main(){ vec3 c=vec3(0.); float al=0.; float r=length(v); ${f} c+=treff(vR)*min(1.,al*1.6); gl_FragColor=vec4(c*al,al); }`,
+  fragmentShader: `uniform float uT,se; uniform vec3 cA,cB,cC,uRim,uDeep; varying vec2 v,vR; ${NOISE} ${TREFF} void main(){ vec3 c=vec3(0.); float al=0.; float r=length(v); ${f} c+=treff(vR,c)*min(1.,al*1.6); gl_FragColor=vec4(c*al,al); }`,
 }));
 const NEBEL = `vec2 q=v; float tw=uT*.045+se; vec2 w1=vec2(f2(q*1.5+tw),f2(q*1.5+5.2-tw)); float d=f2(q*1.8+w1*1.9+se),dl=f2((q+vec2(-.07,.09))*1.8+w1*1.9+se),d2=f2(q*3.7-w1*2.6+9.);
   float dust=smoothstep(.54,.7,f2(q*2.2+w1*1.5+3.+se)); c=mix(cB*.8,cA*1.15,smoothstep(.26,.52,d)); c=mix(c,cC*1.05,smoothstep(.44,.62,d2)*.8); c+=mix(cA,vec3(1.),.35)*pow(1.-abs(2.*d2-1.),14.)*.35;

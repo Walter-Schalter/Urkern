@@ -8,7 +8,7 @@
 
 - Phase 1 hat ihr Prüftor bestanden (zwei Prüfrunden, alle Funde behoben; die letzten zwei Korrekturen hat der Bot geprüft, kein eigener Prüfer)
 - Phase 2 abgeschlossen (sechs Prüfrunden, zuletzt noch ein echter Fehler: Die Eruption am Stern hatte keinen Knopf. Behoben und mit Tests und Bot geprüft, ohne weitere Prüferrunde): Skilltree (37 von 45+ Knoten, Zweige Umlauf und Glück kommen mit den Welten), AFK, Ziel und Hinweis, erste Simulation
-- Grafikrunde abgeschlossen (2 Prüfrunden): neuer Look auf allen Stufen, Regeln in `STIL.md`, Vergleich in `screenshots/alle-stufen-vorher.png` und `-nachher.png`. Die Prüfung fand zwei echte Fehler, beide behoben: Schub und Eruption zählten zuletzt Gegessenes doppelt (jetzt mit Test), „Blitze aus“ wirkte nicht auf die Spielgrafik
+- Grafikrunde abgeschlossen (2 Prüfrunden): neuer Look auf allen Stufen, Regeln in `STIL.md`, Vergleich in `screenshots/alle-stufen-vorher.png` und `-nachher.png`. Die Prüfung fand zwei echte Fehler, beide behoben: Schub und Eruption zählten zuletzt Gegessenes doppelt (jetzt mit Test), „Blitze aus“ wirkte nicht auf die Spielgrafik. Die drei schwächsten Stellen sind verbessert: Treffer auf leuchtenden Kernen, größere Beute in den späten Stufen, erkennbare Formen im Vordergrund
 - Phase 3, Teil 1: System für Welten mit fünf Beispielwelten. Nebel und Weltkeime zum Einfangen, Größen, 12 Mutationen mit eigenem Stoff, Funken und Klang, Fund-Animationen, Schnellöffnen, Umlauf, Beste einsetzen, Lieblinge, Verkaufen, Krachen, Album mit Dauerbonus, Chancen zum Nachlesen, Pechschutz, Skillzweige Umlauf und Glück, dritter Weg „Sammler“ (jetzt 56 Knoten)
 
 ## Simulation, Stand Phase 2
@@ -32,8 +32,7 @@ Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang
 
 ## Offen
 1. Phase 3, Teil 2: Fünf Unteragenten bauen parallel die übrigen Welten (22 Familien, je 10 Welten plus 1 geheime, eigene Dateien, Anleitung in `STIL.md`, Abschnitt „Welten“). Danach zusammenfügen, zu Ähnliches aussortieren, Tempo prüfen, Prüftor
-2. Verbesserungen aus der Grafikprüfung: Treffer auf selbstleuchtenden Kernen (Meteorit, Stern, Galaxie) deutlicher, Beute und Kern der Stufen 12 bis 15 klarer, Vordergrund als erkennbare Dinge statt Flecken
-3. Phasen 4 bis 7 laut `BAUPLAN.md`
+2. Phasen 4 bis 7 laut `BAUPLAN.md`
 
 Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Fehlern.
 

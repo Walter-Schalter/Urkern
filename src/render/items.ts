@@ -24,7 +24,7 @@ export class ItemsView extends THREE.Group {
   private slots = new Map<string, Slot>();
   readonly glows = new Glows(280); readonly spuren = new Trails();
   /** Schein um die Dinge; mit Bloom leuchten sie selbst und brauchen kaum noch einen */
-  schein = 1; private auch = new Set<string>();
+  schein = 1; /** späte Stufen: Beute sichtbar größer, die Regeln bleiben gleich */ private gross = 1; private auch = new Set<string>();
   private halo = new THREE.Color();
   private o = new THREE.Object3D(); private q1 = new THREE.Quaternion(); private m1 = new THREE.Matrix4(); private m2 = new THREE.Matrix4();
   private axis = new THREE.Vector3();
@@ -34,7 +34,7 @@ export class ItemsView extends THREE.Group {
   private teile: { key: string; hue: number; x: number; y: number; vx: number; vy: number; r: number; s: number; t: number; d: number }[] = [];
   splitter(i: Item, f: Field, n: number): void {
     const a = Math.atan2(i.y - f.y, i.x - f.x), key = this.key(i);
-    for (let k = 0; k < n && this.teile.length < 60; k++) { const b = a + ((k + 0.5) / n - 0.5) * 2.5 + (Math.random() - 0.5) * 0.3, v = (3 + 1.6 * i.k) * (0.55 + 0.7 * Math.random()); this.teile.push({ key, hue: i.hue % 3, x: Math.cos(b) * f.r, y: Math.sin(b) * f.r, vx: Math.cos(b) * v, vy: Math.sin(b) * v, r: Math.min(0.24, i.r * (0.16 + 0.2 * Math.random())), s: Math.random(), t: 0, d: 0.5 + 0.35 * Math.random() }); }
+    for (let k = 0; k < n && this.teile.length < 60; k++) { const b = a + ((k + 0.5) / n - 0.5) * 2.5 + (Math.random() - 0.5) * 0.3, v = (3 + 1.6 * i.k) * (0.55 + 0.7 * Math.random()); this.teile.push({ key, hue: i.hue % 3, x: Math.cos(b) * f.r, y: Math.sin(b) * f.r, vx: Math.cos(b) * v, vy: Math.sin(b) * v, r: Math.min(0.42, Math.max(0.1, i.r) * (0.3 + 0.34 * Math.random())), s: Math.random(), t: 0, d: 0.5 + 0.35 * Math.random() }); }
   }
 
   /** Dinge der alten Größenordnung: schrumpfen mit und fallen am Ende in den Kern */
@@ -50,7 +50,7 @@ export class ItemsView extends THREE.Group {
     if (keep) { this.past = new THREE.Group(); this.px = x; this.py = y; this.add(this.past); }
     for (const s of this.slots.values()) { this.remove(s.mesh); if (keep && s.n) this.past!.add(s.mesh); else s.mesh.free(); }
     this.slots.clear();
-    const st = stage(n);
+    const st = stage(n); this.gross = n >= 11 ? 1.35 : 1;
     const crumbSrc = st.krumen ?? (n > 0 ? stage(n - 1).giant : st.kinds[0]);
     const crumb: KindDef = st.krumen || n === 0 ? crumbSrc : { ...crumbSrc, glow: 0.55 };
     const lift = n > 0 && !st.krumen ? 0.24 : 0;
@@ -88,6 +88,7 @@ export class ItemsView extends THREE.Group {
       // Schrumpfen erst ganz am Ende, vorher deutliche Dehnung in Zugrichtung
       const near = i.caught > 0 ? Math.min(1, Math.max(0, i.dist / f.r - 0.75) * 2.4) : 1;
       let r = i.r * born * (i.caught > 0 ? 0.62 + 0.38 * near : 1);
+      if (i.sp === '' && i.k < 4) r *= this.gross;
       if (i.wob > 0.01) r *= 1 + 0.1 * i.wob * Math.sin(i.age * 34);
       if (i.sp === 'funkel') r *= 1 + 0.18 * Math.sin(t * 9 + i.seed * 9);
       const sp = Math.hypot(i.vx, i.vy);
