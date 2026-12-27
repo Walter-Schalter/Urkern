@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { stage } from '../core/data/stages';
-import { Field, FieldEvent, FieldParams } from '../core/field';
+import { Field, FieldEvent, FieldParams, Item } from '../core/field';
 import { Backdrop, Stars } from './backdrop';
 import { CoreView, PX } from './core';
 import { Blitze, Particles, Rings, RingArc, Vortex } from './fx';
@@ -10,6 +10,7 @@ import { ItemsView } from './items';
 import { ALL_PATS, col, Glows, ToonMesh, U } from './mat';
 import { Post } from './post';
 import { Buehne } from './buehne';
+import { FelsMesh, felsStaub, ladeGestein } from './fels';
 import { Umlauf } from './umlauf';
 import { Vorschau } from './vorschau';
 import { Urknall } from './urknall';
@@ -39,6 +40,7 @@ export class View {
   /** Kamerafaktor beim Stufenaufstieg, 1 = normal */
   zoom = 1; private zoomT = 1; private zoomDur = 1; private zoomFrom = 1;
   private shake = 0; private pulse = 0; private pv = 0; private look = new THREE.Vector2(); private dist = 40;
+  /** Realistischer Ort */ private echt = false;
   private stageN = -1; private t = 0; private lead = new THREE.Vector2();
   private cA = new THREE.Color(); private cB = new THREE.Color(); private cC = new THREE.Color(); private accent = new THREE.Color();
   /** Beule des Kerns in Richtung des letzten Treffers */
@@ -54,10 +56,10 @@ export class View {
     this.renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
     this.renderer.info.autoReset = false;
     this.scene.add(this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.arc, this.parts, this.far, this.nah, this.blitze, this.umlauf); this.vorschau = new Vorschau(this.renderer);
-    this.coreGlow.renderOrder = -12;
+    this.coreGlow.renderOrder = -12; void ladeGestein(this.renderer);
     // Alle Muster einmal beim Start übersetzen, nie mitten im Spiel
     const warm = new THREE.Scene(); const g = itemGeo('metal'); for (const p of ALL_PATS) { const m = new ToonMesh(g, p, 1); m.count = 1; warm.add(m); }
-    this.renderer.compile(warm, this.cam); this.warm = warm;
+    const fm = new FelsMesh(0, 1, true); fm.put(new THREE.Matrix4(), 'splitt', 0.5, 0, 1); fm.end(); warm.add(fm); this.renderer.compile(warm, this.cam); this.warm = warm;
   }
   private warm: THREE.Scene | null = null;
   /** Einmal vor dem Spiel alles wirklich zeichnen, auch was noch unsichtbar ist: Viele Handys übersetzen erst beim ersten Zeichnen, und das stockt sonst mitten im Spiel */
@@ -66,7 +68,7 @@ export class View {
     this.scene.traverse((o) => { if (!o.visible) { aus.push(o); o.visible = true; } });
     for (const o of w.children) (o as THREE.InstancedMesh).setMatrixAt(0, new THREE.Matrix4());
     this.renderer.setRenderTarget(rt); this.renderer.render(w, this.cam); this.renderer.render(this.scene, this.cam); this.renderer.setRenderTarget(null);
-    for (const o of aus) o.visible = false; rt.dispose(); for (const o of w.children) (o as ToonMesh).free();
+    for (const o of aus) o.visible = false; rt.dispose(); for (const o of w.children) (o as ToonMesh | FelsMesh).free();
     (this.post ??= new Post()).size(16, 16, 2, 4); this.post.render(this.renderer, new THREE.Scene(), this.cam); this.resize();
   }
   setQuality(q: Quality): void { this.quality = q; this.resize(); }
@@ -94,7 +96,7 @@ export class View {
     U.uFog.value.set(s.sky[1]).lerp(col(s.sky[2]), 0.3); this.far.setStage([s.krumen ?? s.kinds[0], ...s.kinds.flatMap((k) => (k.auch ? [k, k.auch] : [k])).slice(0, 4)]); this.nah.setStage(s.giant);
     this.stars.u.col!.value.set(s.sky[3]).lerp(col('#ffffff'), 0.4);
     this.vortex.u.c!.value.copy(this.cC); this.vortex.u.c2!.value.copy(this.cB);
-    this.stageN = n;
+    this.stageN = n; this.echt = !!s.echt; if (this.echt) { this.vortex.u.c!.value.multiplyScalar(0.3); this.vortex.u.c2!.value.multiplyScalar(0.3); this.stars.u.col!.value.set('#cfd8e8'); }
     if (zoom) { this.zoomFrom = 0.13; this.zoom = 0.13; this.zoomT = 0; this.zoomDur = dur; this.addShake(0.5); }
   }
   /** Nach dem Urknall: Die Kamera kommt aus dem neuen Kern heraus */
@@ -130,6 +132,7 @@ export class View {
       const c = this.items.color(e.it), big = e.it.k + (e.it.sp ? 1.5 : 0);
       const k = Math.round((3 + big * 5 + energy * 3) * n);
       const a = Math.atan2(e.it.y - f.y, e.it.x - f.x);
+      const fels = this.items.sorte(e.it); if (fels) { this.einschlag(e.it, a, big, f, n, felsStaub(fels)); return; }
       for (let i = 0; i < k; i++) { const b = a + (Math.random() - 0.5) * 2.4, s = (2 + big * 1.5) * (0.4 + Math.random()); this.parts.emit(f.x + Math.cos(b) * f.r, f.y + Math.sin(b) * f.r, 0.2, Math.cos(b) * s + f.vx * 0.5, Math.sin(b) * s + f.vy * 0.5, Math.random(), 0.35 + 0.3 * Math.random() + big * 0.06, 0.13 + 0.05 * big, i % 3 ? c : this.cC, 0.55); }
       // Einschlag, nach Größe gestaffelt: Kleines gibt Funken, Mittleres Blitz und Bruchstücke, Großes dazu eine Welle
       const h = this.hitN++ % 5, cx = f.x + Math.cos(a) * f.r, cy = f.y + Math.sin(a) * f.r; U.uHit.value[h]!.set(Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0.52, this.t); U.uHitC.value[h]!.set(c.r, c.g, c.b, Math.min(1, 0.12 + 0.24 * big) * (this.flashOn ? 1 : 0.5));
@@ -151,6 +154,16 @@ export class View {
     else if (e.t === 'birth') { this.rings.ping(e.x, e.y, 0.1, 1.8, 0.7, this.cC, 0.2); this.parts.burst(e.x, e.y, Math.round(24 * n), 2.4, 0.3, 0.9, this.cA, this.cC); }
     else if (e.t === 'chain') { this.rings.ping(f.x, f.y, f.r, 5, 0.7, this.items.color({ sp: '', k: 1, hue: e.hue } as never), 0.12, true); }
     else if (e.t === 'lens' || e.t === 'portal') { this.rings.ping(e.it.x, e.it.y, 0.4, 4, 0.8, this.accent, 0.2); this.parts.burst(e.it.x, e.it.y, Math.round(40 * n), 5, 0.3, 0.9, this.accent, this.cB); }
+  }
+  /** Einschlag von echtem Gestein: kurzer heißer Punkt, Splitter, Staubfächer und ein paar Glutfunken. Keine Ringe, kein Gummi. */
+  private einschlag(it: Item, a: number, big: number, f: Field, n: number, staub: string): void {
+    const x = f.x + Math.cos(a) * f.r * 0.95, y = f.y + Math.sin(a) * f.r * 0.95, h = this.hitN++ % 5, S = this.items.staub, glut = col('#ff9a48');
+    U.uHit.value[h]!.set(Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0.52, this.t); U.uHitC.value[h]!.set(1, 0.5, 0.2, Math.min(1, 0.1 + 0.2 * big) * (this.flashOn ? 1 : 0.5));
+    if (this.flashOn) this.core.hit = Math.min(1, this.core.hit + 0.08 + 0.14 * big); this.core.stoss(a, 0.12 + 0.28 * big); this.kick(0.3 + 0.5 * big); this.bvx -= Math.cos(a) * big * 3; this.bvy -= Math.sin(a) * big * 3;
+    if (big >= 1) this.items.splitter(it, f, Math.round((2 + 2.6 * big) * Math.max(0.6, n)));
+    for (let i = 0, l = Math.round((2 + big * 3.4) * Math.max(0.6, n)); i < l; i++) { const b = a + (Math.random() - 0.5) * 2.2, s = (0.5 + 0.8 * big) * (0.3 + Math.random()); S.puff(x, y, Math.cos(b) * s + f.vx * 0.4, Math.sin(b) * s + f.vy * 0.4, (0.13 + 0.1 * big) * (0.6 + Math.random()), 0.7 + 0.5 * big * Math.random(), staub, 0.34); }
+    for (let i = 0, l = Math.round((2 + big * 5) * n); i < l; i++) { const b = a + (Math.random() - 0.5) * 2.6, s = (2.5 + 2 * big) * (0.3 + Math.random()); this.parts.emit(x, y, 0.3, Math.cos(b) * s + f.vx * 0.6, Math.sin(b) * s + f.vy * 0.6, Math.random(), 0.25 + 0.5 * Math.random(), 0.05 + 0.05 * Math.random(), glut); }
+    if (big >= 3) this.addShake(0.2);
   }
   goldFx(f: Field): void { const c = col('#ffd54a'); this.parts.burst(f.x, f.y, 26, 5, 0.26, 0.8, c, col('#fff6c0')); this.rings.ping(f.x, f.y, f.r, f.r * 2.8, 0.5, c, 0.14, true); this.kick(3); }
   /** Lichtwelle beim Rang oder Aufstieg */
@@ -181,18 +194,18 @@ export class View {
     // Kern: Federn, Dehnung, Leuchten
     this.pv += (-this.pulse * 260 - this.pv * 13) * dt; this.pulse += this.pv * dt; this.pulse = Math.max(-0.3, Math.min(0.45, this.pulse));
     const sp = Math.hypot(f.vx, f.vy), wx = Math.cos(2 * Math.atan2(f.vy, f.vx)) * Math.min(0.09, sp * 0.007), wy = Math.sin(2 * Math.atan2(f.vy, f.vx)) * Math.min(0.09, sp * 0.007);
-    const bl = Math.hypot(this.bx, this.by) * 0.22, ba = 2 * Math.atan2(this.by, this.bx), sx = wx + Math.cos(ba) * bl, sy = wy + Math.sin(ba) * bl, a = Math.atan2(sy, sx) / 2, st = 1 + Math.min(0.052, Math.hypot(sx, sy));
+    const bl = Math.hypot(this.bx, this.by) * 0.22, ba = 2 * Math.atan2(this.by, this.bx), sx = wx + Math.cos(ba) * bl, sy = wy + Math.sin(ba) * bl, a = Math.atan2(sy, sx) / 2, st = this.echt ? 1 : 1 + Math.min(0.052, Math.hypot(sx, sy));
     this.bvx += (-this.bx * 240 - this.bvx * 14) * dt; this.bvy += (-this.by * 240 - this.bvy * 14) * dt; this.bx = Math.max(-1, Math.min(1, this.bx + this.bvx * dt)); this.by = Math.max(-1, Math.min(1, this.by + this.bvy * dt));
     this.fx0 = f.x; this.fy0 = f.y;
-    const breathe = 1 + 0.02 * Math.sin(t * 1.8);
+    const breathe = this.echt ? 1 : 1 + 0.02 * Math.sin(t * 1.8);
     const k = this.zoomT;
     const grow = k < 1 ? 0.27 + (1 - 0.27) * Math.min(1, k * 1.25) ** 1.5 : 1; // startet so groß, wie er eben noch war
-    const cr = f.r * (1 + this.pulse * 0.28) * breathe; // federt sichtbar, bleibt aber immer groß
+    const cr = f.r * (1 + this.pulse * (this.echt ? 0.05 : 0.28)) * breathe; // federt sichtbar, bleibt aber immer groß
     const place = (c: CoreView, s: number): void => { c.position.set(f.x + this.bx * f.r * 0.16, f.y + this.by * f.r * 0.16, 0); c.rotation.z = a; c.scale.set(s * st, s / Math.sqrt(st), s / Math.sqrt(st)); c.shape.rotation.z = -a + (c.shape.userData.z ?? 0); };
-    place(this.core, cr * grow * (k < 1 ? Math.min(1, k * 2.2) : 1)); this.core.update(t, dt, energy);
+    place(this.core, cr * grow * (k < 1 ? Math.min(1, k * 2.2) : 1)); this.core.rolle(f.vx, f.vy, dt); this.core.update(t, dt, energy);
     if (this.oldCore) { const q = Math.max(0, 1 - k * 1.8); if (q <= 0) { this.scene.remove(this.oldCore); this.oldCore.free(); this.oldCore = null; } else { place(this.oldCore, cr * grow * q); this.oldCore.hit = 1; this.oldCore.update(t, dt, 1); } }
     U.uCore.value.set(f.x, f.y, 0.4); U.uCorePow.value = 0.7 + energy * 0.7 + this.core.hit * 0.4;
-    const gl = this.core.dimGlow; this.items.shrinkPast(k, f.x, f.y);
+    const gl = this.core.dimGlow * (this.echt ? 0.4 : 1); this.items.shrinkPast(k, f.x, f.y);
     this.coreGlow.begin();
     this.coreGlow.put(f.x, f.y, -0.6, cr * grow * (2.6 + energy * 0.7), this.cB, (0.3 + 0.25 * energy + this.pulse) * gl * (q.bloom ? 0.6 : 1));
     this.coreGlow.put(f.x, f.y, -0.5, cr * grow * 1.6, this.cC, (0.25 + 0.25 * this.core.hit) * gl * (q.bloom ? 0.5 : 1));
@@ -203,7 +216,7 @@ export class View {
     this.umlauf.visible = this.stageN >= 0; this.umlauf.update(f, dt, grow * (k < 1 ? Math.min(1, k * 1.4) : 1), Math.min(1, 0.5 + 0.075 * this.stageN), energy);
     // Spur
     this.trail += dt * (6 + sp * 5) * Q[this.quality].parts;
-    while (this.trail > 1) { this.trail -= 1; const b = Math.random() * 6.28; this.parts.emit(f.x + Math.cos(b) * f.r * 0.6 * grow, f.y + Math.sin(b) * f.r * 0.6 * grow, -0.2, -f.vx * 0.12 + (Math.random() - 0.5) * 0.7, -f.vy * 0.12 + (Math.random() - 0.5) * 0.7, 0, 0.6 + Math.random() * 0.7, (0.12 + 0.12 * Math.random()) * (0.6 + sp * 0.12) * grow, Math.random() < 0.5 ? this.cB : this.cC); }
+    while (this.trail > 1) { this.trail -= this.echt ? 2.5 : 1; const b = Math.random() * 6.28; this.parts.emit(f.x + Math.cos(b) * f.r * 0.6 * grow, f.y + Math.sin(b) * f.r * 0.6 * grow, -0.2, -f.vx * 0.12 + (Math.random() - 0.5) * 0.7, -f.vy * 0.12 + (Math.random() - 0.5) * 0.7, 0, 0.6 + Math.random() * 0.7, (0.12 + 0.12 * Math.random()) * (0.6 + sp * 0.12) * grow, Math.random() < 0.5 ? this.cB : this.cC); }
     // Kamera: weich, mit leichtem Vorausblick; Kern etwas über der Mitte, damit der Daumen Platz hat
     this.lead.x += (f.vx * 0.16 - this.lead.x) * Math.min(1, dt * 2.2); this.lead.y += (f.vy * 0.16 - this.lead.y) * Math.min(1, dt * 2.2);
     this.shake = Math.max(0, this.shake - dt * 1.9);
@@ -214,7 +227,7 @@ export class View {
     const su = this.stars.u; su.T!.value = t; (su.w!.value as THREE.Vector2).set(f.x, f.y); su.z!.value = 1 / Math.max(0.35, z);
     this.far.update(this.cam.position.x, this.cam.position.y, this.dist * z, this.halfW, this.halfH, t); this.nah.update(this.cam.position.x, this.cam.position.y, this.dist, this.halfW, this.halfH, z, dt);
     // Der Kern selbst zieht bei Tempo eine breite Spur
-    this.items.update(f, t, z, dt); if (sp > 2.5) this.items.spuren.mark(-1, f.x, f.y, f.r * 0.85, this.cB, Math.min(0.6, (sp - 2.5) * 0.14), true);
+    this.items.update(f, t, z, dt); if (sp > 2.5 && !this.echt) this.items.spuren.mark(-1, f.x, f.y, f.r * 0.85, this.cB, Math.min(0.6, (sp - 2.5) * 0.14), true);
     this.items.spuren.end(f.x, f.y, dt); this.parts.px = PX.value * 0.9 * z; this.parts.flush();
     if (this.verdeckt && k >= 1 && this.bildN++ % 6) return;
     this.renderer.info.reset();

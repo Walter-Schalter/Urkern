@@ -9,9 +9,13 @@ export type Pat = 'glatt' | 'wirbel' | 'band' | 'fleck' | 'riss' | 'krater' | 'f
   | 'mond' | 'eis' | 'wasser' | 'metall' | 'insel' | 'schale' | 'gelaende'
   | 'quark' | 'hof' | 'geode' | 'stern' | 'strahl' | 'nebel' | 'galaxie' | 'staubring' | 'loch' | 'kosmos';
 
+/** Sorten aus echtem Gestein, siehe src/render/fels.ts */
+export type Fels = 'splitt' | 'chondrit' | 'basalt' | 'eisen' | 'kruste' | 'schlacke' | 'riese' | 'gold' | 'eis' | 'perle';
 export interface KindDef { name: string; geo: Geo; pat: Pat; a: string; b: string; glow: number;
   /** Zweite Sorte derselben Größe, damit nicht alles gleich aussieht */
-  auch?: KindDef }
+  auch?: KindDef;
+  /** gezeichnet als echtes Gestein statt mit geo und pat; a und b färben dann nur noch Funken */
+  fels?: Fels }
 
 export type Rule = 'sog' | 'serie' | 'funkel' | 'welten' | 'schub' | 'bruch' | 'flut' | 'luft' | 'ereignis' | 'leben' | 'ring' | 'eruption' | 'helfer'
   | 'kette' | 'geburt' | 'strom' | 'linse' | 'portal';
@@ -28,6 +32,8 @@ export interface StageDef {
   core: string; coreA: string; coreB: string; coreC: string;
   kinds: [KindDef, KindDef, KindDef];
   giant: KindDef;
+  /** Realistischer Ort: echtes Gestein, hartes Licht, Bewegung mit Gewicht statt Gummi */
+  echt?: boolean;
   /** Krümel; ohne Angabe die Riesen der vorigen Stufe */
   krumen?: KindDef;
   rules: Rule[];
@@ -37,6 +43,7 @@ export interface StageDef {
 }
 
 const k = (name: string, geo: Geo, pat: Pat, a: string, b: string, glow = 0.5): KindDef => ({ name, geo, pat, a, b, glow });
+const f = (name: string, fels: Fels, a: string, b: string, geo: Geo = 'rock'): KindDef => ({ name, geo, pat: 'krater', a, b, glow: 0, fels });
 /** zwei Sorten derselben Größe */
 const z = (x: KindDef, auch: KindDef): KindDef => ({ ...x, auch });
 
@@ -87,14 +94,15 @@ export const STAGES: StageDef[] = [
     rules: ['welten'], neu: 'Perlenschnüre', neuText: 'Folge der Schnur. Wer alle Perlen erwischt, bekommt einen Schatz.', key: -2, scale: 0,
   },
   {
-    id: 4, name: 'Meteorit', art: 'ein', lg: 4.83, sky: ['#170405', '#5c1410', '#e8511e', '#ffd07a'], style: 4,
-    core: 'meteorit', coreA: '#6b3a34', coreB: '#ff6a1e', coreC: '#ffe27a',
+    id: 4, name: 'Meteorit', art: 'ein', lg: 4.83, sky: ['#07080b', '#2a1a14', '#a8603a', '#ffd9a8'], style: 4,
+    echt: true, core: 'meteorit', coreA: '#6b3a34', coreB: '#ff6a1e', coreC: '#ffe27a',
     kinds: [
-      z(k('Glutfunke', 'ball', 'plasma', '#ffd070', '#e83a12', 0.3), k('Glutsplitter', 'shard', 'riss', '#ff9a4a', '#5a1a1a', 0.15)),
-      z(k('Eisenkorn', 'metal', 'metall', '#dfe6f0', '#5a4a6a', 0), k('Nickelwürfel', 'erz', 'metall', '#ffe0b0', '#6a3a3a', 0)),
-      z(k('Schlackebrocken', 'rock', 'riss', '#ff8a3a', '#4a2a2a', 0.05), k('Aufgeplatzter Brocken', 'schale', 'schale', '#a06a5a', '#4a2430', 0)),
+      z(f('Glutsplitter', 'schlacke', '#ffb060', '#c05a20'), f('Steinsplitter', 'chondrit', '#d8b890', '#8a6a4a')),
+      z(f('Eisenkorn', 'eisen', '#e8dccc', '#8a6a50'), f('Lavabrocken', 'basalt', '#c8a890', '#6a5a50')),
+      z(f('Schlackebrocken', 'schlacke', '#ff9a4a', '#a04a20'), f('Urgestein', 'chondrit', '#d8bc98', '#8a6a4a')),
     ],
-    giant: z(k('Glutklotz', 'rock', 'riss', '#d0501e', '#3a1618', 0), k('Glühender Doppelklotz', 'doppel', 'riss', '#c03a2a', '#34121c', 0)),
+    giant: z(f('Gesteinsriese', 'riese', '#c8a888', '#6a5a50'), f('Verkrusteter Riese', 'kruste', '#c89a80', '#5a4438')),
+    krumen: f('Splitt', 'splitt', '#c8b098', '#7a6858'),
     rules: ['schub'], neu: 'Schub', neuText: 'Tipp doppelt und schieß nach vorn.', key: 2, scale: 2,
   },
   {

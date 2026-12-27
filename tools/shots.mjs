@@ -10,14 +10,21 @@ const page = await (await br.newContext({ ...PHONE, deviceScaleFactor: 3, ...(kl
 await page.goto(srv.url); await page.waitForFunction(() => window.__urkern?.game); await page.screenshot({ path: '.shots/titel.png' });
 await page.evaluate(() => { const u = window.__urkern; u.started = true; u.hud.title(false); });
 if (what === 'stufen') for (let n = +a; n <= +b; n++) {
+  await page.waitForTimeout(400);
   await page.evaluate((n) => {
-    const u = window.__urkern, g = u.game; g.s.set.gfx = 'hoch'; g.s.stage = n; g.s.bestStage = n; const lg = [n];
+    const u = window.__urkern, g = u.game; g.s.set.gfx = 'akku'; g.s.stage = n; g.s.bestStage = n; const lg = [n];
     const D = g.s.mass.constructor; const a = u.stageLg(n), b = u.stageLg(n + 1); g.s.mass = D.pow(10, a + (b - a) * 0.55); g.s.stats.eaten = 50;
     u.showStage(n); u.applySettings(); u.field.r = 1.4; u.field.populate(g.fieldParams()); let t = 0; const F = u.field;
     for (let i = 0; i < 40; i++) { u.input = { on: true, dx: Math.cos(i * 0.12), dy: Math.sin(i * 0.12) }; u.step(1 / 30); }
-    F.heat = 40; for (let i = 0; i < 12; i++) u.step(1 / 30);
+    F.heat = 40; for (let i = 0; i < 12; i++) { if (i === 10) { g.s.set.gfx = 'hoch'; u.applySettings(); } u.step(1 / 30); } u.frame = () => {}; // sonst rechnet die Software-Grafik neben der Aufnahme weiter
   }, n);
   await page.screenshot({ path: `.shots/stufe-${String(n).padStart(2, '0')}.png` });
+}
+// alle Sorten einer realistischen Stufe nebeneinander: node tools/shots.mjs fels 4
+if (what === 'fels') {
+  await page.evaluate((n) => { const u = window.__urkern, g = u.game, D = g.s.mass.constructor; u.frame = () => {}; g.s.set.gfx = 'hoch'; g.s.stage = g.s.bestStage = n; g.s.mass = D.pow(10, u.stageLg(n) + 0.1); g.s.stats.eaten = 50; u.showStage(n); u.applySettings(); u.field.r = 1.4; const F = u.field; F.items = [];
+    const L = [[0, ''], [1, ''], [2, ''], [3, ''], [3, ''], [2, 'funkel'], [2, 'komet'], [1, 'perle'], [4, '']]; for (let z = 0; z < 9; z++) for (let s = 0; s < 5; s++) { const it = F.make(L[z][0], F.x + (s - 2) * 1.95, F.y + 9 - z * 2.1 - (z > 7 ? 0.8 : 0), L[z][1]); it.r = z < 1 ? 0.3 : z < 2 ? 0.5 : z > 7 ? 1.3 : 0.86; it.seed = ((z * 5 + s) * 0.618) % 1; it.vx = it.vy = 0; it.age = 9; } u.view.items.update(F, 1, 1, 0.01); u.view.core.visible = false; u.view.umlauf.visible = false; u.hud.root.style.display = 'none'; const U = u.view; U.items.update = () => {}; F.items = []; u.step(0.0001); }, +a);
+  await page.waitForTimeout(600); await page.evaluate(() => window.__urkern.step(0.0001)); await page.screenshot({ path: '.shots/fels.png' });
 }
 // Bildfolge vom Einsaugen: node tools/shots.mjs sog 7
 if (what === 'sog') {
@@ -70,7 +77,7 @@ if (what === 'rueckkehr') {
   await page.waitForTimeout(1900); await page.screenshot({ path: '.shots/rueckkehr' + end });
 }
 if (what === 'zoom') {
-  await page.evaluate(() => { const u = window.__urkern; u.frame = () => {}; u.game.s.stats.eaten = 50; const D = u.game.s.mass.constructor; u.game.s.mass = D.pow(10, u.stageLg(1) - 0.01); for (let i = 0; i < 20; i++) { u.input = { on: true, dx: 1, dy: 0.3 }; u.step(1 / 30); } });
-  for (let i = 0; i < 8; i++) { await page.evaluate(() => { const u = window.__urkern; for (let k = 0; k < 8; k++) u.step(1 / 30); }); await page.screenshot({ path: `.shots/zoom-${i}.png` }); }
+  await page.evaluate((a) => { const u = window.__urkern; u.frame = () => {}; u.game.s.stats.eaten = 50; const D = u.game.s.mass.constructor; const n = +(+a || 0); u.game.s.stage = u.game.s.bestStage = n; if (n) { u.showStage(n); u.field.r = 1.4; u.field.populate(u.game.fieldParams()); } u.game.s.mass = D.pow(10, u.stageLg(n + 1) - (n ? -0.001 : 0.01)); u.game.s.stufeT = 999; for (let i = 0; i < 20; i++) { u.input = { on: true, dx: 1, dy: 0.3 }; if (i > 14 || !n) u.step(1 / 30); } }, a);
+  for (let i = 0; i < 8; i++) { await page.evaluate(() => { const u = window.__urkern; for (let k = 0; k < 8; k++) u.step(1 / 30); }); await page.screenshot({ path: `.shots/zoom${a}-${i}.png` }); }
 }
 const real = [...new Set(errs)].filter((e) => !/Service Worker registration blocked/.test(e)); if (real.length) console.log('FEHLER', real.slice(0, 12)); await br.close(); await srv.close();

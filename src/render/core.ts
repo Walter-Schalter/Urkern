@@ -3,6 +3,7 @@ import { stage } from '../core/data/stages';
 import { Rng } from '../core/rng';
 import { NOISE } from './glsl';
 import { additive, col, ToonMesh, U } from './mat';
+import { FELSTREFFER, felsKern, kernForm } from './fels';
 import { bond, craters, gem, ico, itemGeo, lump, merge, vnoise } from './geo';
 import type { Geo, Pat } from '../core/data/stages';
 
@@ -123,6 +124,15 @@ export class CoreView extends THREE.Group {
   private ups: Up[] = [];
   readonly shape = new THREE.Group();
   hit = 0;
+  /** Kern aus echtem Gestein */
+  private stein: THREE.Object3D | null = null; private drall = new V3(0.05, 0.16, 0.03); private dreh = new THREE.Quaternion(); private achse = new V3();
+  /** Treffer bei Winkel a mit Wucht k: Der Brocken bekommt einen Stoß zur Seite */
+  stoss(a: number, k: number): void { const q = (Math.random() - 0.5) * k; this.drall.x += Math.sin(a) * k * 0.5; this.drall.y -= Math.cos(a) * k * 0.5; this.drall.z += q; if (this.drall.length() > 1.6) this.drall.setLength(1.6); }
+  /** Rollt mit der Bewegung */
+  rolle(vx: number, vy: number, dt: number): void {
+    if (!this.stein) return; const d = this.drall; d.x += (0.05 - vy * 0.13 - d.x) * Math.min(1, dt * 1.3); d.y += (0.16 + vx * 0.13 - d.y) * Math.min(1, dt * 1.3); d.z += (0.03 - d.z) * Math.min(1, dt * 1.3);
+    const w = d.length(); if (w > 1e-4) this.stein.quaternion.premultiply(this.dreh.setFromAxisAngle(this.achse.copy(d).divideScalar(w), w * dt));
+  }
   get dimGlow(): number { return stage(this.n).core === 'staub' ? 0.6 : 1; }
   constructor(readonly n: number) {
     super(); this.add(this.shape);
@@ -193,9 +203,11 @@ export class CoreView extends THREE.Group {
     this.orbiters(7, (i) => ({ r: 1.28 + (i % 3) * 0.09, tilt: 1.25, turn: 0.35, sp: 0.8 + (i % 3) * 0.13, size: 0.045 + 0.02 * (i % 3), a: C, b: i % 2 ? A : B }), null);
   }
   b_meteorit(A: string, B: string, C: string): void {
-    const z = vnoise(9); this.body(lump(22, (v) => 0.92 + 0.16 * z(v.x * 1.8, v.y * 1.8, v.z * 1.8) + 0.06 * z(v.x * 5, v.y * 5, v.z * 5)), 'glut', A, B, C, 0.4, 0.35);
-    const c = corona(C, B); c.scale.setScalar(2.35); (c.material as THREE.ShaderMaterial).uniforms.k!.value = 0.5; this.add(c);
-    this.shape.add(points(70, (i, v, k) => { v.setFromSphericalCoords(1.1 + 0.45 * ((i * 0.37) % 1), i * 2.4, i * 1.1); k.set(i % 3 ? B : C); return 0.05 + 0.08 * ((i * 0.61) % 1); }, 0.5));
+    // Ein echter Brocken: Schmelzkruste mit Daumenmulden, darunter Glut in den Rissen. Er rollt träge und bekommt bei Treffern Drall.
+    const m = felsKern(kernForm('kruste', 2), 25, 'glut', 'kruste', 0.48, '#968a86', FELSTREFFER); this.shape.add(m); this.stein = m;
+    const c = corona(C, B), k = (c.material as THREE.ShaderMaterial).uniforms.k!; c.scale.setScalar(2.2); this.add(c);
+    this.ups.push((_t, _dt, e) => { k.value = 0.1 + 0.14 * e + 0.12 * this.hit; (m.material.uniforms.kI!.value as THREE.Vector4).y = Math.min(1.15, 0.8 + 0.4 * e + 0.3 * this.hit); });
+    this.shape.add(points(26, (i, v, k) => { v.setFromSphericalCoords(1.1 + 0.45 * ((i * 0.37) % 1), i * 2.4, i * 1.1); k.set(i % 3 ? B : C); return 0.05 + 0.08 * ((i * 0.61) % 1); }, 0.5));
   }
   b_asteroid(A: string, B: string, C: string): void {
     const z = vnoise(21), k = craters(77, 12, 0.6); this.body(lump(30, (v) => 0.93 + 0.17 * z(v.x * 1.5, v.y * 1.5, v.z * 1.5) + 0.05 * z(v.x * 4, v.y * 4, v.z * 4) + k(v)).scale(1.1, 0.95, 1), 'stein', A, B, C, 0.35, 0.2);
