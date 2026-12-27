@@ -6,17 +6,17 @@ import { Trails } from './fx';
 import { itemGeo } from './geo';
 import { col, Glows, ToonMesh } from './mat';
 
-interface Slot { mesh: ToonMesh; a: THREE.Color[]; b: THREE.Color[]; glow: number; n: number }
+interface Slot { mesh: ToonMesh; hell: number; a: THREE.Color[]; b: THREE.Color[]; glow: number; n: number }
 const shift = (c: string, h: number, s: number, l: number): THREE.Color => col(c).offsetHSL(h, s, l);
 
-const FUNKEL: KindDef = { name: 'Funkelsplitter', geo: 'crystal', pat: 'facette', a: '#fffbd0', b: '#ffb52a', glow: 1 };
-const PERLE: KindDef = { name: 'Perle', geo: 'ball', pat: 'wirbel', a: '#ffffff', b: '#ff9ac0', glow: 0.75 };
-const KOMET: KindDef = { name: 'Komet', geo: 'crystal', pat: 'plasma', a: '#ffffff', b: '#5ac8ff', glow: 1 };
-const NEBEL: KindDef = { name: 'Nebel', geo: 'cloud', pat: 'wirbel', a: '#ffd0fa', b: '#7a4bff', glow: 0.9 };
-const KEIM: KindDef = { name: 'Welt', geo: 'ringed', pat: 'land', a: '#a8ffd0', b: '#2a7aff', glow: 0.6 };
-const TOR: KindDef = { name: 'Portal', geo: 'ring', pat: 'plasma', a: '#ffffff', b: '#c04aff', glow: 1 };
+const FUNKEL: KindDef = { name: 'Funkelsplitter', geo: 'crystal', pat: 'eis', a: '#fff6b8', b: '#ff9a1a', glow: 0.55 };
+const PERLE: KindDef = { name: 'Perle', geo: 'ball', pat: 'hof', a: '#fff0f6', b: '#f07ab0', glow: 0.25 };
+const KOMET: KindDef = { name: 'Komet', geo: 'eis', pat: 'eis', a: '#f0fcff', b: '#4ab0ff', glow: 0.5 };
+const NEBEL: KindDef = { name: 'Nebel', geo: 'cloud', pat: 'nebel', a: '#ffd0fa', b: '#7a4bff', glow: 0.2 };
+const KEIM: KindDef = { name: 'Welt', geo: 'huelle', pat: 'gelaende', a: '#8af0a0', b: '#2a7aff', glow: 0.1 };
+const TOR: KindDef = { name: 'Portal', geo: 'loch', pat: 'loch', a: '#ffe8ff', b: '#a03aff', glow: 1 };
 const TEIL: KindDef = { name: 'Bruchstück', geo: 'rock', pat: 'facette', a: '#ffffff', b: '#888888', glow: 0 };
-const LINSE: KindDef = { name: 'Linse', geo: 'bubble', pat: 'wirbel', a: '#e0fff4', b: '#1fd8a0', glow: 0.8 };
+const LINSE: KindDef = { name: 'Linse', geo: 'bubble', pat: 'kosmos', a: '#d0fff0', b: '#1fb890', glow: 0.2 };
 
 /** Zeichnet alle Dinge des Feldes: ein Zeichenaufruf je Sorte plus einer für das Leuchten */
 export class ItemsView extends THREE.Group {
@@ -61,15 +61,15 @@ export class ItemsView extends THREE.Group {
     for (const [key, k, cap] of [...list]) if (k.auch) { this.auch.add(key); list.push([key + 'b', k.auch, cap, 0]); }
     for (const [key, k, cap, up] of list) {
       const mesh = new ToonMesh(itemGeo(k.geo, key[0] === '0' || key[0] === '1' || key === 'teil'), k.pat, cap); mesh.visible = false; this.add(mesh);
-      const v = [0, 0.07, -0.085], li = [0, -0.07, 0.03];
-      this.slots.set(key, { mesh, glow: k.glow, n: 0, a: v.map((h, j) => shift(k.a, h, up, up + li[j]!)), b: v.map((h, j) => shift(k.b, h * 1.4, up, up + li[j]!)) });
+      const v = [0, 0.05, -0.065], li = [0, -0.07, 0.03];
+      this.slots.set(key, { mesh, hell: k.pat === 'stern' || k.pat === 'strahl' ? 0.55 : 0, glow: k.glow, n: 0, a: v.map((h, j) => shift(k.a, h, up, up + li[j]!)), b: v.map((h, j) => shift(k.b, h * 1.4, up, up + li[j]!)) });
     }
   }
   /** Farbkettenstufe: drei klar trennbare Farben */
   chainColors(on: boolean): void {
     if (!on) return;
     const C = [['#8ae6ff', '#1f6cff'], ['#ffe98a', '#ff9a1f'], ['#ff9ad8', '#e0288a']];
-    for (const k of ['0', '1', '2', '3']) { const s = this.slots.get(k)!; s.a = C.map((x) => col(x[0]!)); s.b = C.map((x) => col(x[1]!)); }
+    for (const k of ['0', '1', '2', '3', '0b', '1b', '2b', '3b']) { const s = this.slots.get(k); if (!s) continue; s.a = C.map((x) => col(x[0]!)); s.b = C.map((x) => col(x[1]!)); }
   }
   key(i: Item): string { return i.sp === '' ? (this.auch.has(String(i.k)) && (i.seed * 7.3) % 1 > 0.52 ? i.k + 'b' : String(i.k)) : i.sp === 'gold' ? 'funkel' : i.sp === 'stern' ? '1' : this.slots.has(i.sp) ? i.sp : '1'; }
   color(i: Item): THREE.Color { const s = this.slots.get(this.key(i))!; return s.a[i.hue % 3]!; }
@@ -104,7 +104,7 @@ export class ItemsView extends THREE.Group {
       s.mesh.look(s.n++, A, B, s.glow + c * 0.12 + (i.data === 2 ? 0.6 : 0), i.seed, eat ? 1 : 0, c * c * 0.05 + i.wob * 0.05, c);
       if (c > 0) this.spuren.mark(i.id, i.x - f.x, i.y - f.y, r * 0.8, this.halo.copy(B).lerp(A, 0.5), Math.min(1, c * 4) * (0.8 + 0.08 * i.k));
       else if (i.sp === 'funkel' || i.sp === 'komet') this.spuren.mark(i.id, i.x, i.y, r * 0.8, this.halo.copy(B).lerp(A, 0.5), 0.7, true);
-      if (eat) this.glows.put(i.x, i.y, z - 0.05, r * (i.sp ? 4.2 : 2.3) * (1 + c * 0.5), this.halo.copy(B).lerp(A, 0.45), (i.sp ? 0.75 : (0.26 + 0.2 * s.glow) * this.schein) * (1 + c));
+      if (eat) this.glows.put(i.x, i.y, z - 0.05, r * (i.sp ? 4.2 : 2.3) * (1 + c * 0.5), this.halo.copy(B).lerp(A, 0.45), (i.sp ? 0.75 : (0.26 + 0.2 * s.glow) * this.schein + s.hell) * (1 + c));
     }
     this.teile = this.teile.filter((p) => (p.t += dt) < p.d);
     for (const p of this.teile) {

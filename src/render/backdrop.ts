@@ -36,18 +36,20 @@ const STYLES: string[] = [
   // 12 Farbnebelgebirge
   `vec3 c=c0; for(int i=0;i<5;i++){ float k=float(i); float h=.95-k*.5+.55*f2(vec2(p.x*(1.1+.25*k)+w.x*(.08+.05*k)+k*4.,k+T*.01))-w.y*.06*k; float m=smoothstep(.0,.35,h-p.y); vec3 l=mix(c1,mix(c2,c3,fract(k*.41)),.25+.5*f2(p*(2.+k)+w*.2+k)); c=mix(c,l*(.42+.13*k),m*.72); c+=l*exp(-abs(h-p.y)*7.)*.16; } return c;`,
   // 13 Spiralstraßen
-  `vec2 q=p-vec2(.25,.35)+w*.06; q=mat2(.9,.43,-.43,.9)*q; q.y*=1.5; float r=length(q),a=atan(q.y,q.x); float s=.5+.5*cos(2.*(a-log(r+.06)*2.6+T*.03)); float d=f2(q*5.+w*.05)*.6+.4*f2(q*13.); vec3 c=mix(c0,c1,exp(-r*.8)*(.4+.6*s)); c+=c2*pow(s,2.2)*d*exp(-r*.75)*1.25; c+=c3*exp(-r*r*9.)*1.1+c3*exp(-r*3.)*.4; return c;`,
+  `vec2 q=p-vec2(.55,1.)+w*.06; q=mat2(.9,.43,-.43,.9)*q; q.y*=1.5; float r=length(q),a=atan(q.y,q.x); float s=.5+.5*cos(2.*(a-log(r+.06)*2.6+T*.03)); float d=f2(q*5.+w*.05)*.6+.4*f2(q*13.); vec3 c=mix(c0,c1,exp(-r*.8)*(.4+.6*s)); c+=c2*pow(s,2.2)*d*exp(-r*.75)*1.25; c+=mix(c2,c3,.5)*(exp(-r*r*9.)*.4+exp(-r*3.)*.22); return c;`,
   // 14 Kosmisches Netz
   `vec3 c=mix(c0,c0*1.6,f2(p+w*.1)); for(int i=0;i<2;i++){ float k=float(i); vec3 v=vor(vec3((p+w*(.12+.1*k))*(1.3+.9*k)+.25*f2(p*3.),k*7.+T*.015)); float e=smoothstep(.16,.0,v.y); c+=mix(c1,c2,e)*e*(.65-.2*k)*(.5+f2(p*6.+w*.4)); c+=c3*exp(-v.x*v.x*70.)*.0+c3*pow(e,6.)*.35; } return c;`,
   // 15 Blasen-Universen
-  `vec3 c=mix(c0,c1,.5+.4*sin(p.y*1.4+T*.05)+.3*f2(p*1.4+w*.1)); for(int i=0;i<4;i++){ float k=float(i); vec2 q=(p+w*(.08+.07*k))*(.62+.33*k)+k*2.7+vec2(0.,T*.008); vec2 id=floor(q),f=fract(q)-.5-.25*(vec2(h21(id),h21(id+5.))-.5); float R=.2+.16*h21(id+3.); float d=length(f)/R; if(d<1.){ vec3 ic=mix(c2,c3,h21(id+8.)); float in_=f2(f*7./R+id*3.+T*.02); c=mix(c,mix(c1,ic,in_),.38); c+=ic*pow(d,7.)*.65+c3*smoothstep(.16,.0,length(f/R-vec2(-.4,.45)))*.5; } else c+=c2*exp(-(d-1.)*9.)*.14; } return c;`,
+  `vec3 c=mix(c0,c1,.5+.4*sin(p.y*1.4+T*.05)+.3*f2(p*1.4+w*.1)); for(int i=0;i<4;i++){ float k=float(i); vec2 q=(p+w*(.08+.07*k))*(.62+.33*k)+k*2.7+vec2(0.,T*.008); vec2 id=floor(q),f=fract(q)-.5-.25*(vec2(h21(id),h21(id+5.))-.5); float R=.2+.16*h21(id+3.); float d=length(f)/R; if(d<1.06){ vec3 ic=mix(c2,c3,h21(id+8.)); float in_=f2(f*7./R+id*3.+T*.02); float rn=smoothstep(1.05,.94,d); c=mix(c,mix(c1,ic,in_),.38*rn); c+=ic*pow(min(d,1.),9.)*.55*rn+c3*smoothstep(.16,.0,length(f/R-vec2(-.4,.45)))*.5; } else c+=c2*exp(-(d-1.)*9.)*.14; } return c;`,
 ];
 
+/** Wie hell ein Ort sein darf: Der Kern bleibt immer das Hellste im Bild */
+const HELL = [0.62, 0.62, 0.5, 0.62, 0.8, 1, 0.72, 1, 0.62, 0.5, 0.85, 0.72, 0.85, 0.72, 0.42, 0.42];
 const frag = (style: number): string => /* glsl */ `
   precision highp float; varying vec2 vU; uniform float T,uA,uS,uZoom; uniform vec2 uW; uniform vec3 c0,c1,c2,c3; ${NOISE}
   vec3 sky(vec2 p, vec2 w){ ${STYLES[style]} }
   void main(){ vec2 p=(vU*2.-1.)*vec2(uA,1.)*1.6*uZoom; vec3 c=sky(p,uW);
-    c*=1.-.32*smoothstep(.7,2.1,length(p/uZoom)); c+=(h21(vU*917.+T)-.5)*.012; gl_FragColor=vec4(max(c,0.)*uS,1.); }`;
+    c*=1.-.32*smoothstep(.7,2.1,length(p/uZoom)); c*=${HELL[style]!.toFixed(2)}*mix(${style === 7 ? '1.' : '.62'},1.,smoothstep(.15,1.05,length(p/uZoom-vec2(0.,.1)))); float mx=max(c.r,max(c.g,c.b)); c/=1.+.7*max(0.,mx-.5); c+=(h21(vU*917.+T)-.5)*.012; gl_FragColor=vec4(max(c,0.)*uS,1.); }`;
 
 interface Layer { mat: THREE.ShaderMaterial; rt: THREE.WebGLRenderTarget; stage: number }
 
