@@ -1,0 +1,97 @@
+# PLAN: Urkern
+
+Umsetzung zu `BAUPLAN.md`. Bei Widerspruch gilt der Bauplan.
+
+## 1. Architektur
+
+```
+src/core/      Logik ohne Grafik (Zahlen, Zustand, Werte, Aktionen, Spielfeld, Speichern)
+src/core/data/ alle Spielwerte (Stufen, Skills, Sterne, Welten, Mutationen, Ereignisse, Erfolge …)
+src/render/    Three.js: Kern, Dinge, Umgebung, Welten, Partikel, große Animationen
+src/audio/     Klang und Musik, komplett per WebAudio erzeugt
+src/ui/        HTML/CSS-Oberfläche, ein Modul je Menü
+src/platform/  IndexedDB, Service Worker, Vibration, Fenster-Sperre
+src/sim/       Balance-Simulation auf src/core
+tools/         Bot, Screenshots, Icon-Erzeugung
+```
+
+- Zahlen: `break_infinity.js` (bis 1e9e15) für Materie, Masse, Urkraft, Kosten.
+- Das Spielfeld (Positionen, Sog, Abprallen, Serie) ist reine Logik in `core/field.ts`; die Grafik liest nur.
+- Ein Zug = Aktion auf dem Zustand + Ereignisliste. Grafik, Klang und Oberfläche reagieren auf die Ereignisse.
+
+## 2. Tempo-Modell (Herz der Balance)
+
+- Grundwert eines eingesaugten Dings: `v(M) = (1+M)^α`. Masse/s = `v · Kraft`, Materie/s = `v · Kraft · Materiekraft · (1 + Weltensumme)`.
+- Normaler Baum: Kosten geometrisch, zusammen ergeben sie `Kraft ~ Materie^β`. Mit `A = 1-α-β` gilt: Fortschritt `x = M^A` wächst **linear mit der Zeit** und proportional zur dauerhaften Kraft. Es gibt also nirgends eine Wand, nur ein Abflachen, das der nächste Urknall auflöst.
+- Urknall: Urkraft aus dem Run `~ x²`. Gesamte je verdiente Urkraft `S` ergibt den dauerhaften Faktor `~ S^κ`. Bester Zeitpunkt liegt dadurch von selbst bei etwa 2-facher Kraft. Der Knopf ist ab ×1,5 verfügbar, ab ×2 empfiehlt ihn das Spiel. So ist jeder Urknall spürbar, beliebig oft, und Spammen lohnt nicht.
+- Stufenschwellen liegen auf `x` und werden aus der Simulation gesetzt (Zielzeiten des Bauplans).
+- AFK bringt ein Drittel der aktiven Rate, ohne Obergrenze. Ohne Käufe wächst man dabei langsamer als aktiv, dadurch entsteht der Abstand zwischen den Spielertypen.
+- Welten bringen einen Anteil der eigenen Kraft als Materie/s und veralten dadurch nie.
+- Jeder Knoten hat viele Ränge; Käufe liegen so dicht, dass aktiv immer in unter 5 Minuten etwas Sinnvolles kaufbar ist. Ab Run 2 gibt es „Alles kaufen“, später den Automaten.
+- Das Feld ist so normiert, dass ein ordentlicher Spieler 1 Einheit/s einsaugt; ein Test mit einem Feld-Bot vergleicht das mit der Formel, die die Simulation benutzt.
+
+## 3. Spielgefühl
+
+- Schwebender Daumen-Stick: Finger irgendwo aufsetzen, Kern folgt weich, Anker wandert mit.
+- Einsaugen in vier Teilen: Erfassen (Zittern) → Wirbeln (Spirale, Dehnung in Zugrichtung) → Verschmelzen (Schrumpfen, Blitz, Ring) → Nachhall (Kern federt, Ton der Serie, kurze Vibration).
+- Serie: Töne steigen auf einer Pentatonik; klingt weich ab, bricht nie ab.
+- Größeres prallt federnd ab, mit Wackeln und weichem Ton.
+- Stufenaufstieg: Zeitlupe, Lichtwelle, Kamera zoomt über Größenordnungen heraus, bisherige Riesen werden zu Krümeln, neue Umgebung blendet ein.
+- In jeder Stufe sind die Riesen von eben die Krümel von jetzt.
+
+## 4. Stufen
+
+| # | Stufe | Ort | Neu |
+|---|---|---|---|
+| 1 | Atom | Quantenschaum, türkis | Ziehen und Einsaugen |
+| 2 | Molekül | leuchtende Ursuppe, violett | Serie, Skilltree |
+| 3 | Staubkorn | goldene Lichtbahnen | Funkelsplitter (fliegen davon, viel wert) |
+| 4 | Kiesel | rosige Staubscheibe | Welten, Nebel, Umlaufplätze |
+| 5 | Meteorit | Glutregen | Schub durch Doppeltippen |
+| 6 | Asteroid | Trümmergürtel, kupfer | Brocken durch Anstupsen zerbrechen |
+| 7 | Mond | Silbernacht | Ereignisse, Urknall |
+| 8 | Gesteinsplanet | Blaue Weite mit Polarlicht | Bewohner |
+| 9 | Riesenplanet | Sturmwolken | eigener Ring fängt mit |
+| 10 | Stern | Sonnenwind | Sonneneruption (lädt durch Serie) |
+| 11 | Sonnensystem | Planetenbahnen | eigene Planeten sammeln mit |
+| 12 | Sternhaufen | Diamantmeer | Farbketten |
+| 13 | Nebel | Farbnebelgebirge | Sterngeburten |
+| 14 | Galaxie | Spiralstraßen | Strömung der Spiralarme |
+| 15 | Galaxienhaufen | kosmisches Netz | Gravitationslinsen verdoppeln |
+| 16 | Multigalaxie | Blasen-Universen | Portale mit Regeln |
+| 17+ | erzeugt | erzeugte Farbwelt | je 2 Regeln aus einem Vorrat |
+
+Innerhalb jeder Stufe wächst der Kern sichtbar, dazu Ränge I–V.
+
+## 5. Welten
+
+- 22+ Familien × 10+ Welten = 220+ (davon 20+ geheim). Jede Welt = Form + Oberfläche + Aufbauten + Ringe/Monde + Wolken + Palette. Jede Familie hat eigene Oberfläche und eigene Aufbauten; innerhalb der Familie unterscheiden sich Form und Aufbau.
+- Seltenheiten: Gewöhnlich, Ungewöhnlich, Selten, Episch, Legendär, Mythisch (+ Geheim). Familien schalten sich über Stufen und Sternbilder frei.
+- Größen Tiny–Colossal; Mutationen Shiny, Gold, Diamond, Rainbow, Void + mindestens 5 eigene + geheime.
+- Pechschutz pro Seltenheit und Mutation, unsichtbar.
+- Weltkeime: solange der Kern kleiner als ein Planet ist, erscheinen Welten als kleine Keime.
+- Fund-Animationen gestaffelt nach Seltenheit, überspringbar, verkürzbar.
+- Schnellöffnen hält nur bei Seltenem; Verkaufen und Krachen gesammelt mit Filter; Gesperrtes, Mutiertes und ab „Legendär“ geschützt.
+
+## 6. Bäume
+
+- Normal: 48+ Knoten in Zweigen Sog, Serie, Ertrag, Umlauf, Glück, Ruhe (AFK), dazu ein exklusiver Weg pro Run (Jäger/Träumer/Sucher).
+- Permanent: 90+ Knoten in Sternbildern, 50+ mit neuer Fähigkeit oder Regeländerung, dazu endlose Knoten. Kosten geometrisch über die ganze Spielzeit verteilt, sodass fast jeden Tag ein neuer kommt. Nächster interessanter Knoten ist hervorgehoben.
+
+## 7. Entdecken
+
+- 10 Ereignisse, warten als Blase am Rand, bis man sie antippt. Kein Countdown.
+- Bewohner je Weltart mit 6 Entwicklungsstufen; Fortschritt und Bonus bleiben für immer.
+- 25+ Geheimnisse mit Hinweisen im Spiel, 100+ Erfolge mit kleinen Boni.
+- Genau ein nächstes Ziel oben; ein „Was bringt gerade am meisten?“-Hinweis daneben.
+
+## 8. Technik
+
+- Grafik ohne teures Bloom: Leuchten über Fresnel und additive Sprites; Hintergrund-Shader in kleiner Auflösung in eine Textur; Dinge instanziert; ein Partikelpuffer. Grafikstufen Niedrig/Mittel/Hoch/Akku.
+- Speichern: IndexedDB, Version, alle 10 s und beim Verlassen, rollierende Kopien (letzte, stündlich, täglich, vor Import/Update), Prüfsumme; kaputter Stand → Auswahl der Kopien, Original bleibt liegen. Web Locks gegen zwei Fenster. Uhr rückwärts: keine negative Zeit, kein Schaden.
+- Service Worker selbst geschrieben: Dateiliste beim Build, Cache je Version, Update beim nächsten Start; fasst IndexedDB nie an.
+- GitHub Actions: prüfen, bauen, nach Pages. Relativer Basispfad.
+
+## 9. Phasen und Prüftor
+
+Phasen 1–7 wie im Bauplan Abschnitt 10, Prüftor Abschnitt 11 nach jeder Phase.
