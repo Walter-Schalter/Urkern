@@ -12,6 +12,6 @@ export const eis: FamDef = {
     ['fuchs', 'Schneeschlaf', 'Träumt von Spuren im Schnee und zuckt dabei mit der Pfote.', 3],
     ['herz', 'Eisherz', 'Taut nur für die auf, die lange genug bleiben.', 4],
     ['nordschein', 'Nordschein', 'Hier hängt der Himmel seine schönsten Vorhänge zum Lüften auf.', 5],
-    ['phoenix', 'Frostphönix', 'Er verbrennt nicht. Er taut und schlüpft beim nächsten Frost neu.', GEHEIM, 'Am kältesten Morgen des Jahres knackt irgendwo eine Schale.'],
+    ['yeti', 'Schneeschrat', 'Hat den Polarstern gepflückt und hängt ihn morgen früh wieder auf.', GEHEIM, 'Die Spuren hat jeder schon gesehen, nur nie den, der sie macht.'],
   ],
 };
