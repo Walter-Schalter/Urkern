@@ -24,6 +24,13 @@ describe('Spielfeld', () => {
       expect(u / formula).toBeGreaterThan(1); expect(u / formula).toBeLessThan(1.45);
     }
   });
+  it('Schub und Eruption zählen schon Gegessenes nicht doppelt', () => {
+    const p = { ...baseParams(), dash: true, eruption: true };
+    for (const knopf of ['dash', 'erupt'] as const) {
+      const f = new Field(new Rng(3)); f.populate(p); let ev: FieldEvent[] = []; for (let k = 0; k < 6000 && !ev.some((e) => e.t === 'absorb'); k++) ev = f.step(1 / 60, k % 15 ? { on: true, dx: 1, dy: 0 } : botInput(f, p), p);
+      expect(ev.some((e) => e.t === 'absorb')).toBe(true); f.charge = 1; f.dashCd = 0; expect(f[knopf](p)).toBe(true); expect(f.events.some((e) => e.t === 'absorb')).toBe(false); expect(f.events.length).toBeGreaterThan(0);
+    }
+  });
   it('gibt aktiv mehrere Treffer pro Sekunde und treibt ohne Finger weiter', () => {
     expect(play(baseParams(), 60, true).n).toBeGreaterThan(3);
     const idle = play(baseParams(), 60, false).n; expect(idle).toBeGreaterThan(0.2); expect(idle).toBeLessThan(2);

@@ -65,7 +65,7 @@ export const STAGES: StageDef[] = [
     rules: ['serie'], neu: 'Serie', neuText: 'Schnelles Einsaugen baut eine Serie auf und bringt mehr.', key: 3, scale: 0,
   },
   {
-    id: 2, name: 'Staubkorn', art: 'ein', lg: 3.82, sky: ['#1a0f08', '#5a3416', '#d08a34', '#ffe9b0'], style: 2,
+    id: 2, name: 'Staubkorn', art: 'ein', lg: 3.77, sky: ['#1a0f08', '#5a3416', '#d08a34', '#ffe9b0'], style: 2,
     core: 'staub', coreA: '#ffd98a', coreB: '#b8481c', coreC: '#fff0c0',
     kinds: [
       z(k('Rußflocke', 'flake', 'fleck', '#a884f0', '#3e2466', 0.1), k('Faser', 'faser', 'band', '#ff9a8a', '#8a2a5a', 0.1)),
@@ -76,7 +76,7 @@ export const STAGES: StageDef[] = [
     rules: ['funkel'], neu: 'Funkelsplitter', neuText: 'Sie flitzen davon, werden aber müde. Fang sie!', key: 5, scale: 1,
   },
   {
-    id: 3, name: 'Kiesel', art: 'ein', lg: 4.52, sky: ['#1c0716', '#5e1a45', '#e0608a', '#ffd9c9'], style: 3,
+    id: 3, name: 'Kiesel', art: 'ein', lg: 4.44, sky: ['#1c0716', '#5e1a45', '#e0608a', '#ffd9c9'], style: 3,
     core: 'kiesel', coreA: '#ffb3a1', coreB: '#c25a9a', coreC: '#fff0dc',
     kinds: [
       z(k('Sandperle', 'pebble', 'band', '#ffd0a8', '#d8577f', 0.05), k('Schneckenhaus', 'ammonit', 'band', '#fff0d8', '#c8784a', 0.05)),
@@ -87,7 +87,7 @@ export const STAGES: StageDef[] = [
     rules: ['welten'], neu: 'Perlenschnüre', neuText: 'Folge der Schnur. Wer alle Perlen erwischt, bekommt einen Schatz.', key: -2, scale: 0,
   },
   {
-    id: 4, name: 'Meteorit', art: 'ein', lg: 5.08, sky: ['#170405', '#5c1410', '#e8511e', '#ffd07a'], style: 4,
+    id: 4, name: 'Meteorit', art: 'ein', lg: 4.97, sky: ['#170405', '#5c1410', '#e8511e', '#ffd07a'], style: 4,
     core: 'meteorit', coreA: '#6b3a34', coreB: '#ff6a1e', coreC: '#ffe27a',
     kinds: [
       z(k('Glutfunke', 'ball', 'plasma', '#ffd070', '#e83a12', 0.3), k('Glutsplitter', 'shard', 'riss', '#ff9a4a', '#5a1a1a', 0.15)),
@@ -98,7 +98,7 @@ export const STAGES: StageDef[] = [
     rules: ['schub'], neu: 'Schub', neuText: 'Tipp doppelt und schieß nach vorn.', key: 2, scale: 2,
   },
   {
-    id: 5, name: 'Asteroid', art: 'ein', lg: 5.54, sky: ['#0d0b12', '#3b2a2a', '#b5764a', '#ffe0b8'], style: 5,
+    id: 5, name: 'Asteroid', art: 'ein', lg: 5.38, sky: ['#0d0b12', '#3b2a2a', '#b5764a', '#ffe0b8'], style: 5,
     core: 'asteroid', coreA: '#b08a6a', coreB: '#5a3f4f', coreC: '#6ff5e0',
     kinds: [
       z(k('Erzbrocken', 'erz', 'metall', '#ffc48a', '#6a3c30', 0), k('Goldklumpen', 'blob', 'metall', '#ffd460', '#8a4a1a', 0.05)),
@@ -109,7 +109,7 @@ export const STAGES: StageDef[] = [
     rules: ['bruch'], neu: 'Zerbrechen', neuText: 'Stups Größeres mehrmals an, dann zerfällt es in Beute.', key: -4, scale: 1,
   },
   {
-    id: 6, name: 'Mond', art: 'ein', lg: 6.02, sky: ['#070a18', '#1d2850', '#7f93d8', '#f2f4ff'], style: 6,
+    id: 6, name: 'Mond', art: 'ein', lg: 5.87, sky: ['#070a18', '#1d2850', '#7f93d8', '#f2f4ff'], style: 6,
     core: 'mond', coreA: '#e8ecff', coreB: '#8b93c8', coreC: '#cfe8ff',
     kinds: [
       z(k('Kometenkern', 'eis', 'eis', '#eefcff', '#6fa8ff', 0.2), k('Silbertropfen', 'tropfen', 'wasser', '#f0f4ff', '#5a6ad0', 0.1)),
@@ -120,7 +120,7 @@ export const STAGES: StageDef[] = [
     rules: ['flut'], neu: 'Gezeiten', neuText: 'Beim Spielen rollt immer wieder eine Flut heran und trägt alles zu dir.', key: 0, scale: 0,
   },
   {
-    id: 7, name: 'Gesteinsplanet', art: 'ein', lg: 6.52, sky: ['#03101f', '#0b3f5e', '#2fc79a', '#c6fff0'], style: 7,
+    id: 7, name: 'Gesteinsplanet', art: 'ein', lg: 6.46, sky: ['#03101f', '#0b3f5e', '#2fc79a', '#c6fff0'], style: 7,
     core: 'planet', coreA: '#3fd07a', coreB: '#1f6fe0', coreC: '#fff3d0',
     kinds: [
       { ...k('Mond', 'krater', 'mond', '#ffd9bd', '#8a6fa8', 0.05), auch: k('Eisbrocken', 'eis', 'eis', '#e6fdff', '#4aa8f0', 0.25) },
@@ -132,7 +132,7 @@ export const STAGES: StageDef[] = [
     rules: ['luft'], neu: 'Lufthülle', neuText: 'Doppelt tippen: Was du im Schub fängst, verglüht zur Sternschnuppe und zählt mehr.', key: 5, scale: 0,
   },
   {
-    id: 8, name: 'Riesenplanet', art: 'ein', lg: 8, sky: ['#1a0a1e', '#6a2a4a', '#f0a05a', '#fff0c4'], style: 8,
+    id: 8, name: 'Riesenplanet', art: 'ein', lg: 8.45, sky: ['#1a0a1e', '#6a2a4a', '#f0a05a', '#fff0c4'], style: 8,
     core: 'riese', coreA: '#ffcf8a', coreB: '#d8627a', coreC: '#fff4da',
     kinds: [
       z(k('Planetenkeim', 'huelle', 'gelaende', '#7ae88a', '#2456c8', 0), k('Kleiner Ringplanet', 'ringed', 'band', '#ffe0a0', '#d0607a', 0.05)),
@@ -143,7 +143,7 @@ export const STAGES: StageDef[] = [
     rules: ['ring'], neu: 'Eigener Ring', neuText: 'Dein Ring fängt ein, was ihn berührt.', key: -2, scale: 1,
   },
   {
-    id: 9, name: 'Stern', art: 'ein', lg: 12, sky: ['#1a0600', '#7a2400', '#ff9a1e', '#fff6c8'], style: 9,
+    id: 9, name: 'Stern', art: 'ein', lg: 11.85, sky: ['#1a0600', '#7a2400', '#ff9a1e', '#fff6c8'], style: 9,
     core: 'stern', coreA: '#fff3b0', coreB: '#ff7a1a', coreC: '#ffffff',
     kinds: [
       z(k('Ringwelt', 'ringed', 'band', '#ffd79a', '#c0507a', 0.05), k('Wüstenwelt', 'huelle', 'gelaende', '#f0b070', '#3a5a9a', 0)),

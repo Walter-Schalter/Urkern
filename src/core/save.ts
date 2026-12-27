@@ -20,6 +20,8 @@ const MIGRATIONS: Record<number, (s: Json) => void> = {
   1: (s) => { s.skills = {}; s.stau = d(0); (s.stats as Json | undefined ?? {}).skills = 0; },
   // 2 → 3: gespielte Zeit in der neuesten Stufe; alte Stände gelten als gespielt
   2: (s) => { s.stufeT = 180; },
+  // 3 → 4: Welten. Fehlende Felder füllt fill(); wer schon weiter ist, bekommt ein paar Nebel zum Start
+  3: (s) => { if (Number(s.stage) >= 3) s.nebel = [5, 1, 0]; },
 };
 
 export function deserialize(text: string): State {

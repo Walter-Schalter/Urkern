@@ -6,12 +6,17 @@ import { STAGES, stage, stageAt, stageProgress, Rule } from './data/stages';
 import { baseParams, FieldParams } from './field';
 import { SKILL, Skill, SKILLS } from './data/skills';
 import { computeStats, Stats } from './stats';
+import { NEBEL } from './data/welt';
+import { WELT } from './data/welten';
+import { ablegen, albumBonus, albumZahl, einzeln, Fund, Glueck, grundPlaetze, nebelArt, staerke, Welt, wertvoll, ziehe } from './welten';
 
 export type GameEvent =
   | { t: 'stage'; from: number; to: number; first: boolean }
-  | { t: 'rank'; stage: number; rank: number };
+  | { t: 'rank'; stage: number; rank: number }
+  /** Ein Nebel oder Weltkeim taucht auf; aktiv = er schwebt durchs Feld, sonst ist er schon verwahrt */
+  | { t: 'nebel'; art: number } | { t: 'keim' };
 
-export interface OfflineReport { sec: number; matter: D; mass: D; fromStage: number; toStage: number; fromP: number; toP: number }
+export interface OfflineReport { sec: number; matter: D; mass: D; fromStage: number; toStage: number; fromP: number; toP: number; nebel: number }
 
 /** Vergoldetes zählt so oft */
 export const GOLD = 5;
@@ -19,6 +24,7 @@ export const GOLD = 5;
 export const reifSec = (n: number): number => Math.min(420, 150 + 30 * n);
 /** So weit darf der Balken schon beim Betreten springen */
 const VORSPRUNG = 0.08;
+const SELTENHEIT = (x: Welt): number => WELT[x.w]?.selten ?? 0;
 /** Alle Spielregeln über dem Zustand. Kennt weder Uhr noch Grafik. */
 export class Game {
   rng: Rng;
@@ -26,16 +32,67 @@ export class Game {
   /** 0..1, wie aktiv gerade gespielt wird */
   swing = 0;
   st: Stats;
-  constructor(public s: State) { this.rng = new Rng(s.rng); this.st = computeStats(s); }
+  constructor(public s: State) { this.rng = new Rng(s.rng); this.st = computeStats(s); this.refresh(); }
   /** nach jeder Änderung an Käufen oder Welten */
-  refresh(): void { this.st = computeStats(this.s); }
+  refresh(): void { this.st = computeStats(this.s); this.zaehleWelten(); }
+
+  // ---- Welten
+  /** Summe der eingesetzten Welten: Ertrag als Vielfaches der eigenen Materie */
+  welt = 0; private albumLg = 0;
+  private zaehleWelten(): void {
+    let w = 0; for (const id of this.s.umlauf) { const x = this.s.welten.find((y) => y.i === id); if (x) w += staerke(x); }
+    this.welt = w * BAL.welt * this.st.welt; this.albumLg = Math.log10(1 + albumBonus(this.s)) + Math.log10(1 + this.st.stolz * albumZahl(this.s).arten);
+  }
+  plaetze(): number { return this.s.stage < 3 && this.s.bestStage < 3 ? 0 : grundPlaetze(this.s.bestStage) + this.st.plaetze; }
+  glueck(art = 0): Glueck { return { glueck: this.st.glueck * NEBEL[art]!.glueck, groesse: this.st.groesse * Math.sqrt(NEBEL[art]!.glueck), mutation: this.st.mutation * Math.sqrt(NEBEL[art]!.glueck) }; }
+  /** Nebel je Sekunde, aktiv und in Ruhe */
+  nebelRate(swing: number): number { return this.s.bestStage < 3 ? 0 : (swing * BAL.nebelAktiv + BAL.nebelRuhe) * this.st.nebel; }
+  /** einen Nebel öffnen, seltenste zuletzt */
+  oeffne(art = this.s.nebel.findIndex((n) => n > 0)): Fund | null {
+    const s = this.s; if (art < 0 || !(s.nebel[art]! > 0)) return null; s.nebel[art]!--; s.stats.nebel++; const f = ablegen(s, ziehe(s, this.rng, this.glueck(art))); this.fuelle(); this.refresh(); return f;
+  }
+  /** Ein gefangener Weltkeim ist sofort eine Welt, mit mehr Glück als ein Nebel */
+  keim(): Fund { const f = ablegen(this.s, ziehe(this.s, this.rng, this.glueck(1))); this.fuelle(); this.refresh(); return f; }
+  /** freie Plätze sofort besetzen: neue Welten arbeiten ohne Umweg */
+  private fuelle(): void {
+    const s = this.s; let frei = this.plaetze() - s.umlauf.length; if (frei <= 0) return;
+    for (const x of [...s.welten].sort((a, b) => staerke(b) - staerke(a))) for (let k = x.n - s.umlauf.filter((i) => i === x.i).length; k > 0 && frei > 0; k--, frei--) s.umlauf.push(x.i);
+  }
+  /** Die stärksten Welten einsetzen; Lieblinge bleiben, wo sie sind */
+  beste(): void {
+    const s = this.s, fest = s.umlauf.filter((i) => s.welten.find((x) => x.i === i)?.f), da = new Map<number, number>(); for (const i of fest) da.set(i, (da.get(i) ?? 0) + 1);
+    s.umlauf = fest.slice(0, this.plaetze()); this.fuelle(); this.refresh();
+  }
+  /** bringt „Beste einsetzen" etwas? */
+  besser(): boolean { const s = this.s, n = this.plaetze(), ein = s.umlauf.map((i) => s.welten.find((x) => x.i === i)).filter((x): x is Welt => !!x); if (ein.length < Math.min(n, s.welten.reduce((a, x) => a + x.n, 0))) return true; const min = Math.min(...ein.filter((x) => !x.f).map(staerke)); return s.welten.some((x) => x.n > s.umlauf.filter((i) => i === x.i).length && staerke(x) > min * 1.0001); }
+  setze(id: number, an: boolean): boolean {
+    const s = this.s, x = s.welten.find((y) => y.i === id); if (!x) return false; const n = s.umlauf.filter((i) => i === id).length;
+    if (!an) { if (!n) return false; s.umlauf.splice(s.umlauf.indexOf(id), 1); this.refresh(); return true; }
+    if (n >= x.n) return false; if (s.umlauf.length >= this.plaetze()) { let w = 0, k = -1; s.umlauf.forEach((i, j) => { const y = s.welten.find((q) => q.i === i); const st = y ? (y.f ? Infinity : staerke(y)) : -1; if (k < 0 || st < w) { w = st; k = j; } }); if (k < 0 || w === Infinity) return false; s.umlauf.splice(k, 1); }
+    s.umlauf.push(id); this.refresh(); return true;
+  }
+  /** Liebling an oder aus; gibt die Nummer zurück, unter der die Welt jetzt steht */
+  liebling(id: number): number { const x = einzeln(this.s, id); if (!x) return id; x.f = !x.f; return x.i; }
+  /** Verkaufswert: ein Stück der eigenen Rate */
+  preis(x: Welt): D { return this.unitMass().mul(this.matterPerMass()).mul(this.passiveUnits() * BAL.verkauf * Math.pow(staerke(x), 0.6) * this.st.verkauf); }
+  /** Gibt es ungeschützte Welten bis zu dieser Seltenheit? Eingesetzte, Lieblinge und Wertvolles bleiben immer außen vor. */
+  uebrig(bis: number, ausser = -1): { x: Welt; n: number }[] { const s = this.s; return s.welten.map((x) => ({ x, n: x.n - s.umlauf.filter((i) => i === x.i).length })).filter(({ x, n }) => n > 0 && x.i !== ausser && !wertvoll(x) && SELTENHEIT(x) <= bis); }
+  private nimm(id: number, n: number): number { const s = this.s, x = s.welten.find((y) => y.i === id); if (!x) return 0; const k = Math.min(n, x.n); x.n -= k; while (s.umlauf.filter((i) => i === id).length > x.n) s.umlauf.splice(s.umlauf.lastIndexOf(id), 1); if (x.n <= 0) s.welten.splice(s.welten.indexOf(x), 1); return k; }
+  verkaufe(list: { x: Welt; n: number }[]): D { let sum = D0; for (const { x, n } of list) { if (x.f) continue; const p = this.preis(x), k = this.nimm(x.i, n); sum = sum.add(p.mul(k)); this.s.stats.verkauft += k; } this.addMatter(sum); this.fuelle(); this.refresh(); return sum; }
+  /** Welten in eine andere krachen lassen: Ihre Stärke geht in das Wachstum der Zielwelt */
+  krache(ziel: number, list: { x: Welt; n: number }[]): Welt | null {
+    const z = einzeln(this.s, ziel); if (!z) return null; let k = 0;
+    for (const { x, n } of list) { if (x.i === z.i || x.f) continue; const st = staerke(x); k += st * this.nimm(x.i, n); }
+    z.k += k * this.st.krachen; this.s.stats.gekracht += list.reduce((a, b) => a + b.n, 0); this.fuelle(); this.refresh(); return z;
+  }
 
   private emit(e: GameEvent): void { this.events.push(e); }
   drain(): GameEvent[] { const e = this.events; this.events = []; return e; }
 
   // ---- Raten
-  kraftLg(): number { const sp = this.st.spar; return this.st.kraftLg + (sp > 0 ? Math.log10(1 + sp * Math.max(0, lg(this.s.matter.add(1)))) : 0); }
-  matterLg(): number { return this.st.materieLg; }
+  kraftLg(): number { const sp = this.st.spar; return this.st.kraftLg + this.albumLg + (sp > 0 ? Math.log10(1 + sp * Math.max(0, lg(this.s.matter.add(1)))) : 0); }
+  /** Welten fachen den ganzen Materiestrom an, aktiv wie in Ruhe */
+  matterLg(): number { return this.st.materieLg + Math.log10(1 + this.welt); }
   afkMult(): number { return 1 + this.st.afk; }
   /** Masse je Einheit */
   /** Masse je Einheit. Angestautes zählt schon mit, damit offen und geschlossen gleich viel bringen. */
@@ -185,7 +242,7 @@ export class Game {
     if (to > st0) {
       s.stage = to;
       const first = to > s.bestStage;
-      if (first) { s.bestStage = to; s.stufeT = 0; }
+      if (first) { s.bestStage = to; s.stufeT = 0; if (to >= 3 && s.stats.nebel === 0 && s.nebel.every((n) => !n)) s.nebel[0] = 3; this.fuelle(); this.refresh(); }
       this.emit({ t: 'stage', from: st0, to, first });
     } else if (this.rank() > r0) this.emit({ t: 'rank', stage: s.stage, rank: this.rank() });
   }
@@ -199,13 +256,15 @@ export class Game {
     const pas = this.passiveUnits() * dt; this.idleDebt = Math.min(this.idleDebt, this.passiveUnits() * 60);
     const pay = Math.min(pas, this.idleDebt); this.idleDebt -= pay; if (pas > pay) this.gain(pas - pay);
     this.reifen(dt / 2);
+    s.nebelT += dt * this.nebelRate(swing); while (s.nebelT >= 1) { s.nebelT -= 1; const art = nebelArt(this.rng); if (swing > 0.2) this.emit({ t: 'nebel', art }); else s.nebel[art]!++; }
+    if (s.bestStage >= 3) { s.keimT += dt * swing * BAL.keim; if (s.keimT >= 1) { s.keimT -= 1; this.emit({ t: 'keim' }); } }
     if (!this.hold && s.stau.gt(0)) { const m = s.stau; s.stau = D0; this.addMass(m); if (s.stau.lt(s.mass.mul(1e-9))) s.stau = D0; }
   }
 
   /** Vergangene Zeit bei geschlossenem Spiel nachrechnen */
   offline(sec: number): OfflineReport {
     const s = this.s;
-    const rep: OfflineReport = { sec, matter: D0, mass: D0, fromStage: s.stage, toStage: s.stage, fromP: this.progress(), toP: this.progress() };
+    const rep: OfflineReport = { sec, matter: D0, mass: D0, fromStage: s.stage, toStage: s.stage, fromP: this.progress(), toP: this.progress(), nebel: 0 };
     if (!(sec > 0) || !isFinite(sec)) return rep;
     const m0 = s.runMatter, a0 = s.mass;
     // Der nächste nie erlebte Aufstieg wartet auf den Spieler, bekannte Stufen laufen durch
@@ -216,6 +275,7 @@ export class Game {
       this.swing = 0; const mass = this.unitMass().mul(this.passiveUnits() * (sec / n)); this.addMatter(mass.mul(this.matterPerMass()));
       const take = Decimal.min(mass, max.sub(s.mass).max(0)); this.addMass(take); s.stau = s.stau.add(mass.sub(take));
     }
+    const nb = s.nebelT + sec * this.nebelRate(0); rep.nebel = Math.floor(nb); s.nebelT = nb - rep.nebel; for (let i = 0; i < rep.nebel; i++) s.nebel[nebelArt(this.rng)]!++;
     s.tTotal += sec; s.run.t += sec;
     rep.matter = Decimal.max(D0, s.runMatter.sub(m0)); rep.mass = Decimal.max(D0, s.mass.sub(a0)); rep.toStage = s.stage; rep.toP = this.progress();
     return rep;

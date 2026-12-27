@@ -33,9 +33,9 @@ export const BRANCHES = [
 export const JUMP = 10, JUMP_LG = Math.log10(1.5);
 /**
  * Endlose Knoten nennen statt des Preisanstiegs ihren Anteil am Exponenten (Wirkung ~ Materie^e).
- * Summe Kraft etwa 0,40 und Materie etwa 0,21. Mehr würde das Wachstum explodieren lassen (PLAN.md §2).
+ * Summe Kraft etwa 0,29 und Materie etwa 0,15, dazu kommt der Welten-Ertrag. Mehr würde das Wachstum explodieren lassen (PLAN.md §2).
  */
-const rise = (fx: Partial<Record<FxKey, number>>, e: number): number => (Math.log10(fx.kraft ?? fx.materie ?? 1.1) + JUMP_LG / JUMP) / e;
+const rise = (fx: Partial<Record<FxKey, number>>, e: number): number => (Math.log10(fx.kraft ?? fx.materie ?? 1.1) + JUMP_LG / JUMP) / (0.72 * e);
 type Row = [id: string, name: string, text: string, depth: number, side: number, req: string, fx: Partial<Record<FxKey, number>>, lg: number, g: number, max: number, stage: number, weg?: string];
 const B: Row[][] = [
   [ // Sog
@@ -76,14 +76,36 @@ const B: Row[][] = [
     ['r4', 'Nachtwind', 'Sternenstaub weht von allein heran.', 3, 0, 'r1', { afk: 0.01, kraft: 1.05 }, 4.97, 0.86, 10, 4],
     ['r5', 'Tiefschlaf', 'Lange Pausen lohnen sich.', 4, 0, 'r4', { materie: 1.12 }, 7.0, 0.025, 0, 6],
   ],
-  [], [],
+  [ // Umlauf
+    ['u1', 'Umlaufbahn', 'Deine Welten bringen mehr.', 1, 0, 'ur', { welt: 1.05 }, 3.6, 0.36, 14, 3],
+    ['u2', 'Weiter Raum', 'Platz für eine Welt mehr.', 2, -1, 'u1', { plaetze: 1 }, 4.5, 1.6, 3, 3],
+    ['u3', 'Weltenstolz', 'Jede Art, die du je gefunden hast, macht den Kern stärker.', 2, 1, 'u1', { stolz: 0.004 }, 4.3, 0.7, 10, 3],
+    ['u4', 'Händlersinn', 'Verkaufte Welten bringen mehr.', 3, -1.6, 'u2', { verkauf: 1.25 }, 4.9, 0.6, 8, 4],
+    ['u5', 'Enge Bahnen', 'Wer nah am Kern kreist, arbeitet fleißiger.', 3, 0, 'u1', { welt: 1.05 }, 5.4, 0.5, 12, 4],
+    ['u6', 'Wucht', 'Krachende Welten lassen Lieblinge schneller wachsen.', 3, 1.6, 'u3', { krachen: 1.25 }, 5.2, 0.6, 8, 4],
+    ['u7', 'Zweite Bahn', 'Noch mehr Platz im Umlauf.', 4, 0, 'u5', { plaetze: 1 }, 6.6, 1.8, 3, 6],
+    ['u8', 'Weltenlied', 'Gemeinsam klingen sie stärker.', 5, 0, 'u7', { welt: 1.04, kraft: 1.05 }, 7.4, 0.8, 10, 7],
+  ],
+  [ // Glück
+    ['g1', 'Glücksstern', 'Seltene Welten tauchen öfter auf.', 1, 0, 'ur', { glueck: 1.07 }, 3.7, 0.42, 12, 3],
+    ['g2', 'Nebelfischer', 'Mehr Nebel treiben vorbei.', 2, -1, 'g1', { nebel: 1.08 }, 4.1, 0.55, 10, 3],
+    ['g3', 'Größenwahn', 'Welten fallen öfter groß aus.', 2, 1, 'g1', { groesse: 1.1 }, 4.4, 0.6, 10, 3],
+    ['g4', 'Wandelbar', 'Mutationen entstehen öfter.', 3, 0, 'g1', { mutation: 1.1 }, 4.9, 0.6, 10, 4],
+    ['g5', 'Nebelkraft', 'Nebel stärken auch den Kern.', 3, -1.6, 'g2', { kraft: 1.06, nebel: 1.02 }, 5.0, 0.62, 10, 4],
+    ['g6', 'Sternenstaub', 'Auch Goldenes und Splitter kommen öfter.', 3, 1.6, 'g3', { funkel: 0.1, gold: 0.003 }, 5.6, 0.7, 8, 5],
+    ['g7', 'Glückssträhne', 'Das Glück bleibt dir treu.', 4, 0, 'g4', { glueck: 1.06, groesse: 1.04 }, 6.5, 0.7, 12, 6],
+    ['g8', 'Fügung', 'Nichts davon ist Zufall.', 5, 0, 'g7', { glueck: 1.05, mutation: 1.06, nebel: 1.04 }, 7.6, 0.85, 10, 7],
+  ],
 ];
 const WEGE: Skill[] = [
-  { id: 'w1', name: 'Weg des Jägers', text: 'Für fleißige Finger: Einsaugen bringt viel mehr. Pro Run geht nur ein Weg.', br: 1, x: 0, y: 0, req: ['e4'], fx: { aktiv: 0.29, kraft: 1.2 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
-  { id: 'w1a', name: 'Raubtier', text: 'Tempo und Serie des Jägers.', br: 1, x: 0, y: 0, req: ['w1'], fx: { serie: 0.12, speed: 0.03 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
+  { id: 'w1', name: 'Weg des Jägers', text: 'Für fleißige Finger: Einsaugen bringt viel mehr. Pro Run geht nur ein Weg.', br: 1, x: 0, y: 0, req: ['e4'], fx: { aktiv: 0.29, kraft: 1.22 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
+  { id: 'w1a', name: 'Raubtier', text: 'Tempo und Serie des Jägers.', br: 1, x: 0, y: 0, req: ['w1'], fx: { serie: 0.12, speed: 0.03, kraft: 1.014 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
   { id: 'w1b', name: 'Jagdfieber', text: 'Die Jagd wird immer besser.', br: 1, x: 0, y: 0, req: ['w1a'], fx: { kraft: 1.1 }, lg: 6.8, g: 0.03, max: 0, stage: 6 },
-  { id: 'w2', name: 'Weg des Träumers', text: 'Für ruhige Tage: mehr Ertrag, auch wenn das Spiel zu ist. Pro Run geht nur ein Weg.', br: 3, x: 0, y: 0, req: ['r2'], fx: { afk: 0.2, kraft: 1.12 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
-  { id: 'w2a', name: 'Klarer Traum', text: 'Träume werden greifbar.', br: 3, x: 0, y: 0, req: ['w2'], fx: { kraft: 1.055 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
+  { id: 'w2', name: 'Weg des Träumers', text: 'Für ruhige Tage: mehr Ertrag, auch wenn das Spiel zu ist. Pro Run geht nur ein Weg.', br: 3, x: 0, y: 0, req: ['r2'], fx: { afk: 0.22, kraft: 1.165 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
+  { id: 'w2a', name: 'Klarer Traum', text: 'Träume werden greifbar.', br: 3, x: 0, y: 0, req: ['w2'], fx: { kraft: 1.048 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
+  { id: 'w3', name: 'Weg des Sammlers', text: 'Für Neugierige: mehr Nebel, mehr Glück, stärkere Welten. Pro Run geht nur ein Weg.', br: 5, x: 0, y: 0, req: ['g4'], fx: { nebel: 1.3, glueck: 1.3, welt: 1.3 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
+  { id: 'w3a', name: 'Spürnase', text: 'Du weißt, wo es sich lohnt.', br: 5, x: 0, y: 0, req: ['w3'], fx: { glueck: 1.05, welt: 1.05 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
+  { id: 'w3b', name: 'Schatzkammer', text: 'Jeder Fund macht dich stärker.', br: 5, x: 0, y: 0, req: ['w3a'], fx: { kraft: 1.1 }, lg: 6.8, g: 0.03, max: 0, stage: 6 },
   { id: 'w2b', name: 'Traumreich', text: 'Der Traum wird immer tiefer.', br: 3, x: 0, y: 0, req: ['w2a'], fx: { kraft: 1.1 }, lg: 6.8, g: 0.03, max: 0, stage: 6 },
 ];
 /** Zweige strahlenförmig um den Urfunken */
@@ -91,7 +113,7 @@ function build(): Skill[] {
   const out: Skill[] = [{ id: 'ur', name: 'Urfunke', text: 'Der Anfang von allem.', br: 2, x: 0, y: 0, req: [], fx: { kraft: 1.5 }, lg: 0.72, g: 0.0, max: 1, stage: 1 }];
   const place = (br: number, d: number, s: number): [number, number] => { const a = (br * 60 - 90 - 60) * Math.PI / 180, r = 40 + d * 104; return [Math.cos(a) * r - Math.sin(a) * s * 78, Math.sin(a) * r + Math.cos(a) * s * 78]; };
   B.forEach((rows, br) => { for (const [id, name, text, d, s, req, fx, lg, g, max, stage, weg] of rows) { const [x, y] = place(br, d, s); out.push({ id, name, text, br, x, y, req: req.split(' '), fx, lg, g: max === 0 ? rise(fx, g) : g, max, stage, ...(weg ? { weg } : {}) }); } });
-  WEGE.forEach((w) => { const i = Number(w.id[1]), sub = w.id.length === 2 ? 0 : w.id[2] === 'a' ? 1 : 2; const [x, y] = place(w.br, [4, 5, 6][sub]!, i === 1 ? 2.6 : i === 2 ? 1.5 : -1.5); out.push({ ...w, x, y, g: w.max === 0 ? rise(w.fx, w.g) : w.g }); });
+  WEGE.forEach((w) => { const i = Number(w.id[1]), sub = w.id.length === 2 ? 0 : w.id[2] === 'a' ? 1 : 2; const [x, y] = place(w.br, [4, 5, 6][sub]!, i === 1 ? 2.6 : i === 2 ? 1.5 : 2.6); out.push({ ...w, x, y, g: w.max === 0 ? rise(w.fx, w.g) : w.g }); });
   return out;
 }
 export const SKILLS: Skill[] = build();

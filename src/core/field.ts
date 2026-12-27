@@ -172,6 +172,7 @@ export class Field {
 
   dash(p: FieldParams): boolean {
     if (!p.dash || this.dashCd > 0) return false;
+    this.events = []; // die Ereignisse des letzten Schritts sind schon verbucht, sonst zählte Gegessenes doppelt
     this.dashT = 0.38 * p.dashTime; this.dashCd = 1.6;
     const s = Math.hypot(this.vx, this.vy);
     const a = s > 0.3 ? Math.atan2(this.vy, this.vx) : this.rng.range(0, 6.28);
@@ -185,7 +186,7 @@ export class Field {
 
   erupt(p: FieldParams): boolean {
     if (!p.eruption || this.charge < 1) return false;
-    this.charge = 0;
+    this.charge = 0; this.events = [];
     this.wave(9, true);
     this.events.push({ t: 'eruption', power: 1 });
     return true;
@@ -330,6 +331,7 @@ export class Field {
         kept.push(i); continue;
       }
       const dx = i.x - this.x, dy = i.y - this.y, d = Math.hypot(dx, dy) || 1e-3;
+      if ((i.sp === 'nebel' || i.sp === 'welt') && (Math.abs(dx) > limX || Math.abs(dy) > limY)) { [i.x, i.y] = this.rimPoint(); i.age = 0; kept.push(i); continue; } // geht nie verloren, taucht wieder auf
       if (Math.abs(dx) > limX || Math.abs(dy) > limY) { if (i.sp === 'perle') { if (Math.hypot(dx, dy) < limY + 9) { kept.push(i); continue; } this.strands.delete(i.data); } if (i.sp !== 'portal' && i.sp !== 'linse' || i.age > 5) continue; }
       const edible = canEat(this.r, i.r) || (i.sp !== '' && i.sp !== 'portal' && i.sp !== 'linse');
 

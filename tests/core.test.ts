@@ -33,6 +33,7 @@ describe('Spielstand', () => {
   it('lädt Stände aus jeder früheren Version', () => {
     const files = readdirSync('tests/fixtures').filter((f) => f.endsWith('.txt')); expect(files.length).toBeGreaterThan(0);
     expect(files).toContain('v3.txt'); expect(deserialize(readFileSync('tests/fixtures/v3.txt', 'utf8')).stufeT).toBe(77); expect(deserialize(readFileSync('tests/fixtures/v1.txt', 'utf8')).stufeT).toBe(180);
+    const v4 = deserialize(readFileSync('tests/fixtures/v4.txt', 'utf8')); expect(v4.nebel).toEqual([2, 1, 0]); expect(v4.welten.map((x) => [x.w, x.g, x.n, x.m.length])).toEqual([['eis.frostauge', 1, 2, 0], ['eis.frostauge', 3, 1, 1]]); expect(v4.umlauf).toEqual([1, 2]);
     for (const f of files) { const s = deserialize(readFileSync('tests/fixtures/' + f, 'utf8')); expect(s.stats.eaten).toBe(321); expect(s.matter.toNumber()).toBe(4567.5); expect(s.stage).toBe(2); expect(s.skills).toEqual(f === 'v1.txt' ? {} : { ur: 1, s1: 3 }); expect(s.stau.toNumber()).toBe(f === 'v1.txt' ? 0 : 1234); }
   });
   it('verkraftet falsche Uhren', () => { expect(elapsed(5000, 1000)).toBe(0); expect(elapsed(NaN, 1)).toBe(0); expect(elapsed(0, 10_000)).toBe(10); });

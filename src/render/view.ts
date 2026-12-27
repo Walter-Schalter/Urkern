@@ -106,10 +106,10 @@ export class View {
       const a = Math.atan2(e.it.y - f.y, e.it.x - f.x);
       for (let i = 0; i < k; i++) { const b = a + (Math.random() - 0.5) * 2.4, s = (2 + big * 1.5) * (0.4 + Math.random()); this.parts.emit(f.x + Math.cos(b) * f.r, f.y + Math.sin(b) * f.r, 0.2, Math.cos(b) * s + f.vx * 0.5, Math.sin(b) * s + f.vy * 0.5, Math.random(), 0.35 + 0.3 * Math.random() + big * 0.06, 0.13 + 0.05 * big, i % 3 ? c : this.cC, 0.55); }
       // Einschlag, nach Größe gestaffelt: Kleines gibt Funken, Mittleres Blitz und Bruchstücke, Großes dazu eine Welle
-      const h = this.hitN++ % 5, cx = f.x + Math.cos(a) * f.r, cy = f.y + Math.sin(a) * f.r; U.uHit.value[h]!.set(Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0.52, this.t); U.uHitC.value[h]!.set(c.r, c.g, c.b, Math.min(1, 0.12 + 0.24 * big));
-      if (big >= 1.5) { this.blitze.zack(Math.cos(a) * f.r * 0.96, Math.sin(a) * f.r * 0.96, a, 0.35 + 0.42 * big, c); this.items.splitter(e.it, f, Math.round((3 + 2.2 * big) * Math.max(0.6, n))); }
+      const h = this.hitN++ % 5, cx = f.x + Math.cos(a) * f.r, cy = f.y + Math.sin(a) * f.r; U.uHit.value[h]!.set(Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0.52, this.t); U.uHitC.value[h]!.set(c.r, c.g, c.b, Math.min(1, 0.12 + 0.24 * big) * (this.flashOn ? 1 : 0.5));
+      if (big >= 1.5) { if (this.flashOn) this.blitze.zack(Math.cos(a) * f.r * 0.96, Math.sin(a) * f.r * 0.96, a, 0.35 + 0.42 * big, c); this.items.splitter(e.it, f, Math.round((3 + 2.2 * big) * Math.max(0.6, n))); }
       for (let i = 0, l = Math.round((3 + big * 4) * n); i < l; i++) { const q = i % 2 ? 1 : -1, s = (3.5 + 3 * big) * (0.4 + Math.random()), b = a + q * (1.25 - Math.random() * 0.75); this.parts.emit(cx, cy, 0.3, Math.cos(b) * s + f.vx, Math.sin(b) * s + f.vy, Math.random() * 2, 0.22 + 0.3 * Math.random(), 0.09 + 0.05 * big, c); }
-      this.core.hit = Math.min(1, this.core.hit + 0.12 + 0.2 * big); this.kick(1.1 + big * 1.1); const bu = 0.35 + 0.3 * big; this.bvx += Math.cos(a) * bu * 9; this.bvy += Math.sin(a) * bu * 9;
+      if (this.flashOn) this.core.hit = Math.min(1, this.core.hit + 0.12 + 0.2 * big); this.kick(1.1 + big * 1.1); const bu = 0.35 + 0.3 * big; this.bvx += Math.cos(a) * bu * 9; this.bvy += Math.sin(a) * bu * 9;
       if (big >= 2.8) this.rings.ping(f.x, f.y, f.r * 0.9, f.r * (1.3 + 0.22 * big), 0.4 + 0.05 * big, c, 0.03 + 0.012 * big, true);
       if (big >= 3) this.addShake(0.1);
     } else if (e.t === 'bounce' || e.t === 'crack') {

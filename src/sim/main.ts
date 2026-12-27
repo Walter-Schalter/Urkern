@@ -5,7 +5,7 @@ import { firstRun, PLAYERS, Sim } from './sim';
 const bad: string[] = [];
 const first = firstRun(90);
 console.log('Erster Run, durchgehend aktiv (Minuten bis zur Stufe):'); console.log('  ' + first.log.stage.map((s) => `${stage(s.n).name} ${(s.active / 60).toFixed(1)}`).join(' · '));
-console.log(`  Käufe ${first.log.buys}, längste Pause ohne Kauf ${first.log.maxGap} s, ohne Neues ${(first.log.maxNew / 60).toFixed(1)} min`);
+console.log(`  Käufe ${first.log.buys}, längste Pause ohne Kauf ${first.log.maxGap} s, ohne Neues ${(first.log.maxNew / 60).toFixed(1)} min\n  Welten ${first.log.funde}, Arten ${first.log.arten}, Welten-Ertrag ×${(1 + first.g.welt).toFixed(2)}`);
 if (first.log.maxGap > 300) bad.push('Kaufpause über 5 Minuten im ersten Run');
 if (first.log.maxNew > 1800) bad.push('Über 30 Minuten ohne Neues im ersten Run');
 // Ohne Urknall (Phase 4) endet jeder Run in einer Sättigung, deshalb hier nur die ersten 3 Tage
