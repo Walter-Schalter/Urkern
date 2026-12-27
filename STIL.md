@@ -1,6 +1,6 @@
 # STIL.md: So sieht Urkern aus
 
-Vorlage ist der Gesteinsplanet (`screenshots/gesteinsplanet-nachher.png`). Alles Neue wird damit verglichen.
+**Neuer Maßstab seit Runde A: fotografischer Realismus.** Vorlage ist der Meteorit (`screenshots/meteorit-nachher.png`), Regeln im Abschnitt „Echt“. Er gilt für Stufen mit `echt: true` in `stages.ts`. Alle übrigen Stufen haben noch den älteren gemalten Look (Vorlage `screenshots/gesteinsplanet-nachher.png`) und werden in Runde C umgestellt. Wo sich beide widersprechen, gewinnt „Echt“.
 
 ## Grundsätze
 1. **Der Kern ist der Star.** 25 bis 30 % der Bildbreite (Radius 1,25 bis 1,5 in Weltmaß, `coreRadius`), das hellste und detailreichste Ding im Bild. Ohne eigene Oberfläche, Relief und eine zweite Ebene (Wolken, Kristalle, Monde, Bahnen, Schein) ist ein Kern nicht fertig.
@@ -10,9 +10,20 @@ Vorlage ist der Gesteinsplanet (`screenshots/gesteinsplanet-nachher.png`). Alles
 5. **Farbe statt Weiß.** Reines Weiß nur für Glanzpunkte und einen Wimpernschlag beim Einschlag. Schatten sind farbig, nie grau. Etwa 70 % Stufenfarbe, 20 % Gegenfarbe, 10 % Akzent.
 6. **Der Himmel ist Bühne.** Dunkel, ruhig, hinter dem Kern am dunkelsten (`HELL` in `backdrop.ts`). Nie heller als der Kern.
 
+## Echt (Stufen mit `echt: true`)
+1. **Material kommt aus Bildern, Form aus Rechnung.** Die Kacheln stammen aus `vorlagen/materialien.jpg` und werden ohne Naht von drei Seiten auf erzeugte Formen gelegt. Nie ein Foto als flaches Bild zeigen.
+2. **Kein Stück wie das andere.** 12 Formarten zu je 4 Ausprägungen; je Stück ergeben sich Form, zwei gemischte Stoffe, Farbton, Glut und Ausschnitt aus seiner Zufallszahl. Eine Sorte bleibt trotzdem erkennbar.
+3. **Ein hartes Licht.** Sonne links oben, tiefe, fast schwarze Schattenseiten, kaum Grundlicht. Der glühende Kern hellt nur Nahes warm auf.
+4. **Gedämpfte Farben.** Grau, Braun, Rost. Kräftig sind nur Glut, Gold und Eis, und davon wenig. Glut sitzt in Spalten und Kehlen (`vH`), nie gleichmäßig verteilt. Frische Bruchseiten sind heller und rau. Essbares hat einen feinen warmen Rand, keinen bunten Schein.
+5. **Bewegung mit Gewicht.** Stein dehnt sich nie und schrumpft nicht. Er trudelt, wird in Kernnähe heiß und taucht ein. Der Kern bekommt einen Stoß in Trefferrichtung und dreht träge weiter, kein Quetschen, kein Atmen.
+6. **Einschlag statt Zauber.** Glutfleck, der zur dunklen Narbe abkühlt, ein bis zwei große Trümmer und viele kleine (schneller Start, starkes Abbremsen, Glut nur etwa 0,3 s), ein dichter Staubfächer im Sonnenlicht, wenige Funken. Keine Ringe, Sterne oder Blitze. Lichtspuren nur bei Seltenem.
+7. **Staub wird deckend gemischt**, nie aufaddiert (`staub.ts`).
+
+Technik: `fels.ts` (Formen `ART`, `SORTEN`, Shader, `FelsMesh` = eine Zeichnung für alle Stücke, `felsKern`). Die Formen liegen in Datentexturen, jedes Stück holt sich seine, deshalb kosten 48 Formen nur zwei Zeichenaufrufe. Eine neue Sorte braucht einen Namen in `Fels` (`stages.ts`), einen Eintrag in `SORTEN` und `f(...)` in der Stufe. Neue Kacheln: `tools/material/bauen.py` ergänzen und `python3 tools/material/bauen.py .shots/kacheln.png` starten, das schreibt `src/render/tex/gestein.webp` (604 KB, 9 Stoffe). `felsSchritte()` baut die Formen in Häppchen.
+
 ## Einsaugen
 Dehnung in Zugrichtung → Gezeiten-Verformung zum Kern hin (`iQ`) → Lichtspur in der Farbe des Dings, auf der Spirale → Treffer.
-Der Treffer ist gestaffelt: Kleines gibt Funken, Mittleres einen gezackten Blitz und Bruchstücke, Großes dazu eine Welle, eine kurze Zeitlupe und Wackeln. Immer: Delle und Krater, der in 1 bis 2 Sekunden abkühlt. Der Kern bleibt dabei erkennbar.
+Der Treffer ist gestaffelt: Kleines gibt Funken, Mittleres einen gezackten Blitz und Bruchstücke, Großes dazu eine Welle, Wackeln und höchstens alle 8 Sekunden eine kurze Bremse (nur bei Großem oder Besonderem). Immer: Delle und Krater, der in 1 bis 2 Sekunden abkühlt. Der Kern bleibt dabei erkennbar.
 
 ## Bausteine
 - **Stoffe** (`mat.ts`): `t` mischt Farbe B nach A, oder `base` direkt. `h` = Höhe fürs Relief, `gl` = Glanz, `me` = Metall, `glow` = leuchtet selbst. Stein und Mond matt, Eis und Wasser glänzend mit Tiefe, Metall mit großen glatten Flächen, Sterne `glow=1` und trotzdem unter Weiß bleiben.
@@ -24,10 +35,12 @@ Der Treffer ist gestaffelt: Kleines gibt Funken, Mittleres einen gezackten Blitz
 Hauptlicht von links oben vorne `(-.45,.65,.62)`. Der Kern beleuchtet alles in seiner Nähe. Bloom auf Mittel und Hoch, auf Niedrig und im Akku-Modus aus: Dort tragen Schein-Flecken das Leuchten, jedes Bild muss auch ohne Bloom funktionieren.
 
 ## Grenzen
-Höchstens etwa 50 Zeichenaufrufe und 150.000 Dreiecke je Bild. Muster-Kanten über `fwidth` oder `smoothstep` weich ziehen. Neue Stoffe werden beim Start übersetzt, nie mitten im Spiel.
+Höchstens etwa 50 Zeichenaufrufe und 150.000 Dreiecke je Bild. Muster-Kanten über `fwidth` oder `smoothstep` weich ziehen. Neue Stoffe werden beim Start übersetzt (`aufwaermen`), die nächste Stufe in Häppchen vorbereitet (`prepare`), nie mitten im Spiel. Der Aufstieg wartet, bis sie bereit ist.
+
+`node tools/messen.mjs` misst Aussetzer, Programme, Zeichenaufrufe und Dreiecke; `node tools/gpu.mjs` vergleicht grob die Zeichenkosten (nur Software-Grafik, kein Ersatz fürs Handy).
 
 ## Prüfen
-`node tools/shots.mjs stufen <von> <bis>` und `node tools/shots.mjs sog <stufe>` (3-fache Auflösung, nach `.shots/`). Fragen: Sieht man zuerst den Kern? Erkennt man jede Sorte am Umriss? Ist irgendwo eine weiße Fläche? Gibt es vorne, Mitte, hinten?
+`node tools/shots.mjs stufen <von> <bis>` und `node tools/shots.mjs sog <stufe>` (3-fache Auflösung, nach `.shots/`), alle Sorten nebeneinander mit `node tools/shots.mjs fels <stufe>`, Übergang mit `node tools/shots.mjs zoom <stufe>`. Fragen: Sieht man zuerst den Kern? Erkennt man jede Sorte am Umriss? Ist irgendwo eine weiße Fläche? Gibt es vorne, Mitte, hinten?
 
 ## Welten
 Jede Familie hat zwei Dateien: `src/core/data/welten/<familie>.ts` (Schlüssel, Name, Text, Seltenheit) und `src/render/welten/<familie>.ts` (Boden und Aufbau). Baukasten: `src/render/welten/kit.ts`. Vorbilder: `eis`, `wald`, `lava`, `uhrwerk`, `suess`.

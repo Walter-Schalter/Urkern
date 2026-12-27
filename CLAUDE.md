@@ -7,6 +7,7 @@
 - `npm run check` = Typprüfung + Tests + Build (muss vor jedem Push grün sein)
 - `npm run sim` = Balance-Simulation (3 Spielertypen, 90 Tage), Fehler bei Zielverletzung
 - `npm run bot` = Playwright-Bot mit echten Berührungen gegen den Build; einzeln mit `npm run bot knall`, `stand` oder `spiel`
+- `node tools/messen.mjs` = Aussetzer, Zeichenaufrufe, Dreiecke im Spiel (vor und nach Grafikänderungen)
 - `npm run shots` = Screenshots nach `.shots/` (nicht im Git)
 
 ## Regeln

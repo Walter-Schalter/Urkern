@@ -41,7 +41,7 @@ export class ItemsView extends THREE.Group {
   private teile: { key: string; hue: number; x: number; y: number; vx: number; vy: number; r: number; s: number; t: number; d: number }[] = [];
   splitter(i: Item, f: Field, n: number): void {
     const a = Math.atan2(i.y - f.y, i.x - f.x), key = this.key(i);
-    for (let k = 0; k < n && this.teile.length < 60; k++) { const b = a + ((k + 0.5) / n - 0.5) * 2.5 + (Math.random() - 0.5) * 0.3, v = (3 + 1.6 * i.k) * (0.55 + 0.7 * Math.random()); this.teile.push({ key, hue: i.hue % 3, x: Math.cos(b) * f.r, y: Math.sin(b) * f.r, vx: Math.cos(b) * v, vy: Math.sin(b) * v, r: Math.min(0.42, Math.max(0.1, i.r) * (0.3 + 0.34 * Math.random())) * (this.echt ? 0.45 + 0.75 * Math.random() ** 2 : 1), s: Math.random(), t: 0, d: (0.5 + 0.35 * Math.random()) * (this.echt ? 2.1 : 1) }); }
+    for (let k = 0; k < n && this.teile.length < 60; k++) { const b = a + ((k + 0.5) / n - 0.5) * 2.5 + (Math.random() - 0.5) * 0.3, v = (3 + 1.6 * i.k) * (0.55 + 0.7 * Math.random()) * (this.echt ? (k ? 1.9 : 1.3) : 1); this.teile.push({ key, hue: i.hue % 3, x: Math.cos(b) * f.r, y: Math.sin(b) * f.r, vx: Math.cos(b) * v, vy: Math.sin(b) * v, r: Math.min(0.42, Math.max(0.1, i.r) * (0.3 + 0.34 * Math.random())) * (this.echt ? (k < 1 + i.k / 3 ? 1.25 : 0.2 + 0.45 * Math.random() ** 2) : 1), s: Math.random(), t: 0, d: (0.5 + 0.35 * Math.random()) * (this.echt ? 2.1 : 1) }); }
   }
 
   /** Dinge der alten Größenordnung: schrumpfen mit und fallen am Ende in den Kern */
@@ -135,8 +135,8 @@ export class ItemsView extends THREE.Group {
       // fliegen weg, werden langsamer und stürzen wieder in den Kern
       const c = this.slots.get(p.key), s = this.slots.get('teil'); if (!s || !c || s.n >= s.cap) continue;
       if (c.fels && F) { // Bruchstücke fliegen in weitem Bogen, trudeln, ziehen Staub und fallen zurück
-        const q = p.t / p.d, w = Math.hypot(p.x, p.y) || 1; p.vx += (-p.x / w * 7 - p.vx * 0.7) * dt; p.vy += (-p.y / w * 7 - p.vy * 0.7) * dt; p.x += p.vx * dt; p.y += p.vy * dt; const l = Math.hypot(p.x, p.y); if (l < f.r * 0.82 && p.t > 0.25) { p.t = p.d; continue; }
-        o.position.set(f.x + p.x, f.y + p.y, 0.35 * (p.s - 0.3) * 2); o.rotation.set(p.s * 9 + p.t * (4 + 9 * p.s), p.s * 5 + p.t * 5, p.s * 3); o.scale.setScalar(p.r * Math.min(1, (1 - q) * 5)); o.updateMatrix(); s.n++; F[0].put(o.matrix, c.fels, p.s, 1.15 * (1 - q) ** 3, 1);
+        const q = p.t / p.d, w = Math.hypot(p.x, p.y) || 1; const br = 0.7 + 3.4 * Math.exp(-p.t * 5); p.vx += (-p.x / w * 7 - p.vx * br) * dt; p.vy += (-p.y / w * 7 - p.vy * br) * dt; p.x += p.vx * dt; p.y += p.vy * dt; const l = Math.hypot(p.x, p.y); if (l < f.r * 0.82 && p.t > 0.25) { p.t = p.d; continue; }
+        o.position.set(f.x + p.x, f.y + p.y, 0.35 * (p.s - 0.3) * 2); o.rotation.set(p.s * 9 + p.t * (4 + 9 * p.s), p.s * 5 + p.t * 5, p.s * 3); o.scale.setScalar(p.r * Math.min(1, (1 - q) * 5)); o.updateMatrix(); F[0].put(o.matrix, c.fels, p.s, 1.5 * Math.exp(-p.t * 6), 1); // nicht am Slot zählen: dessen altes Netz hat keine Matrizen
         if (p.r > 0.16 && Math.random() < dt * 14) this.staub.puff(f.x + p.x, f.y + p.y, p.vx * 0.2, p.vy * 0.2, p.r * 0.7, 0.6, felsStaub(c.fels), 0.24); continue;
       }
       if (!s.mesh) continue; const q = p.t / p.d; p.vx += (-p.x * 9 * q - p.vx * 2.2) * dt; p.vy += (-p.y * 9 * q - p.vy * 2.2) * dt; p.x += p.vx * dt; p.y += p.vy * dt;

@@ -11,7 +11,7 @@ export class Sound {
   private noise!: AudioBuffer;
   private vs = 0.8; private vm = 0.6;
   private key = 0; private scale = 0; private layer = 0; private st = 0;
-  private lastNote = 0; private voices = 0; private rieseln!: GainNode; private rieselF!: BiquadFilterNode; private dicht = 0; private dichtT = 0;
+  private lastNote = 0; private besT = -9; private voices = 0; private rieseln!: GainNode; private rieselF!: BiquadFilterNode; private dicht = 0; private dichtT = 0;
   private next = 0; private step = 0; private timer = 0; energy = 0;
 
   /** Erst nach einer Berührung erlaubt */
@@ -42,7 +42,7 @@ export class Sound {
   private deg(d: number): number { const S = SCALES[this.scale]!; return S[((d % 5) + 5) % 5]! + 12 * Math.floor(d / 5); }
 
   private tone(out: AudioNode, f: number, t: number, dur: number, vol: number, type: OscillatorType = 'sine', o: { to?: number; fm?: number; ratio?: number; pan?: number; att?: number; lp?: number } = {}): void {
-    const c = this.c!; if (this.voices > 36) return;
+    const c = this.c!; const m = out === this.mus; if (!m && this.voices > 36) return; // Musik zählt nicht mit, sonst fehlen großen Momenten Töne
     const os = c.createOscillator(), g = c.createGain(); os.type = type; os.frequency.setValueAtTime(f, t); if (o.to) os.frequency.exponentialRampToValueAtTime(o.to, t + dur * 0.8);
     const att = o.att ?? 0.004;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0001, t + att + dur);
@@ -51,7 +51,7 @@ export class Sound {
     if (o.lp) { const l = c.createBiquadFilter(); l.type = 'lowpass'; l.frequency.value = o.lp; last.connect(l); last = l; }
     last.connect(g); last = g;
     if (o.pan) { const p = c.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, o.pan)); last.connect(p); last = p; }
-    last.connect(out); this.voices++; os.onended = () => { this.voices--; last.disconnect(); };
+    last.connect(out); if (!m) this.voices++; os.onended = () => { if (!m) this.voices--; last.disconnect(); };
     os.start(t); os.stop(t + att + dur + 0.05);
   }
   private hiss(t: number, dur: number, vol: number, f0: number, f1: number, q = 1, type: BiquadFilterType = 'bandpass', out: AudioNode = this.sfx): void {
@@ -69,7 +69,7 @@ export class Sound {
   /** Größe: je mächtiger, desto tiefer und schwerer */
   fundGroesse(g: number): void { const c = this.on; if (!c) return; const t = c.currentTime, f = [520, 300, 210, 140, 92, 58][g]!; this.tone(this.sfx, f * 1.6, t, 0.25 + 0.16 * g, 0.18 + 0.05 * g, 'sine', { to: f }); if (g > 2) { this.hiss(t, 0.3 + 0.12 * g, 0.12, 900, 90, 0.7, 'lowpass'); this.tone(this.sfx, f / 2, t + 0.03, 0.6 + 0.2 * g, 0.3, 'sine', { to: f / 2.6 }); } if (g === 0) this.tone(this.sfx, 1320, t + 0.07, 0.2, 0.09, 'sine', { to: 1760 }); }
   /** Welt: Akkordbrechung, je seltener desto länger und höher */
-  fundWelt(r: number): void { const c = this.on; if (!c) return; const t = c.currentTime, n = 3 + r * 2; for (let i = 0; i < n; i++) { const f = this.hz(this.deg([5, 7, 9, 10, 12, 14, 15, 17, 19, 20, 22, 24, 25, 27, 29][i]!)); this.tone(this.sfx, f > 2200 ? f / 2 : f, t + i * (0.055 - r * 0.002), 0.5 + 0.18 * r, 0.1, 'sine', { fm: 0.9, ratio: 2, pan: Math.sin(i * 1.9) * 0.5 }); } if (r >= 3) for (const k of [0, 2, 4, 7]) this.tone(this.sfx, this.hz(this.deg(k)), t + 0.1, 1.6 + 0.4 * r, 0.07, 'sawtooth', { att: 0.12, lp: 1100 + 300 * r }); }
+  fundWelt(r: number): void { const c = this.on; if (!c) return; const t = c.currentTime, n = 3 + r * 2; for (let i = 0; i < n; i++) { const f = this.hz(this.deg([5, 7, 9, 10, 12, 14, 15, 17, 19, 20, 22, 24, 25, 27, 29][i]!)); this.tone(this.sfx, f > 2200 ? f / 2 : f, t + i * (0.09 - r * 0.004), 0.7 + 0.18 * r, 0.08, 'sine', { att: 0.05, pan: Math.sin(i * 1.9) * 0.5 }); } if (r >= 3) for (const k of [0, 2, 4, 7]) this.tone(this.sfx, this.hz(this.deg(k)), t + 0.1, 1.6 + 0.4 * r, 0.07, 'sawtooth', { att: 0.12, lp: 1100 + 300 * r }); }
   /** jede Mutation hat ihren eigenen Klang */
   mutation(id: number): void {
     const c = this.on; if (!c) return; const t = c.currentTime, S = this.sfx, T = (f: number, d: number, dur: number, v: number, ty: OscillatorType = 'sine', o: Parameters<Sound['tone']>[6] = {}): void => this.tone(S, f, t + d, dur, v, ty, o), h = (d: number): number => this.hz(this.deg(d));
@@ -101,7 +101,7 @@ export class Sound {
     const c = this.on; if (!c) return; const t = c.currentTime, S = this.sfx;
     this.dicht = Math.min(1, this.dicht * Math.exp(-(t - this.dichtT) * 2.6) + 0.1 + 0.05 * k); this.dichtT = t;
     const g = this.rieseln.gain, laut = 0.16 * Math.max(0, this.dicht - 0.25); g.cancelScheduledValues(t); g.setTargetAtTime(laut, t, 0.05); g.setTargetAtTime(0, t + 0.16, 0.28); this.rieselF.frequency.setTargetAtTime(420 + 800 * this.dicht, t, 0.12);
-    if (special) [0, 4].forEach((d, i) => this.tone(S, this.hz(this.deg(5 + d)), t + i * 0.12, 1.3, 0.07, 'sine', { att: 0.02, pan: i * 0.4 - 0.2 }));
+    if (special && t - this.besT > 1.5) { this.besT = t; [0, 4].forEach((d, i) => this.tone(S, this.hz(this.deg(5 + d)), t + i * 0.12, 1.3, 0.07, 'sine', { att: 0.02, pan: i * 0.4 - 0.2 })); }
     // je dichter, desto seltener ein einzelnes Plopp und desto leiser
     if (k < 2 && t - this.lastNote < 0.075 + 0.13 * this.dicht) return; this.lastNote = t;
     const f = (k ? 205 : 262) * (0.9 + 0.2 * Math.random()) * (1 + Math.min(0.22, heat * 0.004)), v = (k ? 0.24 : 0.17) * (1 - 0.45 * this.dicht);

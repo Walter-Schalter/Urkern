@@ -15,7 +15,7 @@ import url from './tex/gestein.webp?url';
 const STOFF = { chondrit: 0, kruste: 1, basalt: 2, glut: 3, eisen: 4, eis: 5, amethyst: 6, regolith: 7, bruch: 8 } as const;
 type Stoff = keyof typeof STOFF;
 /** Rauheit, Metall, Relief, Helligkeit */
-const EIG: Record<Stoff, [number, number, number, number]> = { chondrit: [0.82, 0, 0.7, 1], kruste: [0.55, 0.08, 1, 1], basalt: [0.88, 0, 1.15, 1.1], glut: [0.86, 0, 1.1, 1.2], eisen: [0.34, 0.9, 0.55, 1.1], eis: [0.14, 0, 0.5, 0.7], amethyst: [0.12, 0, 0.6, 1], regolith: [0.95, 0, 0.5, 0.95], bruch: [0.8, 0, 1, 1] };
+const EIG: Record<Stoff, [number, number, number, number]> = { chondrit: [0.82, 0, 0.7, 1], kruste: [0.55, 0.08, 1, 1], basalt: [0.88, 0, 1.15, 1.1], glut: [0.86, 0, 1.1, 1.2], eisen: [0.34, 0.9, 0.55, 1.1], eis: [0.16, 0, 0.7, 0.42], amethyst: [0.12, 0, 0.6, 1], regolith: [0.95, 0, 0.5, 0.95], bruch: [0.8, 0, 1, 1] };
 const N = Object.keys(STOFF).length;
 const grau = (): THREE.DataArrayTexture => { const t = new THREE.DataArrayTexture(new Uint8Array(4 * N).fill(110), 1, 1, N); t.needsUpdate = true; return t; };
 const TEX = { value: grau() };
@@ -26,9 +26,10 @@ let geladen = false;
  * Ein Zugriff soll Farbe und Relief liefern: Die Farben einer Kachel liegen fast in einer Ebene, also reichen zwei Zahlen dafür.
  * Rot und Grün tragen sie, Blau und Alpha die Steigung der Oberfläche.
  */
-function umrechnen(d: Uint8ClampedArray, s: number): Uint8Array<ArrayBuffer> {
+async function umrechnen(d: Uint8ClampedArray, s: number): Promise<Uint8Array<ArrayBuffer>> {
   const o = new Uint8Array(d.length), n = s * s, L = new Float32Array(n);
   for (let l = 0; l < N; l++) {
+    await new Promise((r) => setTimeout(r, 0)); // je Kachel eine Pause, sonst steht der Start
     const b = l * n * 4, m = [0, 0, 0], C = [0, 0, 0, 0, 0, 0, 0, 0, 0]; let z = 0;
     for (let i = b; i < b + n * 4; i += 68) { m[0]! += d[i]!; m[1]! += d[i + 1]!; m[2]! += d[i + 2]!; z++; } for (let k = 0; k < 3; k++) m[k]! /= z;
     for (let i = b; i < b + n * 4; i += 68) for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) C[j * 3 + k]! += (d[i + j]! - m[j]!) * (d[i + k]! - m[k]!) / z;
@@ -44,9 +45,9 @@ export async function ladeGestein(r: THREE.WebGLRenderer): Promise<void> {
   if (geladen) return; geladen = true;
   try {
     const b = await createImageBitmap(await (await fetch(url)).blob()), s = b.width, c = document.createElement('canvas'); c.width = s; c.height = b.height; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(b, 0, 0);
-    const t = new THREE.DataArrayTexture(umrechnen(x.getImageData(0, 0, s, s * N).data, s), s, s, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 1; t.needsUpdate = true;
+    const t = new THREE.DataArrayTexture(await umrechnen(x.getImageData(0, 0, s, s * N).data, s), s, s, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 1; t.needsUpdate = true;
     r.initTexture(t); TEX.value.dispose(); TEX.value = t; b.close();
-  } catch { geladen = false; }
+  } catch { geladen = false; setTimeout(() => void ladeGestein(r), 20000); }
 }
 
 // ---- Formen
@@ -65,8 +66,8 @@ function form(art: Art, seed: number): R {
   const mulden = (n: number, a: number, b: number, t: number, rand: number): number[][] => Array.from({ length: n }, () => { const d = dir(), r = a + (b - a) * g.next() ** 2; return [d.x, d.y, d.z, r, r * t, r * rand, Math.cos(Math.min(3, r * 1.5))]; });
   let E: number[] = [], M: number[][] = [], K: number[][] = [], rauh = 0.035, wo = 0.06, rund = 26;
   if (art === 'bruch') { E = ebenen(13, 0.72, 1); M = mulden(3, 0.3, 0.6, 0.16, 0); }
-  else if (art === 'splitter') { E = ebenen(11, 0.75, 1, 1.5, 0.62, 0.5); rund = 40; }
-  else if (art === 'platte') { E = ebenen(12, 0.8, 1, 1.15, 0.95, 0.42); M = mulden(2, 0.3, 0.5, 0.12, 0); }
+  else if (art === 'splitter') { E = ebenen(11, 0.75, 1, 1.5, 0.62, 0.5); rund = 40; rauh = 0.07; }
+  else if (art === 'platte') { E = ebenen(12, 0.8, 1, 1.15, 0.95, 0.42); M = mulden(2, 0.3, 0.5, 0.12, 0); rauh = 0.06; }
   else if (art === 'kruste') { wo = 0.2; M = mulden(16, 0.3, 0.62, 0.2, 0.05); rauh = 0.012; E = ebenen(6, 0.85, 1.1); rund = 9; }
   else if (art === 'eisen') { wo = 0.12; E = ebenen(9, 0.8, 1.02); M = mulden(9, 0.24, 0.5, 0.42, 0.05); rauh = 0.01; rund = 18; }
   else if (art === 'klumpen') { K = Array.from({ length: 9 }, () => { const d = dir().multiplyScalar(g.range(0.42, 0.6)); return [d.x, d.y, d.z, g.range(0.32, 0.5)]; }); rauh = 0.05; }
@@ -156,8 +157,9 @@ const FRAG = (kern: boolean, hits: string): string => /* glsl */ `
   float ggx(float nh,float a){ float k=nh*nh*(a*a-1.)+1.; return a*a/(3.1416*k*k); }
   void main(){ float s=vF.w; vec3 N=normalize(vN),w=max(pow(abs(vG),vec3(5.))-.02,0.); w/=w.x+w.y+w.z+1e-5;
     // kleine Stücke zeigen einen größeren Ausschnitt, sonst verschwimmt das Muster zu Grau
-    float fein=${kern ? '.42' : '(mix(.2,.36,smoothstep(.2,1.2,vS))+.3*smoothstep(1.4,3.,vS))*(.8+.45*fract(s*9.7))'}; vec3 p=vP*fein+s*vec3(3.7,9.1,5.3);
+    float fein=${kern ? '.42' : '(mix(.2,.36,smoothstep(.2,1.2,vS))+.6*smoothstep(1.4,3.,vS))*(.8+.45*fract(s*9.7))'}; vec3 p=vP*fein+s*vec3(3.7,9.1,5.3);
     vec3 px=dFdx(p),py=dFdy(p); float g0=(n3(vP*1.9+s*31.)*.7+n3(vP*5.3+s*17.)*.3)*.84+.06; // erst die grobe Verteilung: meist reicht ein Stoff
+    ${kern ? 'g0-=clamp(vH*5.,-.42,.12);' : ''} // beim Kern sitzt die Glut in den Spalten
     vec3 A=vec3(.5),B=A,gA=vec3(0.),gB=gA; if(vI.x-g0<.14) A=tri(p,px,py,w,vF.y,gA); if(vI.x-g0>-.14){ B=tri(p.yzx*1.13+.5,px.yzx*1.13,py.yzx*1.13,w.yzx,vF.z,gB); gB=gB.zxy; } float hA=dot(A,vec3(.3,.59,.11)),hB=dot(B,vec3(.3,.59,.11));
     // Grenze der beiden Stoffe folgt ihrem Relief, wie abgeplatzte Kruste
     float k=smoothstep(-.035,.035,vI.x-g0-(hA-hB)*.1);
@@ -166,13 +168,15 @@ const FRAG = (kern: boolean, hits: string): string => /* glsl */ `
     float riss=smoothstep(.16,.62,roh.r-roh.b)*glutS; vec3 alb=mix(roh,vec3(.05,.03,.03),riss); alb=pow(alb,vec3(2.2))*vT*vT*e.w*1.25*(1.-1.6*k*(1.-k));
     // Relief aus der Kachel; Mipmaps mitteln die Steigung mit, darum flimmert in der Ferne nichts
     vec3 nO=normalize(vG),g=mix(gA,gB,k)*e.z*(1.-riss*.7); vec3 n=normalize(vM*normalize(nO-(g-nO*dot(g,nO))*3.));
+    ${kern ? '' : `// frischer Bruch: eine Seite ist heller und rau
+    float fr=smoothstep(.5,.58,dot(nO,normalize(fract(s*vec3(91.7,37.3,63.1))-.5))+(H-.45)*.5)*(1.-glutS); alb=mix(alb,alb*1.5+.035,fr*.75*(1.-min(1.,alb.g*2.))); e.x=mix(e.x,.92,fr);`}
     // Kanten sind abgewetzt und heller, in Kehlen liegt Schmutz
     float kan=smoothstep(.02,.12,vH),keh=smoothstep(.0,-.12,vH); alb*=1.+.55*kan-.5*keh; float ao=(1.-.6*keh)*(.45+.55*smoothstep(.08,.42,H));
     vec3 L=normalize(vec3(-.62,.62,.42)),V=normalize(cameraPosition-vW); float nv=max(dot(n,V),.02),nl=max(dot(n,L),0.)*smoothstep(-.02,.12,dot(N,L));
     // Der Kern wirft einen Schatten auf alles hinter ihm
     vec3 zc=uCore-vW; ${kern ? 'float sch=1.;' : 'float tl=dot(zc,L); float dl=length(zc-L*tl); float sch=1.-.85*smoothstep(1.5,.95,dl)*step(0.,tl);'}
     vec3 f0=mix(vec3(.04),alb*1.6,e.y),dif=alb*(1.-e.y); float a=e.x*e.x*(.75+.5*H); vec3 hv=normalize(L+V); float nh=max(dot(n,hv),0.); vec3 F=f0+(1.-f0)*pow(1.-max(dot(hv,V),0.),5.);
-    vec3 son=vec3(1.,.93,.82)*4.2*sch; vec3 c=(dif+F*min(ggx(nh,max(a,.05)),14.)*.28)*son*nl;
+    vec3 son=vec3(1.,.93,.82)*4.2*sch; vec3 c=(dif+F*min(ggx(nh,max(a,.05)),mix(14.,6.,e.y))*.28)*son*nl;
     // Umgebung: fast schwarz, ein Hauch vom Himmel, unten Widerschein der Glut
     vec3 R=reflect(-V,n); vec3 him=pow(mix(uDeep*.8+.01,uRim*.42,smoothstep(-.6,.9,R.x*-.4+R.y*.55+R.z*.2)),vec3(1.6)); vec3 hu=pow(uFog,vec3(1.7))*.5*(.6-.4*n.y)+vec3(.010,.013,.02)*(1.+n.y);
     c+=dif*hu*ao*1.5; vec3 Fe=f0+(max(vec3(1.-e.x),f0)-f0)*pow(1.-nv,4.); c+=Fe*him*ao*mix(1.,5.,e.y)+Fe*vec3(1.,.92,.8)*smoothstep(.72,.96,dot(R,L))*(1.-e.x)*1.4*sch;
@@ -219,7 +223,16 @@ export function felsKern(f: R, detail: number, a: Stoff, b: Stoff, misch: number
 }
 /** Treffer auf echtem Gestein: rußiger, unregelmäßiger Fleck, dessen Mitte weiß bis dunkelrot auskühlt */
 export const FELSTREFFER = `uniform vec4 uHit[5]; uniform vec4 uHitC[5];
-  vec3 hits(vec3 b,vec3 wn){ for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>2.2) continue; float k=uHitC[i].w, g=length(wn-normalize(uHit[i].xyz)), R=.07+.36*k; if(g>R*2.) continue;
-    float w=n3(wn*7.+float(i)*9.)*.65+n3(wn*19.+float(i)*5.)*.35, q=g/R+(w-.5)*1.5; float fl=1.-smoothstep(.35,1.15,q), T=fl*exp(-a*2.1)*(.75+.7*w); b*=1.-.55*(1.-smoothstep(.6,1.5,q))*(1.-smoothstep(1.,2.2,a));
+  vec3 hits(vec3 b,vec3 wn){ for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>5.) continue; float k=uHitC[i].w, g=length(wn-normalize(uHit[i].xyz)), R=.07+.36*k; if(g>R*2.) continue;
+    float w=n3(wn*7.+float(i)*9.)*.65+n3(wn*19.+float(i)*5.)*.35, q=g/R+(w-.5)*1.5; float fl=1.-smoothstep(.35,1.15,q), T=fl*exp(-a*2.1)*(.75+.7*w); b*=1.-.55*(1.-smoothstep(.6,1.5,q))*(1.-smoothstep(2.5,5.,a));
     b+=vec3(1.5,.36,.05)*T*T*1.25+vec3(.5,.42,.2)*pow(T,5.)+vec3(1.,.85,.6)*fl*exp(-a*24.)*(.4+k); } return b; }`;
-export const kernForm = (art: Art, seed: number): R => form(art, seed);
+/** Kern: grobe Bruchflächen und ein paar echte Spalten, in denen die Glut sitzt */
+export function kernForm(art: Art, seed: number): R {
+  const f = form(art, seed), g = new Rng(seed * 311 + 5), nz = vnoise(seed + 90), d = (): THREE.Vector3 => new V(g.range(-1, 1), g.range(-1, 1), g.range(-1, 1)).normalize();
+  const E = Array.from({ length: 11 }, () => ({ d: d(), h: g.range(0.8, 0.98) })), S = Array.from({ length: 5 }, () => ({ d: d(), m: d(), b: g.range(0.055, 0.085), t: g.range(0.13, 0.2) }));
+  return (x, y, z) => {
+    let r = 0.55 * f(x, y, z) + 0.45; for (const e of E) { const c = x * e.d.x + y * e.d.y + z * e.d.z; if (c > 0.3) { const q = e.h / c; r = Math.min(r, q + 0.02 * nz(x * 5, y * 5, z * 5)); } }
+    for (const s of S) { const q = x * s.d.x + y * s.d.y + z * s.d.z + 0.16 * nz(x * 2.3 + s.b * 99, y * 2.3, z * 2.3) + 0.05 * nz(x * 7, y * 7, z * 7), l = x * s.m.x + y * s.m.y + z * s.m.z; r -= s.t * Math.exp(-((q / s.b) ** 2)) * Math.max(0, Math.min(1, (l + 0.25) * 2.5)); }
+    return r + 0.02 * nz(x * 8, y * 8, z * 8) + 0.012 * nz(x * 16, y * 16, z * 16);
+  };
+}

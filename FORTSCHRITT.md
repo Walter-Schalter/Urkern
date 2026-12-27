@@ -15,6 +15,13 @@
 - Phase 3, Teil 2: 240 Welten aus 22 Familien, davon 22 geheim, von fünf Unteragenten gebaut, in Übersichtsbildern angesehen. Zu Ähnliches wurde ersetzt (6) oder gestrichen (2). Die Familien tauchen zwischen Kiesel und Sonnensystem nach und nach auf. Schnellöffnen hält nur noch bei Seltenem, die Fundliste scrollt
 - Phase 4: Urknall mit Vorschau, Mitnahme von Welten, Film (Kollaps, Stille, Knall) und Klang; Sternenhimmel mit 83 Sternen in 9 Sternbildern, 64 davon ändern Regeln; Automatik nur nach Einschalten; Stufen bis Sonnensystem und weiter neu geeicht; Simulation über 90 Tage mit harten Zielen
 
+- Verbesserungsrunde A abgeschlossen (eine Prüfrunde, vier echte Fehler behoben, die drei schwächsten Stellen verbessert):
+  - **Hakeln:** Die Trefferbremse griff bei Dauerserie auf 40 bis 54 von 900 Bildern, jetzt 0 (nur noch bei Großem, höchstens alle 8 s). Dazu zwei weitere Ursachen gefunden: Die nächste Stufe wurde in einem einzigen Bild gebaut (135 ms), jetzt in Häppchen (längstes 33 ms), und der Aufstieg wartet kurz, bis sie fertig ist. Alle Effekte werden beim Start übersetzt. Einzelne lange Bilder senken die Grafikstufe schneller
+  - **Klang:** Plopp und Rieseln statt Klimpern, Anteil hoher Töne von 28,7 % auf 3,0 %, Musik als ruhige Flächen, Weltfund weicher
+  - **Meteorit:** echtes Gestein aus `vorlagen/materialien.jpg` auf 48 erzeugten Formen, neuer Kern mit glühenden Spalten, hartes Licht, Splitter und Staub statt Ringe und Gummi. Regeln in `STIL.md` („Echt“), Bilder `screenshots/meteorit-vorher.png`, `-nachher.png`, `-einschlag.png`
+  - Gemessen (Software-Grafik): 44 Zeichenaufrufe (vorher 51 bis 54), höchstens 159 000 Dreiecke (vorher bis 187 000, Ziel 150 000), 12 Texturen, 604 KB neue Bilddaten. **Nur auf dem Handy prüfbar:** Bildrate, Wärme, ob das Hakeln wirklich weg ist, und wie der Klang über den Lautsprecher wirkt. Die Bildtexturen kosten in der Software-Grafik mehr Zeit als der alte Look
+  - Bot: Wischt im Test jetzt im Tempo eines Daumens. Der gelegentlich rote Punkt „Karte findet zurück“ lag daran, nicht am Spiel
+
 ## Simulation, Stand Phase 4 (`npm run sim`, 90 Tage, alle Ziele eingehalten)
 
 | | Fast nur AFK | 1 Stunde pro Tag | Sehr intensiv |
@@ -78,7 +85,7 @@ Drei Tage ohne Urknall:
 Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,8- bis 1,25-fach, mit den Testaufbauten auf den Stufen 2, 5, 7, 8 und 9 gemessen 0,81- bis 1,22-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist, und eine eben erst betretene Stufe zieht nicht durch Abwesenheit vorbei. Beide Wege im Skilltree lohnen sich, geprüft über ganze Tage: der Jäger bei langem Spielen am Stück, der Träumer, wenn das Spiel meist zu ist (auch bei 1 Stunde pro Tag).
 
 ## Offen
-1. Prüftor Phase 4: Runde 1 nicht bestanden, alle gemeldeten Fehler behoben (Rat zum Urknall, Reife des ersten Urknalls, Gedächtnis und Wege, alte Stände ab Stufe 8, doppelte Nebel, Doppeltipp, Prallfeder, Sterne der Ruhe, kleine Handys, Chancenliste, Schalter nach dem Kauf, fehlende Tests), Runde 2 wurde nicht mehr gemacht. **Zurzeit laufen die Verbesserungsrunden A, B und C aus `PLAN.md` §11, als Nächstes Runde A.** Phasen 5 bis 7 ruhen, bis Leon sie wieder will. Vor Phase 5 fehlt noch Prüfrunde 2 der Phase 4. Dafür vorgemerkt: geheime Mutationen, `GEHEIM-NICHT-LESEN.md`, weitere Sterne für Ereignisse und Bewohner
+1. Prüftor Phase 4: Runde 1 nicht bestanden, alle gemeldeten Fehler behoben (Rat zum Urknall, Reife des ersten Urknalls, Gedächtnis und Wege, alte Stände ab Stufe 8, doppelte Nebel, Doppeltipp, Prallfeder, Sterne der Ruhe, kleine Handys, Chancenliste, Schalter nach dem Kauf, fehlende Tests), Runde 2 wurde nicht mehr gemacht. **Zurzeit laufen die Verbesserungsrunden A, B und C aus `PLAN.md` §11, Runde A ist fertig, als Nächstes Runde B (der Rausch).** Phasen 5 bis 7 ruhen, bis Leon sie wieder will. Vor Phase 5 fehlt noch Prüfrunde 2 der Phase 4. Dafür vorgemerkt: geheime Mutationen, `GEHEIM-NICHT-LESEN.md`, weitere Sterne für Ereignisse und Bewohner
 2. Phasen 5 bis 7 laut `BAUPLAN.md`
 
 Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Fehlern.
@@ -92,6 +99,7 @@ Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Feh
 - Das Feld gegen die Formel (`Game.expected()`) prüfen Tests: Wer am Feld etwas ändert, misst mit `src/sim/fieldbot.ts` nach.
 
 ## Kleinigkeiten (gesammelt, nicht dringend)
+- Aus Runde A: Nebel und Weltkeim leuchten beim Meteoriten noch im alten bunten Stil; beim Aufstieg zum Asteroiden stecken alter und neuer Kern kurz ineinander und der Stil springt (beides Runde C); Umrisse großer Brocken zeigen aus der Nähe gerade Strecken; einige Mutationsklänge klimpern noch bewusst als Besonderes
 - Aus der Prüfung von Phase 4: „Wechselspiel“ bringt mit drei Wegen nichts mehr, „Ansteckung“ erreicht nur einfache Mutationen, laufendes „Morgenlicht“ wird nicht angezeigt, „Nachklang“ vergisst den Höchststand beim Neuladen
 - Urknall-Dialog: nur die 24 stärksten Welten wählbar, von einem Stapel nur ein Stück
 - „Ein neuer Himmel“ entfällt, wenn man im ersten Urknall-Film neu lädt

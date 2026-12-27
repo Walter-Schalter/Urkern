@@ -111,7 +111,7 @@ export class App {
 
   /** Spiel mit einem Zustand starten */
   private begin(s: State): void {
-    this.game = new Game(s); this.birg(); this.besserS = this.umlaufS = -1; this.field = new Field(new Rng(this.game.rng.next() * 2 ** 32));
+    this.ruhBis = performance.now() + 5000; this.game = new Game(s); this.birg(); this.besserS = this.umlaufS = -1; this.field = new Field(new Rng(this.game.rng.next() * 2 ** 32));
     this.applySettings();
     const away = elapsed(s.seen, this.now()); s.seen = this.now();
     const rep = this.game.offline(away); this.game.drain();
@@ -134,7 +134,7 @@ export class App {
   }
   /** nächste bekannte Stufe, die auf das Ende des laufenden Zooms wartet */
   private warte = -1; private warteNeu = false; private warteT = 0;
-  private showStage(n: number): void { this.view.setStage(n, false); this.hud.theme(n); this.sound.setStage(n); }
+  private showStage(n: number): void { this.warte = -1; this.warteNeu = false; this.view.setStage(n, false); this.hud.theme(n); this.sound.setStage(n); }
 
   // ---- Speichern
   saveText(): string { const s = this.game.s; s.seen = this.now(); s.rng = this.game.rng.s; return serialize(s); }
@@ -284,7 +284,7 @@ export class App {
   step(dt: number): void {
     const g = this.game, f = this.field, open = current() !== null || !this.started; if (!open && this.keime > 0) { this.keime--; this.keimGefangen(); }
     if (this.warte >= 0) {
-      if (!this.view.zooming) { this.view.prepare(this.warte); this.warteT += dt; if (this.view.bereit(this.warte) || this.warteT > 1.5) this.ascend(this.warte, !this.warteNeu, !this.warteNeu); }
+      if (!this.view.zooming) { this.view.prepare(this.warte); this.warteT += dt; if (this.view.bereit(this.warte) || this.warteT > 3) this.ascend(this.warte, !this.warteNeu, !this.warteNeu); }
     } else if (g.progress() > 0.6) this.view.prepare(g.s.stage + 1);
     this.view.covered = open; this.view.verdeckt = !!current()?.root.classList.contains('voll'); this.film?.(dt); this.hud.versteck(this.view.buehne.an || this.view.urknall.an); if (this.umlaufS !== g.stand && !this.view.buehne.an && !this.view.urknall.an) this.umlaufNeu();
     const p = g.fieldParams(); this.slow = Math.max(0, this.slow - dt);
@@ -302,7 +302,7 @@ export class App {
     this.saveT += dt; if (this.saveT > 10) { this.saveT = 0; void this.save(); }
   }
   private measure(dt: number): void {
-    if (this.game.s.set.gfx !== 'auto' || dt > 0.5) return;
+    if (this.game.s.set.gfx !== 'auto' || dt > 0.5 || performance.now() < this.ruhBis) return; // der Start selbst zählt nicht
     if (this.view.zooming || current() || this.film) { this.ft = this.fn = this.lang = 0; return; } // Aufstieg und Menüs zählen nicht
     // einzelne lange Bilder: drei in zehn Sekunden reichen, ein Ausrutscher nicht
     if (dt > 0.065) { const n = performance.now(); if (n - this.langT > 10000) { this.langT = n; this.lang = 0; } if (++this.lang >= 3) { this.lang = 0; this.senke(); } return; }
@@ -310,7 +310,7 @@ export class App {
     const avg = this.ft / this.fn; this.ft = this.fn = 0;
     if (avg > 1 / 32) this.senke(); else if (avg > 1 / 48) { if (++this.slowRuns >= 2) this.senke(); } else this.slowRuns = 0;
   }
-  private lang = 0; private langT = 0;
+  private lang = 0; private langT = 0; private ruhBis = 0;
   /** Eine Grafikstufe tiefer; gilt eine Woche, damit nicht jeder Start wieder mit Ruckeln beginnt */
   private senke(): void {
     this.slowRuns = 0; if (this.autoQ === 'niedrig') return; this.autoQ = this.autoQ === 'hoch' ? 'mittel' : 'niedrig'; this.applySettings();

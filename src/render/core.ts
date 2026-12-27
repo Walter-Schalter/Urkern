@@ -204,7 +204,7 @@ export class CoreView extends THREE.Group {
   }
   b_meteorit(A: string, B: string, C: string): void {
     // Ein echter Brocken: Schmelzkruste mit Daumenmulden, darunter Glut in den Rissen. Er rollt träge und bekommt bei Treffern Drall.
-    const m = felsKern(kernForm('kruste', 2), 25, 'glut', 'kruste', 0.48, '#968a86', FELSTREFFER); this.shape.add(m); this.stein = m;
+    const m = felsKern(kernForm('kruste', 2), 27, 'glut', 'kruste', 0.72, '#968a86', FELSTREFFER); this.shape.add(m); this.stein = m;
     const c = corona(C, B), k = (c.material as THREE.ShaderMaterial).uniforms.k!; c.scale.setScalar(2.2); this.add(c);
     this.ups.push((_t, _dt, e) => { k.value = 0.1 + 0.14 * e + 0.12 * this.hit; (m.material.uniforms.kI!.value as THREE.Vector4).y = Math.min(1.15, 0.8 + 0.4 * e + 0.3 * this.hit); });
     this.shape.add(points(26, (i, v, k) => { v.setFromSphericalCoords(1.1 + 0.45 * ((i * 0.37) % 1), i * 2.4, i * 1.1); k.set(i % 3 ? B : C); return 0.05 + 0.08 * ((i * 0.61) % 1); }, 0.5));

@@ -107,7 +107,7 @@ export class View {
   prepare(n: number): void {
     if (this.nextCore?.n === n || this.zoomT < 1) return;
     if (this.vor !== n) { this.vor = n; this.vorL = this.items.formen(n); return; }
-    if (this.vorL.length) { this.vorL.pop()!(); return; }
+    if (this.vorL.length) { const t = performance.now(); do this.vorL.pop()!(); while (this.vorL.length && performance.now() - t < 3); return; }
     if (this.nextCore) { this.nextCore.free(); this.nextCore = null; return; }
     const c = this.nextCore = new CoreView(n); // die Übersetzung folgt in eigenen Bildern
     setTimeout(() => { if (this.nextCore !== c) return; void this.renderer.compileAsync(c, this.cam, this.scene); setTimeout(() => { if (this.nextCore === c) this.back.prepare(this.renderer, n); }, 60); }, 60);
@@ -145,32 +145,41 @@ export class View {
       if (big >= 3) this.addShake(0.1);
     } else if (e.t === 'bounce' || e.t === 'crack') {
       const x = f.x + e.nx * f.r, y = f.y + e.ny * f.r;
+      const st = this.items.sorte(e.it);
+      if (st) { this.wolke(x, y, e.t === 'crack' ? 9 : 5, e.t === 'crack' ? 0.3 : 0.2, 1.3, felsStaub(st), n); if (e.t === 'crack') this.items.splitter(e.it, f, 4); this.parts.burst(x, y, Math.round(5 * n), 2.4, 0.07, 0.4, col('#ff9a48'), col('#ffd9a8')); this.pv -= 1.4; if (e.t === 'crack') this.addShake(0.14); return; }
       this.rings.ping(x, y, 0.1, e.t === 'crack' ? 1.4 : 0.9, 0.4, this.accent, 0.12);
       this.parts.burst(x, y, Math.round((e.t === 'crack' ? 14 : 6) * n), 2.6, 0.13, 0.5, this.accent, this.items.color(e.it)); this.pv -= 1.4;
       if (e.t === 'crack') this.addShake(0.14);
     } else if (e.t === 'break') {
+      const st = this.items.sorte(e.it); if (st) { this.wolke(e.it.x, e.it.y, 22, e.it.r * 0.5, 2.6, felsStaub(st), n, e.it.r * 0.6); this.addShake(0.3); return; }
       const c = this.items.color(e.it); this.parts.burst(e.it.x, e.it.y, Math.round(42 * n), 5.5, 0.26, 0.9, c, this.accent);
       this.rings.ping(e.it.x, e.it.y, e.it.r * 0.5, e.it.r * 1.7, 0.5, this.accent, 0.06); this.addShake(0.3);
-    } else if (e.t === 'dash') { this.rings.ping(f.x, f.y, f.r, f.r * 3, 0.45, this.cC, 0.1); this.parts.burst(f.x, f.y, Math.round(18 * n), 3, 0.2, 0.6, this.cC, this.cB); }
+    } else if (e.t === 'dash' && this.echt) { this.wolke(f.x - f.vx * 0.06, f.y - f.vy * 0.06, 14, 0.4, 2.2, '#5c5048', n, f.r); this.parts.burst(f.x, f.y, Math.round(18 * n), 4, 0.07, 0.5, col('#ff9a48'), col('#ffd9a8')); }
+    else if (e.t === 'dash') { this.rings.ping(f.x, f.y, f.r, f.r * 3, 0.45, this.cC, 0.1); this.parts.burst(f.x, f.y, Math.round(18 * n), 3, 0.2, 0.6, this.cC, this.cB); }
     else if (e.t === 'eruption') { for (let i = 0; i < 3; i++) this.rings.ping(f.x, f.y, f.r, 5 + i * 2.5, 0.8 + i * 0.25, i % 2 ? this.cA : this.cB, 0.18, true); this.parts.burst(f.x, f.y, Math.round(90 * n), 11, 0.4, 1.1, this.cA, this.cB); this.addShake(0.5); this.kick(6); }
     else if (e.t === 'birth') { this.rings.ping(e.x, e.y, 0.1, 1.8, 0.7, this.cC, 0.2); this.parts.burst(e.x, e.y, Math.round(24 * n), 2.4, 0.3, 0.9, this.cA, this.cC); }
     else if (e.t === 'chain') { this.rings.ping(f.x, f.y, f.r, 5, 0.7, this.items.color({ sp: '', k: 1, hue: e.hue } as never), 0.12, true); }
     else if (e.t === 'lens' || e.t === 'portal') { this.rings.ping(e.it.x, e.it.y, 0.4, 4, 0.8, this.accent, 0.2); this.parts.burst(e.it.x, e.it.y, Math.round(40 * n), 5, 0.3, 0.9, this.accent, this.cB); }
+  }
+  /** Staubwolke in alle Richtungen */
+  private wolke(x: number, y: number, l: number, r: number, v: number, farbe: string, n: number, weit = 0): void {
+    for (let i = 0, m = Math.round(l * Math.max(0.6, n)); i < m; i++) { const a = Math.random() * 6.283, s = v * (0.2 + Math.random()), q = weit * Math.random(); this.items.staub.puff(x + Math.cos(a) * q, y + Math.sin(a) * q, Math.cos(a) * s, Math.sin(a) * s, r * (0.6 + 0.8 * Math.random()), 0.7 + 0.7 * Math.random(), farbe, 0.32); }
   }
   /** Einschlag von echtem Gestein: kurzer heißer Punkt, Splitter, Staubfächer und ein paar Glutfunken. Keine Ringe, kein Gummi. */
   private einschlag(it: Item, a: number, big: number, f: Field, n: number, staub: string): void {
     const x = f.x + Math.cos(a) * f.r * 0.95, y = f.y + Math.sin(a) * f.r * 0.95, h = this.hitN++ % 5, S = this.items.staub, glut = col('#ff9a48');
     U.uHit.value[h]!.set(Math.cos(a) * 0.85, Math.sin(a) * 0.85, 0.52, this.t); U.uHitC.value[h]!.set(1, 0.5, 0.2, Math.min(1, 0.1 + 0.2 * big) * (this.flashOn ? 1 : 0.5));
     if (this.flashOn) this.core.hit = Math.min(1, this.core.hit + 0.08 + 0.14 * big); this.core.stoss(a, 0.12 + 0.28 * big); this.kick(0.3 + 0.5 * big); this.bvx -= Math.cos(a) * big * 3; this.bvy -= Math.sin(a) * big * 3;
-    if (big >= 1) this.items.splitter(it, f, Math.round((2 + 2.6 * big) * Math.max(0.6, n)));
-    for (let i = 0, l = Math.round((2 + big * 3.4) * Math.max(0.6, n)); i < l; i++) { const b = a + (Math.random() - 0.5) * 2.2, s = (0.5 + 0.8 * big) * (0.3 + Math.random()); S.puff(x, y, Math.cos(b) * s + f.vx * 0.4, Math.sin(b) * s + f.vy * 0.4, (0.13 + 0.1 * big) * (0.6 + Math.random()), 0.7 + 0.5 * big * Math.random(), staub, 0.34); }
+    if (big >= 1) this.items.splitter(it, f, Math.round((3 + 4 * big) * Math.max(0.6, n)));
+    for (let i = 0, l = Math.round((2 + big * 3.4) * Math.max(0.6, n)); i < l; i++) { const b = a + (Math.random() - 0.5) * 1.5, s = (0.9 + 1.7 * big) * (0.25 + Math.random()); S.puff(x, y, Math.cos(b) * s + f.vx * 0.4, Math.sin(b) * s + f.vy * 0.4, (0.16 + 0.17 * big) * (0.5 + Math.random()), 0.8 + 0.6 * big * Math.random(), staub, 0.5); }
     for (let i = 0, l = Math.round((2 + big * 5) * n); i < l; i++) { const b = a + (Math.random() - 0.5) * 2.6, s = (2.5 + 2 * big) * (0.3 + Math.random()); this.parts.emit(x, y, 0.3, Math.cos(b) * s + f.vx * 0.6, Math.sin(b) * s + f.vy * 0.6, Math.random(), 0.25 + 0.5 * Math.random(), 0.05 + 0.05 * Math.random(), glut); }
     if (big >= 3) this.addShake(0.2);
   }
-  goldFx(f: Field): void { const c = col('#ffd54a'); this.parts.burst(f.x, f.y, 26, 5, 0.26, 0.8, c, col('#fff6c0')); this.rings.ping(f.x, f.y, f.r, f.r * 2.8, 0.5, c, 0.14, true); this.kick(3); }
+  goldFx(f: Field): void { const c = col('#ffd54a'); if (this.echt) { this.parts.burst(f.x, f.y, 40, 6, 0.09, 0.7, c, col('#fff6c0')); this.kick(2); return; } this.parts.burst(f.x, f.y, 26, 5, 0.26, 0.8, c, col('#fff6c0')); this.rings.ping(f.x, f.y, f.r, f.r * 2.8, 0.5, c, 0.14, true); this.kick(3); }
   /** Lichtwelle beim Rang oder Aufstieg */
   celebrate(f: Field, big: number): void {
     const n = Q[this.quality].parts;
+    if (this.echt) { this.wolke(f.x, f.y, 14 + 22 * big, 0.45 + 0.3 * big, 4 + 5 * big, '#6e5c4e', n, f.r); this.parts.burst(f.x, f.y, Math.round((24 + 60 * big) * n), 5 + 5 * big, 0.08, 1 + 0.5 * big, col('#ff9a48'), col('#ffd9a8')); this.kick(2 + 2 * big); if (big >= 1) this.addShake(0.4); return; }
     for (let i = 0; i < 1 + big * 2; i++) this.rings.ping(f.x, f.y, f.r * 0.6, 3 + big * 3 + i * 1.6, 0.8 + i * 0.22, i % 2 ? this.cC : this.accent, 0.1 + 0.04 * big, true);
     this.parts.burst(f.x, f.y, Math.round((30 + 80 * big) * n), 5 + 5 * big, 0.3 + 0.12 * big, 1 + 0.5 * big, this.cC, this.cA);
     this.kick(4 + 4 * big); if (big >= 1) this.addShake(0.4);
