@@ -1,0 +1,45 @@
+import type { App } from '../app';
+import { Decimal, fmt } from '../core/num';
+import { BRANCHES, FX_NAME, FxKey, JUMP, JUMP_LG, MUL, Skill, SKILL, SKILLS } from '../core/data/skills';
+import { stage } from '../core/data/stages';
+import { cls, h, txt } from './dom';
+import { sheet } from './sheet';
+import { TreeMap, TreeNode } from './tree';
+
+const num = (x: number): string => fmt(x, 2);
+const pct = (x: number): string => (x < 0 ? '' : '+') + (Math.round(x * 1000) / 10).toString().replace('.', ',') + ' %';
+export function fxText(k: FxKey, v: number, lvl: number, endless: boolean): string {
+  if (MUL.has(k)) { const l = lvl * Math.log10(v) + (endless && (k === 'kraft' || k === 'materie') ? Math.floor(lvl / JUMP) * JUMP_LG : 0); return `${FX_NAME[k]} ×${l > 6 ? fmt(Decimal.pow(10, l)) : num(10 ** l)}`; }
+  if (k === 'plaetze') return `${FX_NAME[k]} +${v * lvl}`;
+  if (k === 'puls') return lvl ? `Sogpuls alle ${26 - 3 * lvl} s` : 'kein Sogpuls';
+  return `${FX_NAME[k]} ${pct(v * lvl)}`;
+}
+const visible = (k: Skill, app: App): boolean => k.br < 4 || app.game.s.stage >= 3 || app.game.level(k.id) > 0;
+
+export function openSkills(app: App): void {
+  const g = app.game; let sel: Skill | null = null;
+  const sh = sheet(app.ui, 'skills', 'Skilltree', { full: true, onClose: () => { app.panelUpdate = null; } });
+  sh.body.classList.add('baum');
+  const cash = h('b.geld'); sh.root.querySelector('header')!.insertBefore(cash, sh.root.querySelector('.x'));
+  const map = new TreeMap((id) => { sel = SKILL[id]!; map.sel = id; app.sound.tap(); upd(); });
+  const name = h('b'), info = h('span'), eff = h('div.wirkung'), buy = h('button.knopf.stark'), all = h('button.knopf', { onclick: () => { const n = g.buyAll(); if (n) { app.sound.buy(n > 4); app.vibePub(20); upd(); } } }, 'Alles kaufen');
+  const card = h('div.auswahl', null, h('div.kopfz', null, name, info), eff, h('div.reihe', null, all, buy));
+  buy.onclick = () => { if (!sel) return; if (g.buySkill(sel.id)) { app.sound.buy((g.level(sel.id) % JUMP === 0 && sel.max === 0) || !!sel.weg); app.vibePub(18); buy.animate([{ transform: 'scale(1.06)' }, { transform: 'none' }], 160); upd(); } };
+  sh.body.append(map.root, card);
+  const nodes = (): TreeNode[] => SKILLS.filter((k) => visible(k, app)).map((k) => {
+    const st = g.skillState(k), l = g.level(k.id);
+    return { id: k.id, x: k.x, y: k.y, col: k.id === 'ur' ? '#ffffff' : BRANCHES[k.br]!.col, r: k.id === 'ur' ? 34 : k.weg ? 32 : k.max === 0 ? 28 : 24, req: k.req, label: st === 'zu' ? '' : k.name, sub: st === 'zu' ? '' : st === 'voll' ? '✓' : l ? String(l) : st === 'stufe' ? '…' : '',
+      state: st === 'stufe' || st === 'weg' ? 'gesperrt' : st, frac: k.max ? l / k.max : Math.min(1, (l % JUMP) / JUMP + (l ? 0.001 : 0)) };
+  });
+  const upd = (): void => {
+    txt(cash, fmt(g.s.matter) + ' Materie'); map.update(nodes());
+    if (!sel) sel = g.cheapest() ?? SKILL.ur!; const k = sel, l = g.level(k.id), st = g.skillState(k); map.sel = k.id;
+    txt(name, k.name); txt(info, k.max ? `Rang ${l} von ${k.max}` : `Rang ${l}`);
+    const e = Object.entries(k.fx) as [FxKey, number][]; const next = k.max && l >= k.max ? null : l + 1;
+    eff.replaceChildren(h('p', null, k.text), ...e.map(([a, v]) => h('div', null, h('span', null, l ? fxText(a, v, l, k.max === 0) : 'neu'), next ? ' → ' : '', next ? h('b', null, fxText(a, v, next, k.max === 0)) : null)), k.max === 0 && (l + 1) % JUMP === 0 ? h('div', { style: 'color:var(--a)' }, 'Nächster Rang: großer Sprung') : '');
+    buy.disabled = st !== 'kaufbar'; txt(buy, st === 'voll' ? 'Fertig' : st === 'stufe' ? `Ab ${stage(k.stage).name}` : st === 'weg' ? 'Anderer Weg gewählt' : fmt(g.skillCost(k)));
+    cls(all, 'weg', g.s.run.n < 2 && g.s.stats.skills < 25); all.disabled = !SKILLS.some((x) => !(x.weg && !g.level(x.id)) && g.skillState(x) === 'kaufbar');
+  };
+  app.panelUpdate = upd; upd();
+  requestAnimationFrame(() => { const c = sel!; map.center(c.x * 0.6, c.y * 0.6, 0.74); });
+}

@@ -11,6 +11,8 @@ import { Quality, View } from './render/view';
 import { h } from './ui/dom';
 import { Hud } from './ui/hud';
 import { copies, openSettings } from './ui/settings';
+import { openSkills } from './ui/skills';
+import { advice } from './core/goal';
 import { current, sheet } from './ui/sheet';
 
 const STICK = 58;
@@ -32,6 +34,9 @@ export class App {
     const canvas = document.getElementById('welt') as HTMLCanvasElement;
     this.view = new View(canvas);
     this.hud = new Hud(this.ui, () => { this.sound.tap(); openSettings(this); });
+    this.hud.nav([
+      { id: 'skills', icon: 'skill', label: 'Skilltree', open: () => openSkills(this), show: () => this.game.s.stage >= 1, glow: () => { const c = this.game.cheapest(); return !!c && this.game.skillState(c) === 'kaufbar'; } },
+    ], () => { this.sound.tap(); });
     this.bind(canvas);
     addEventListener('resize', () => this.view.resize());
   }
@@ -58,6 +63,9 @@ export class App {
     if (!ok) this.hud.tip('Speichern gesperrt', 'Dieser Browser erlaubt gerade kein Speichern. Sichere über die Einstellungen.');
     void persist();
   }
+  /** offenes Menü auffrischen */
+  panelUpdate: (() => void) | null = null; private panelT = 0;
+  vibePub(ms: number): void { this.vibe(ms); }
   private rescue = false;
   /** Rettung bleibt offen, bis ein Stand geladen oder bewusst neu begonnen wurde */
   rescueAgain(): void { if (this.rescue) setTimeout(() => { if (this.rescue && !current()) void copies(this, true); }, 60); }
@@ -154,10 +162,11 @@ export class App {
       this.view.fx(e, f, this.energy);
       if (e.t === 'absorb') {
         const st = g.s.stats; st.eaten++; st.bestSerie = Math.max(st.bestSerie, f.serieN); if (e.it.sp === 'funkel') st.funkel++;
-        const got = g.gain(e.units), big = e.it.k + (e.it.sp ? 2 : 0);
+        const got = g.eat(e.units, e.it.sp || (e.it.data === 9 ? 'bruch' : ''), e.schatz), big = e.it.k + (e.it.sp ? 2 : 0);
         const [sx, sy] = this.view.screen(e.it.x, e.it.y);
         this.sound.absorb(f.serieN, f.heat, e.it.k, sx / innerWidth * 1.4 - 0.7, e.it.sp === 'funkel');
-        if (big >= 2) { this.hud.gain(sx, sy - 46, '+' + fmt(got.matter), Math.min(2, big - 2)); this.vibe(big >= 3 ? 26 : 16); }
+        if (got.gold) { this.view.goldFx(f); this.sound.absorb(f.serieN, f.heat, 1, 0, true); this.hud.gain(sx, sy - 60, '+' + fmt(got.matter), 1.2); }
+        else if (big >= 2) { this.hud.gain(sx, sy - 46, '+' + fmt(got.matter), Math.min(2, big - 2)); this.vibe(big >= 3 ? 26 : 16); }
         else { this.sum = this.sum.add(got.matter); if (++this.smallV % 4 === 0) this.vibe(11); if (performance.now() - this.sumT > 650) { this.sumT = performance.now(); this.hud.gain(sx, sy - 40, '+' + fmt(this.sum), 0); this.sum = D0; } }
       } else if (e.t === 'perle') { if (e.n <= 0) { this.sound.buy(true); this.vibe([15, 25, 15, 25, 30]); this.hud.note('Ganze Schnur!'); } }
       else if (e.t === 'bounce') { this.sound.bounce(e.force); this.vibe(12); }
@@ -208,6 +217,7 @@ export class App {
     g.tick(dt, f.swing); this.react(g.drain());
     this.energy += (Math.min(1, f.heat / 60) - this.energy) * Math.min(1, dt * 3); this.sound.energy = this.energy;
     this.view.render(f, p, dt, this.energy); this.hud.update(g, dt, f.heat, f.serieBonus(p));
+    this.panelT += dt; if (this.panelT > 0.25) { this.panelT = 0; this.panelUpdate?.(); this.hud.slow(advice(g)); }
     if (inp.on) { this.idleT = Math.min(this.idleT, 0); } else this.idleT += dt;
     this.hud.finger(!open && ((g.s.stats.eaten < 12 && this.idleT > 1.2) || (g.s.tActive < 60 && this.idleT > 12)));
     this.saveT += dt; if (this.saveT > 10) { this.saveT = 0; void this.save(); }

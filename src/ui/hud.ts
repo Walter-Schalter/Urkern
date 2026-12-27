@@ -1,8 +1,11 @@
 import type { Game } from '../core/game';
 import { fmt, fmtMult } from '../core/num';
 import { stage } from '../core/data/stages';
+import type { Advice } from '../core/goal';
+import { goalText } from '../core/goal';
 import { cls, css, h, icon, txt } from './dom';
 
+export interface Nav { id: string; icon: string; label: string; open: () => void; show: () => boolean; glow: () => boolean; count?: () => number }
 export class Hud {
   readonly root: HTMLElement;
   readonly foot = h('div.fuss');
@@ -22,12 +25,24 @@ export class Hud {
       h('button.zahn', { 'aria-label': 'Einstellungen', onclick: onSettings }, icon('zahnrad')), this.sBox, this.fing, this.tipBox, this.up, this.foot, this.titel);
     host.append(this.root);
   }
+  private navs: { n: Nav; b: HTMLElement; c: HTMLElement; on: boolean }[] = []; private rat = h('div.rat');
+  nav(list: Nav[], tap: () => void): void {
+    for (const n of list) { const c = h('span.zahl', { style: 'display:none' }); const b = h('button.rund', { 'aria-label': n.label, style: 'display:none', onclick: () => { tap(); n.open(); } }, icon(n.icon, 28), c); this.navs.push({ n, b, c, on: false }); this.foot.append(b); }
+    this.root.append(this.rat);
+  }
+  /** viermal je Sekunde reicht für Knöpfe und Hinweis */
+  slow(a: Advice): void {
+    for (const v of this.navs) {
+      const on = v.n.show(); if (on !== v.on) { v.on = on; v.b.style.display = on ? '' : 'none'; if (on) v.b.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.18)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 520, easing: 'ease-out' }); }
+      if (!on) continue; cls(v.b, 'neu', v.n.glow()); const c = v.n.count?.() ?? 0; v.c.style.display = c ? '' : 'none'; txt(v.c, c > 999 ? '999+' : String(c));
+    }
+    txt(this.rat, this.tipT > 0 ? '' : a.text);
+  }
   theme(n: number): void { const s = stage(n), r = document.documentElement.style; r.setProperty('--a', s.sky[3]); r.setProperty('--b', s.sky[2]); r.setProperty('--tief', s.sky[0]); }
   update(g: Game, dt: number, heat: number, bonus: number): void {
     const s = g.s;
     txt(this.mat, fmt(s.matter)); txt(this.rate, '+' + fmt(g.matterPerSec(), 1) + ' / s');
-    const nx = stage(s.stage + 1);
-    txt(this.goalA, stage(s.stage).name); txt(this.goalB, 'Ziel: ' + nx.name);
+    txt(this.goalA, stage(s.stage).name); txt(this.goalB, goalText(g));
     const p = g.progress(); this.shown += (p - this.shown) * Math.min(1, dt * 7); if (Math.abs(p - this.shown) > 0.5) this.shown = p;
     css(this.bar, '--p', this.shown.toFixed(3));
     css(this.sBox, '--o', heat > 5 && s.stage >= 1 ? '1' : '0'); css(this.sBox, '--h', Math.min(1, heat / 60).toFixed(2)); txt(this.sN, fmtMult(bonus));

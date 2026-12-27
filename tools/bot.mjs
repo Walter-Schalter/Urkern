@@ -24,6 +24,10 @@ async function spiel() {
   ok('Leistung', perf.calls <= 60 && +perf.logic < 4, `${perf.calls} Zeichenaufrufe, ${perf.tri} Dreiecke, Logik ${perf.logic} ms, Bildaufbau CPU ${perf.cpu} ms (Software-Grafik, Bildrate nicht aussagekräftig)`);
   // Aufstieg, ohne dass dabei Shader übersetzt werden
   const pr0 = await p.evaluate(() => { const u = window.__urkern, g = u.game, f = u.frame; g.s.mass = g.s.mass.constructor.pow(10, u.stageLg(1) - 0.001); u.input = { on: true, dx: 1, dy: 0 }; for (let i = 0; i < 6; i++) u.step(1 / 60); const a = new Set(u.view.renderer.info.programs.map((x) => x.cacheKey)); g.s.mass = g.s.mass.constructor.pow(10, u.stageLg(1) + 0.001); for (let i = 0; i < 30; i++) u.step(1 / 60); return { neu: u.view.renderer.info.programs.filter((x) => !a.has(x.cacheKey)).length, stage: g.s.stage }; }); ok('Kein Übersetzen im Aufstieg', pr0.neu === 0 && pr0.stage === 1, pr0.neu + ' neue Programme'); await drag(p, 4); const s1 = await st(p); ok('Stufenaufstieg im Spiel', s1.stage >= 1);
+  // Skilltree mit echten Tipps
+  await p.evaluate(() => { const g = window.__urkern.game; g.s.matter = g.s.matter.add(20000); }); await p.waitForTimeout(3500);
+  const l0 = await p.evaluate(() => window.__urkern.game.s.stats.skills); await p.locator('.rund').first().tap(); await p.waitForTimeout(500); for (let i = 0; i < 3; i++) { await p.locator('.auswahl .stark').tap(); await p.waitForTimeout(150); }
+  const l1 = await p.evaluate(() => ({ n: window.__urkern.game.s.stats.skills, k: window.__urkern.game.kraftLg() })); ok('Skills kaufen', l1.n > l0 && l1.k > 0, `${l0} → ${l1.n}`); await p.locator('.blatt .x').tap(); await p.waitForTimeout(400);
   // Neu laden mitten im Spiel
   await p.evaluate(() => window.__urkern.save()); const v = await st(p); await p.reload(); await p.waitForFunction(() => window.__urkern?.game); await p.waitForTimeout(400); await tap(p); const w = await st(p);
   ok('Neu laden behält den Stand', w.stage === v.stage && w.lg >= v.lg - 0.001 && w.eaten >= v.eaten, `Masse ${(10 ** v.lg).toFixed(0)} → ${(10 ** w.lg).toFixed(0)}`);

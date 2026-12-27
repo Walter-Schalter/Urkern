@@ -6,10 +6,18 @@
 - Projektgerüst, Arbeitsregeln, Plan mit eingearbeiteter Planprüfung
 - Phase 1: Spielfeld-Logik mit Sog, Serie, Abprallen; 16 Orte und Kerne; Kamera-Zoom beim Aufstieg; Klang und Musik; Speichern mit Sicherungskopien; PWA mit Offline-Start; GitHub Actions
 
+- Phase 1 hat ihr Prüftor bestanden (zwei Prüfrunden, alle Funde behoben)
+- Phase 2 gebaut: Skilltree (37 von 45+ Knoten, Zweige Umlauf und Glück kommen mit den Welten), AFK, Ziel und Hinweis, erste Simulation
+
+## Simulation, Stand Phase 2 (erster Run, aktiv)
+| Molekül | Staubkorn | Kiesel | Meteorit | Asteroid | Mond | Käufe in 90 min | längste Kaufpause |
+|---|---|---|---|---|---|---|---|
+| 3 min | 8 min | 15 min | 24 min | 35 min | 48 min | 106 | 2 min 20 s |
+
 ## Offen
-1. Prüftor Phase 1 abschließen
-2. Phase 2: Skilltree, AFK, nächstes Ziel, Simulation
-3. Phasen 3 bis 7 laut `BAUPLAN.md`
+1. Prüftor Phase 2 abschließen
+2. Phase 3: Welten
+3. Phasen 4 bis 7 laut `BAUPLAN.md`
 
 ## Entscheidungen
 - Der Standard-Branch des Repos ist `claude/pensive-archimedes-71lh2j`, weil das Repo leer war. Die Veröffentlichung läuft immer vom Standard-Branch, egal wie er heißt.

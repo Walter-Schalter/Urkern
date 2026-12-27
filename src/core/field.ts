@@ -26,11 +26,12 @@ export interface Item {
 
 export type FieldEvent =
   | { t: 'catch'; it: Item }
-  | { t: 'absorb'; it: Item; units: number; serie: number; by: number }
+  | { t: 'absorb'; it: Item; units: number; schatz: number; serie: number; by: number }
   | { t: 'bounce'; it: Item; nx: number; ny: number; force: number }
   | { t: 'crack'; it: Item; nx: number; ny: number }
   | { t: 'break'; it: Item }
   | { t: 'perle'; it: Item; n: number }
+  | { t: 'puls' }
   | { t: 'dash' } | { t: 'eruption'; power: number }
   | { t: 'birth'; x: number; y: number }
   | { t: 'chain'; hue: number; n: number; x: number; y: number }
@@ -49,11 +50,13 @@ export interface FieldParams {
   far: number;
   /** Perlenschnüre: ganze Kette einsammeln gibt Bonus */
   perlen: boolean;
+  /** Schubdauer, Chance auf Kettenreaktion, Sekunden zwischen Sogpulsen (0 = aus) */
+  dashTime: number; wave: number; pulse: number;
 }
 export const baseParams = (): FieldParams => ({
   reach: 1, speed: 1, serieMax: 1, serieHold: 1, growth: 0, spawn: 1, funkel: 0, nebel: 0, welt: 0,
   dash: false, crack: false, ring: false, eruption: false, helpers: 0, chain: false, births: false,
-  current: false, lens: false, portal: false, far: 1, perlen: false,
+  current: false, lens: false, portal: false, far: 1, perlen: false, dashTime: 1, wave: 0, pulse: 0,
 });
 
 export interface FieldInput { on: boolean; dx: number; dy: number }
@@ -85,7 +88,7 @@ export class Field {
   helpers: { x: number; y: number; a: number; cd: number }[] = [];
   private nextId = 1;
   private wander = 0;
-  private birthT = 0; private strandT = 6; private strandId = 1;
+  private pulseT = 0; private birthT = 0; private strandT = 6; private strandId = 1;
   /** offene Schnüre: Nummer → übrige Perlen */
   strands = new Map<number, number>();
   constructor(public rng: Rng) {}
@@ -163,7 +166,7 @@ export class Field {
 
   dash(p: FieldParams): boolean {
     if (!p.dash || this.dashCd > 0) return false;
-    this.dashT = 0.38; this.dashCd = 1.6;
+    this.dashT = 0.38 * p.dashTime; this.dashCd = 1.6;
     const s = Math.hypot(this.vx, this.vy);
     const a = s > 0.3 ? Math.atan2(this.vy, this.vx) : this.rng.range(0, 6.28);
     this.vx = Math.cos(a) * 17; this.vy = Math.sin(a) * 17;
@@ -208,12 +211,14 @@ export class Field {
     const bonus = this.serieBonus(p);
     let units = i.units * UNIT_NORM * bonus;
     if (p.lens && i.data === 2) units *= 2;
+    let schatz = 0;
     if (i.sp === 'perle') {
       const left = (this.strands.get(i.data) ?? 1) - 1; this.strands.set(i.data, left);
-      if (left <= 0) { this.strands.delete(i.data); units += 26 * UNIT_NORM * bonus; }
+      if (left <= 0) { this.strands.delete(i.data); schatz = 26 * UNIT_NORM * bonus; }
       this.events.push({ t: 'perle', it: i, n: left });
     }
-    this.events.push({ t: 'absorb', it: i, units, serie: bonus, by });
+    this.events.push({ t: 'absorb', it: i, units, schatz, serie: bonus, by });
+    if (p.wave > 0 && by === 0 && !special && this.rng.chance(p.wave)) { this.events.push({ t: 'puls' }); this.wave(this.reachR(p) + 1.6); }
     if (p.chain && i.sp === '' && by === 0) {
       if (i.hue === this.chainHue) {
         this.chainN++;
@@ -390,6 +395,7 @@ export class Field {
     if (p.lens && g.chance(dt / 14) && this.count('linse') < 1) { const [x, y] = this.rimPoint(); this.make(2, x, y, 'linse'); }
     if (p.portal && g.chance(dt / 40) && this.count('portal') < 1) { const [x, y] = this.rimPoint(); this.make(2, x, y, 'portal'); }
     if (p.perlen && input.on && (this.strandT -= dt) < 0) { this.strandT = g.range(16, 26); this.strand(); }
+    if (p.pulse > 0 && (this.pulseT += dt) > p.pulse) { this.pulseT = 0; this.events.push({ t: 'puls' }); this.wave(this.reachR(p) + 2.4); }
     if (p.births && input.on) {
       this.birthT += dt;
       if (this.birthT > 7) {
@@ -424,7 +430,7 @@ export class Field {
     for (let q = 0; q < n; q++) {
       const a = (q / n) * 6.28 + this.rng.next();
       const it = this.make(q % 3 === 0 ? 2 : 1, i.x + Math.cos(a) * i.r * 0.6, i.y + Math.sin(a) * i.r * 0.6);
-      it.r = Math.min(it.r, this.r * 0.8); it.vx = Math.cos(a) * 3.2; it.vy = Math.sin(a) * 3.2; it.units *= 1.4;
+      it.r = Math.min(it.r, this.r * 0.8); it.vx = Math.cos(a) * 3.2; it.vy = Math.sin(a) * 3.2; it.units *= 1.4; it.data = 9;
       kept.push(it);
     }
     this.items.length = before; // make() hat an die alte Liste angehängt

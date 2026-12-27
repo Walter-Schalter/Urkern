@@ -87,6 +87,7 @@ export class View {
   fx(e: FieldEvent, f: Field, energy: number): void {
     const n = Q[this.quality].parts;
     if (e.t === 'perle') { if (e.n <= 0) { const c = this.items.color(e.it); this.parts.burst(f.x, f.y, Math.round(46 * n), 6, 0.28, 0.9, c, this.cC); for (let i = 0; i < 2; i++) this.rings.ping(f.x, f.y, f.r, 3.4 + i * 1.6, 0.6 + 0.2 * i, c, 0.13, true); this.kick(4); this.addShake(0.15); } return; }
+    if (e.t === 'puls') { this.rings.ping(f.x, f.y, f.r, f.r + 3.6, 0.55, this.cC, 0.09, true); return; }
     if (e.t === 'catch') { const c = this.items.color(e.it); this.parts.emit(e.it.x, e.it.y, 0, 0, 0, 0, 0.35, e.it.r * 2.2, c, 0.6); }
     else if (e.t === 'absorb') {
       const c = this.items.color(e.it), big = e.it.k + (e.it.sp ? 1.5 : 0);
@@ -110,6 +111,7 @@ export class View {
     else if (e.t === 'chain') { this.rings.ping(f.x, f.y, f.r, 5, 0.7, this.items.color({ sp: '', k: 1, hue: e.hue } as never), 0.12, true); }
     else if (e.t === 'lens' || e.t === 'portal') { this.rings.ping(e.it.x, e.it.y, 0.4, 4, 0.8, this.accent, 0.2); this.parts.burst(e.it.x, e.it.y, Math.round(40 * n), 5, 0.3, 0.9, this.accent, this.cB); }
   }
+  goldFx(f: Field): void { const c = col('#ffd54a'); this.parts.burst(f.x, f.y, 26, 5, 0.26, 0.8, c, col('#fff6c0')); this.rings.ping(f.x, f.y, f.r, f.r * 2.8, 0.5, c, 0.14, true); this.kick(3); }
   /** Lichtwelle beim Rang oder Aufstieg */
   celebrate(f: Field, big: number): void {
     const n = Q[this.quality].parts;

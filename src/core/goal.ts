@@ -1,0 +1,19 @@
+import type { Game } from './game';
+import { fmt, lg } from './num';
+import { stage } from './data/stages';
+
+/** Genau ein nächstes Ziel und ein freundlicher Hinweis, was gerade am meisten bringt */
+export interface Advice { text: string; panel: 'skills' | 'welten' | 'sterne' | 'urknall' | '' }
+export const goalText = (g: Game): string => 'Ziel: ' + stage(g.s.stage + 1).name;
+
+export function advice(g: Game): Advice {
+  if (g.s.stage < 1) return { text: '', panel: '' };
+  const c = g.cheapest();
+  if (c && g.skillState(c) === 'kaufbar') return { text: `${c.name} ist bezahlbar`, panel: 'skills' };
+  if (c) {
+    const need = g.skillCost(c).sub(g.s.matter), rate = g.matterPerSec();
+    const sec = rate.gt(0) ? 10 ** Math.min(9, lg(need.div(rate))) : 1e9;
+    return { text: sec < 90 ? `Gleich reicht es für ${c.name}` : `Noch ${fmt(need)} Materie bis ${c.name}`, panel: 'skills' };
+  }
+  return { text: '', panel: '' };
+}

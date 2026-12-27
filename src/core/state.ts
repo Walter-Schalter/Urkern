@@ -22,7 +22,8 @@ export interface State {
   bestStage: number;
   bestMass: D;
   run: { n: number; t: number; active: number };
-  stats: { eaten: number; bounces: number; bestSerie: number; funkel: number };
+  stats: { eaten: number; bounces: number; bestSerie: number; funkel: number; skills: number };
+  skills: Record<string, number>;
   /** schon gezeigte Hinweise */
   tips: string[];
   set: Settings;
@@ -34,7 +35,8 @@ export function newState(now: number, seed: number): State {
     mass: d(D0), matter: d(D0), runMatter: d(D0), allMatter: d(D0),
     stage: 0, bestStage: 0, bestMass: d(D0),
     run: { n: 1, t: 0, active: 0 },
-    stats: { eaten: 0, bounces: 0, bestSerie: 0, funkel: 0 },
+    stats: { eaten: 0, bounces: 0, bestSerie: 0, funkel: 0, skills: 0 },
+    skills: {},
     tips: [],
     set: { sound: 0.8, music: 0.6, vibe: true, shake: true, flash: true, short: false, gfx: 'auto' },
   };

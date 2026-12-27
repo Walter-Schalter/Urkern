@@ -4,6 +4,8 @@ import { Rng } from './rng';
 import { State } from './state';
 import { STAGES, stage, stageAt, stageProgress, Rule } from './data/stages';
 import { baseParams, FieldParams } from './field';
+import { SKILL, Skill, SKILLS } from './data/skills';
+import { computeStats, Stats } from './stats';
 
 export type GameEvent =
   | { t: 'stage'; from: number; to: number; first: boolean }
@@ -17,24 +19,33 @@ export class Game {
   events: GameEvent[] = [];
   /** 0..1, wie aktiv gerade gespielt wird */
   swing = 0;
-  constructor(public s: State) { this.rng = new Rng(s.rng); }
+  st: Stats;
+  constructor(public s: State) { this.rng = new Rng(s.rng); this.st = computeStats(s); }
+  /** nach jeder Änderung an Käufen oder Welten */
+  refresh(): void { this.st = computeStats(this.s); }
 
   private emit(e: GameEvent): void { this.events.push(e); }
   drain(): GameEvent[] { const e = this.events; this.events = []; return e; }
 
   // ---- Raten
-  kraftLg(): number { return 0; }
-  matterLg(): number { return 0; }
-  afkMult(): number { return 1; }
+  kraftLg(): number { const sp = this.st.spar; return this.st.kraftLg + (sp > 0 ? Math.log10(1 + sp * Math.max(0, lg(this.s.matter.add(1)))) : 0); }
+  matterLg(): number { return this.st.materieLg; }
+  afkMult(): number { return 1 + this.st.afk; }
   /** Masse je Einheit */
   unitMass(): D { return this.s.mass.add(1).pow(BAL.alpha).mul(pow10(this.kraftLg())).mul(BAL.base); }
   matterPerMass(): D { return pow10(this.matterLg()); }
   /** erwartete aktive Einheiten/s – dieselbe Formel nutzt die Simulation */
-  activeUnits(): number {
-    const p = this.fieldParams();
-    return BAL.activeUnits * ((1 + 0.97 * p.serieMax) / 1.97) * Math.pow(p.reach, 0.45) * p.speed;
+  baseUnits(): number {
+    const t = this.st;
+    return BAL.activeUnits * ((1 + 0.97 * (1 + t.serie)) / 1.97) * Math.pow(1 + t.reach, 0.45) * (1 + t.speed);
   }
-  passiveUnits(): number { return this.activeUnits() * BAL.passive * this.afkMult(); }
+  activeUnits(): number {
+    const t = this.st;
+    return this.baseUnits() * this.itemMult() * (1 + 2.5 * t.kette) * (1 + 0.012 * t.puls);
+  }
+  /** Faktor auf jedes eingesaugte Ding (Zufall über Echo und Gold im Mittel) */
+  itemMult(): number { const t = this.st; return (1 + t.aktiv) * (1 + t.echo) * (1 + 4 * t.gold); }
+  passiveUnits(): number { return this.baseUnits() * BAL.passive * this.afkMult(); }
   matterPerSec(): D { return this.unitMass().mul(this.matterPerMass()).mul(this.passiveUnits() + this.swing * this.activeUnits()); }
 
   // ---- Fortschritt
@@ -51,10 +62,13 @@ export class Game {
     const p = baseParams();
     const st = this.s.stage;
     p.growth = this.progress();
+    const t = this.st;
+    p.reach = 1 + t.reach; p.speed = 1 + t.speed; p.serieMax = 1 + t.serie; p.serieHold = 1 + t.halten; p.far = 1 + t.fern;
+    p.dashTime = 1 + t.schub; p.wave = t.kette; p.pulse = t.puls > 0 ? 26 - 3 * t.puls : 0;
     p.dash = st >= 4;
     p.crack = st >= 5;
     p.perlen = st >= 3;
-    p.funkel = st >= 2 ? 1 / 22 : 0;
+    p.funkel = st >= 2 ? (1 + t.funkel) / 22 : 0;
     // ab Stufe 9 prägt vor allem die eigene Regel den Ort
     const rs = stage(st).rules;
     p.ring = rs.includes('ring');
@@ -75,6 +89,54 @@ export class Game {
     this.addMass(mass); this.addMatter(matter);
     return { mass, matter };
   }
+  /** Ein eingesaugtes Ding verbuchen: Zufallseffekte je Ding */
+  eat(units: number, sp: string, bonusUnits = 0): { matter: D; echo: boolean; gold: boolean } {
+    const t = this.st, r = this.rng;
+    const echo = t.echo > 0 && r.chance(t.echo), gold = sp === '' && t.gold > 0 && r.chance(t.gold);
+    let u = units * (sp === 'funkel' ? t.funkelWert : sp === 'bruch' ? t.brocken : 1) + bonusUnits * t.perlenWert;
+    u *= (1 + t.aktiv) * (echo ? 2 : 1) * (gold ? 5 : 1);
+    return { matter: this.gain(u).matter, echo, gold };
+  }
+
+  // ---- Skilltree
+  level(id: string): number { return this.s.skills[id] ?? 0; }
+  skillCost(k: Skill, lvl = this.level(k.id)): D { return pow10(k.lg + k.g * lvl); }
+  /** sichtbar, sobald ein Vorgänger gekauft ist */
+  skillState(k: Skill): 'voll' | 'kaufbar' | 'teuer' | 'stufe' | 'weg' | 'zu' {
+    const l = this.level(k.id);
+    if (k.max > 0 && l >= k.max) return 'voll';
+    if (k.req.length && !k.req.some((r) => this.level(r) > 0)) return 'zu';
+    if (k.weg && l === 0 && SKILLS.filter((o) => o.weg === k.weg && this.level(o.id) > 0).length >= this.wege()) return 'weg';
+    if (this.s.stage < k.stage) return 'stufe';
+    return this.s.matter.gte(this.skillCost(k)) ? 'kaufbar' : 'teuer';
+  }
+  /** so viele Wege darf man pro Run gehen */
+  wege(): number { return 1; }
+  buySkill(id: string, n = 1): number {
+    const k = SKILL[id]; if (!k) return 0; let got = 0;
+    while (got < n && this.skillState(k) === 'kaufbar') { this.s.matter = this.s.matter.sub(this.skillCost(k)).max(0); this.s.skills[id] = this.level(id) + 1; got++; }
+    if (got) { this.s.stats.skills += got; this.refresh(); }
+    return got;
+  }
+  /** Alles Bezahlbare kaufen, Günstiges zuerst. Wege wählt man selbst. */
+  buyAll(): number {
+    let n = 0;
+    for (let guard = 0; guard < 20000; guard++) {
+      let best: Skill | null = null, bl = Infinity;
+      for (const k of SKILLS) { if (k.weg && this.level(k.id) === 0) continue; const c = k.lg + k.g * this.level(k.id); if (c < bl && this.skillState(k) === 'kaufbar') { best = k; bl = c; } }
+      if (!best) break;
+      this.s.matter = this.s.matter.sub(this.skillCost(best)).max(0); this.s.skills[best.id] = this.level(best.id) + 1; n++;
+    }
+    if (n) { this.s.stats.skills += n; this.refresh(); }
+    return n;
+  }
+  /** nächster bezahlbarer oder günstigster Knoten */
+  cheapest(): Skill | null {
+    let best: Skill | null = null, bl = Infinity;
+    for (const k of SKILLS) { const s = this.skillState(k); if (s !== 'kaufbar' && s !== 'teuer') continue; const c = k.lg + k.g * this.level(k.id); if (c < bl) { bl = c; best = k; } }
+    return best;
+  }
+
   addMatter(m: D): void {
     const s = this.s;
     s.matter = s.matter.add(m); s.runMatter = s.runMatter.add(m); s.allMatter = s.allMatter.add(m);
