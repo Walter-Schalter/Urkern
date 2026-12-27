@@ -26,7 +26,14 @@ async function spiel() {
   const pr0 = await p.evaluate(() => { const u = window.__urkern, g = u.game, f = u.frame; g.s.mass = g.s.mass.constructor.pow(10, u.stageLg(1) - 0.001); u.input = { on: true, dx: 1, dy: 0 }; for (let i = 0; i < 6; i++) u.step(1 / 60); const a = new Set(u.view.renderer.info.programs.map((x) => x.cacheKey)); g.s.mass = g.s.mass.constructor.pow(10, u.stageLg(1) + 0.001); for (let i = 0; i < 30; i++) u.step(1 / 60); return { neu: u.view.renderer.info.programs.filter((x) => !a.has(x.cacheKey)).length, stage: g.s.stage }; }); ok('Kein Übersetzen im Aufstieg', pr0.neu === 0 && pr0.stage === 1, pr0.neu + ' neue Programme'); await drag(p, 4); const s1 = await st(p); ok('Stufenaufstieg im Spiel', s1.stage >= 1);
   // Skilltree mit echten Tipps
   await p.evaluate(() => { const g = window.__urkern.game; g.s.matter = g.s.matter.add(20000); }); await p.waitForTimeout(3500);
-  const l0 = await p.evaluate(() => window.__urkern.game.s.stats.skills); await p.locator('.rund').first().tap(); await p.waitForTimeout(500); for (let i = 0; i < 3; i++) { await p.locator('.auswahl .stark').tap(); await p.waitForTimeout(150); }
+  const l0 = await p.evaluate(() => window.__urkern.game.s.stats.skills); await p.locator('.rund').first().tap(); await p.waitForTimeout(500); await p.locator('.auswahl .stark').tap(); await p.waitForTimeout(300); // Urfunke, danach sind mehrere Knoten kaufbar
+  const node = await p.locator('.kn.kaufbar:not(.sel) .k').last().boundingBox(), nx = node.x + node.width / 2, ny = node.y + node.height / 2, name0 = await p.locator('.auswahl b').first().textContent();
+  const cdpT = await p.context().newCDPSession(p); const tp = (type, x, y) => cdpT.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+  await tp('touchStart', nx, ny); for (let i = 0; i < 8; i++) await tp('touchMove', nx + (i % 2 ? 3 : -2), ny + (i % 3)); await tp('touchEnd'); await p.waitForTimeout(150);
+  ok('Zittriger Tipp wählt den Knoten', (await p.locator('.kn.sel').count()) === 1 && (await p.locator('.auswahl b').first().textContent()) !== name0, name0);
+  for (let j = 0; j < 4; j++) { await tp('touchStart', 300, 300); for (let i = 1; i < 8; i++) await tp('touchMove', 300 - i * 38, 300); await tp('touchEnd'); }
+  await p.locator('.mittig').tap(); await p.waitForTimeout(120); const back = await p.locator('.kn.voll .k').first().boundingBox(); ok('Karte findet zurück', back && back.x > 0 && back.x < 393);
+  for (let i = 0; i < 3; i++) { await p.locator('.auswahl .stark').tap(); await p.waitForTimeout(150); }
   const l1 = await p.evaluate(() => ({ n: window.__urkern.game.s.stats.skills, k: window.__urkern.game.kraftLg() })); ok('Skills kaufen', l1.n > l0 && l1.k > 0, `${l0} → ${l1.n}`); await p.locator('.blatt .x').tap(); await p.waitForTimeout(400);
   // Neu laden mitten im Spiel
   await p.evaluate(() => window.__urkern.save()); const v = await st(p); await p.reload(); await p.waitForFunction(() => window.__urkern?.game); await p.waitForTimeout(400); await tap(p); const w = await st(p);

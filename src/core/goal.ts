@@ -3,13 +3,13 @@ import { fmt, lg } from './num';
 import { stage } from './data/stages';
 
 /** Genau ein nächstes Ziel und ein freundlicher Hinweis, was gerade am meisten bringt */
-export interface Advice { text: string; panel: 'skills' | 'welten' | 'sterne' | 'urknall' | '' }
+export interface Advice { text: string; panel: 'skills' | 'welten' | 'sterne' | 'urknall' | ''; /** sofort möglich */ now?: boolean }
 export const goalText = (g: Game): string => 'Ziel: ' + stage(g.s.stage + 1).name;
 
 export function advice(g: Game): Advice {
   if (g.s.stage < 1) return { text: '', panel: '' };
   const c = g.cheapest();
-  if (c && g.skillState(c) === 'kaufbar') return { text: `${c.name} ist bezahlbar`, panel: 'skills' };
+  if (c && g.skillState(c) === 'kaufbar') return { text: `${c.name} ist bezahlbar`, panel: 'skills', now: true };
   if (c) {
     const need = g.skillCost(c).sub(g.s.matter), rate = g.matterPerSec();
     const sec = rate.gt(0) ? 10 ** Math.min(9, lg(need.div(rate))) : 1e9;

@@ -1,6 +1,16 @@
+import { fmtTime } from '../core/num';
 import { stage } from '../core/data/stages';
-import { firstRun } from './sim';
-const { log } = firstRun(90);
-console.log('Erster Run, aktiv (Minuten bis zur Stufe):'); console.log(log.stage.map((s) => `${stage(s.n).name} ${(s.active / 60).toFixed(1)}`).join(' · '));
-console.log(`Käufe: ${log.buys}, längste Pause ohne Kauf: ${log.maxGap} s`);
-if (log.maxGap > 300) { console.error('Ziel verletzt: Kaufpause über 5 Minuten'); process.exit(1); }
+import { firstRun, PLAYERS, Sim } from './sim';
+
+const bad: string[] = [];
+const first = firstRun(90);
+console.log('Erster Run, durchgehend aktiv (Minuten bis zur Stufe):'); console.log('  ' + first.log.stage.map((s) => `${stage(s.n).name} ${(s.active / 60).toFixed(1)}`).join(' · '));
+console.log(`  Käufe ${first.log.buys}, längste Pause ohne Kauf ${first.log.maxGap} s, ohne Neues ${(first.log.maxNew / 60).toFixed(1)} min`);
+if (first.log.maxGap > 300) bad.push('Kaufpause über 5 Minuten im ersten Run');
+// Ohne Urknall (Phase 4) endet jeder Run in einer Sättigung, deshalb hier nur die ersten 3 Tage
+for (const p of PLAYERS) {
+  const s = new Sim(); s.days(p, 3);
+  console.log(`\n${p.name}, 3 Tage ohne Urknall:\n  ` + s.log.stage.map((x) => `${stage(x.n).name} ${fmtTime(x.total)}`).join(' · '));
+  console.log(`  Käufe ${s.log.buys}, aktiv ${fmtTime(s.active)}, längste aktive Pause ohne Kauf ${s.log.maxGap} s`);
+}
+if (bad.length) { console.error('\nZIEL VERLETZT:\n- ' + bad.join('\n- ')); process.exit(1); }

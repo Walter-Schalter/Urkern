@@ -25,9 +25,10 @@ export class Hud {
       h('button.zahn', { 'aria-label': 'Einstellungen', onclick: onSettings }, icon('zahnrad')), this.sBox, this.fing, this.tipBox, this.up, this.foot, this.titel);
     host.append(this.root);
   }
-  private navs: { n: Nav; b: HTMLElement; c: HTMLElement; on: boolean }[] = []; private rat = h('div.rat');
+  private navs: { n: Nav; b: HTMLElement; c: HTMLElement; on: boolean }[] = []; private rat = h('button.rat', { onclick: () => { const v = this.navs.find((x) => x.n.id === this.ratTo); if (v) { this.navTap(); v.n.open(); } } }); private ratTo = ''; private navTap = (): void => undefined;
   nav(list: Nav[], tap: () => void): void {
-    for (const n of list) { const c = h('span.zahl', { style: 'display:none' }); const b = h('button.rund', { 'aria-label': n.label, style: 'display:none', onclick: () => { tap(); n.open(); } }, icon(n.icon, 28), c); this.navs.push({ n, b, c, on: false }); this.foot.append(b); }
+    this.navTap = tap;
+    for (const n of list) { const c = h('span.zahl', { style: 'display:none' }); const b = h('button.rund', { 'aria-label': n.label, style: 'display:none', onclick: () => { tap(); n.open(); } }, icon(n.icon, 28), h('small', null, n.label), c); this.navs.push({ n, b, c, on: false }); this.foot.append(b); }
     this.root.append(this.rat);
   }
   /** viermal je Sekunde reicht für Knöpfe und Hinweis */
@@ -36,7 +37,7 @@ export class Hud {
       const on = v.n.show(); if (on !== v.on) { v.on = on; v.b.style.display = on ? '' : 'none'; if (on) v.b.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.18)', offset: 0.7 }, { transform: 'scale(1)' }], { duration: 520, easing: 'ease-out' }); }
       if (!on) continue; cls(v.b, 'neu', v.n.glow()); const c = v.n.count?.() ?? 0; v.c.style.display = c ? '' : 'none'; txt(v.c, c > 999 ? '999+' : String(c));
     }
-    txt(this.rat, this.tipT > 0 ? '' : a.text);
+    const t = this.tipT > 0 ? '' : a.text; txt(this.rat, t); this.ratTo = a.panel; cls(this.rat, 'an', t !== ''); cls(this.rat, 'gut', a.now === true);
   }
   theme(n: number): void { const s = stage(n), r = document.documentElement.style; r.setProperty('--a', s.sky[3]); r.setProperty('--b', s.sky[2]); r.setProperty('--tief', s.sky[0]); }
   update(g: Game, dt: number, heat: number, bonus: number): void {

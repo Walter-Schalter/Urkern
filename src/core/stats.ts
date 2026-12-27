@@ -5,8 +5,8 @@ import { FxKey, JUMP, JUMP_LG, MUL, SKILLS } from './data/skills';
 export type Stats = Record<Exclude<FxKey, 'kraft' | 'materie'>, number> & { kraftLg: number; materieLg: number };
 
 const ZERO = (): Stats => ({
-  kraftLg: 0, materieLg: 0, welt: 1, nebel: 1, glueck: 1, groesse: 1, mutation: 1, funkelWert: 1, perlenWert: 1, brocken: 1, verkauf: 1, krachen: 1, ereignis: 1, leben: 1, urkraft: 1,
-  aktiv: 0, afk: 0, reach: 0, speed: 0, serie: 0, halten: 0, fern: 0, funkel: 0, echo: 0, kette: 0, gold: 0, puls: 0, plaetze: 0, schub: 0, spar: 0, stolz: 0,
+  kraftLg: 0, materieLg: 0, welt: 1, nebel: 1, glueck: 1, groesse: 1, mutation: 1, verkauf: 1, krachen: 1, ereignis: 1, leben: 1, urkraft: 1,
+  funkelWert: 0, perlenWert: 0, brocken: 0, aktiv: 0, afk: 0, reach: 0, speed: 0, serie: 0, halten: 0, fern: 0, funkel: 0, echo: 0, kette: 0, gold: 0, puls: 0, plaetze: 0, schub: 0, spar: 0, stolz: 0,
 });
 /** Wirkung eines Knotens; endlose Knoten springen alle JUMP Ränge */
 export function addFx(st: Stats, fx: Partial<Record<FxKey, number>>, lvl: number, endless = false): void {

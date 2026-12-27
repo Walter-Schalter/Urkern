@@ -1,20 +1,50 @@
 import { Game } from '../core/game';
 import { newState } from '../core/state';
 
-export interface Player { name: string; /** aktive Abschnitte je Tag: Startstunde, Minuten */ day: [number, number][] }
-export interface Log { stage: { n: number; name: string; active: number; total: number; run: number }[]; buys: number; maxGap: number; maxGapAt: number; gaps: number[] }
-
-/** Spielt einen Run aktiv und schreibt Zeiten mit. Nutzt nur Aktionen, die auch das Spiel kennt. */
-export function firstRun(minutes: number, dt = 2, onBuy?: (t: number, id: string) => void): { g: Game; log: Log } {
-  const g = new Game(newState(0, 1));
-  const log: Log = { stage: [], buys: 0, maxGap: 0, maxGapAt: 0, gaps: [] };
-  let last = 0;
-  for (let t = 0; t < minutes * 60; t += dt) {
-    g.gain(g.activeUnits() * dt); g.tick(dt, 1);
-    for (const e of g.drain()) if (e.t === 'stage') log.stage.push({ n: e.to, name: '', active: t, total: t, run: 1 });
-    const c = g.cheapest();
-    if (c && g.skillState(c) === 'kaufbar') { g.buySkill(c.id); log.buys++; onBuy?.(t, c.id); if (g.s.stage >= 1) { const gap = t - last; log.gaps.push(gap); if (gap > log.maxGap) { log.maxGap = gap; log.maxGapAt = t; } } last = t; }
-    if (g.s.stage < 1) last = t;
-  }
-  return { g, log };
+/** active = aktive Abschnitte je Tag: [Startstunde, Minuten]. Dazwischen ist das Spiel zu. */
+export interface Player { name: string; day: [number, number][] }
+export const PLAYERS: Player[] = [
+  { name: 'Fast nur AFK', day: [[8, 4], [20, 6]] },
+  { name: '1 Stunde pro Tag', day: [[7.5, 10], [13, 15], [20, 35]] },
+  { name: 'Sehr intensiv', day: [[8, 90], [12, 90], [16, 120], [20, 180]] },
+];
+export interface Log {
+  /** Zeitpunkt jeder neuen Höchststufe: aktive und gesamte Sekunden */
+  stage: { n: number; active: number; total: number }[];
+  buys: number;
+  /** längste aktive Pause ohne Kauf, ab Stufe 1 */
+  maxGap: number; maxGapAt: number;
+  /** längste aktive Pause ohne neue Stufe oder ersten Rang eines Knotens */
+  maxNew: number; maxNewAt: number;
 }
+const newLog = (): Log => ({ stage: [], buys: 0, maxGap: 0, maxGapAt: 0, maxNew: 0, maxNewAt: 0 });
+
+/** Spielt mit denselben Regeln wie das Spiel: aktive Minuten, dazwischen dieselbe AFK-Rechnung */
+export class Sim {
+  readonly g = new Game(newState(0, 1)); readonly log = newLog();
+  active = 0; total = 0; private lastBuy = 0; private lastNew = 0;
+  private news(): void { this.lastNew = this.active; }
+  private events(): void { for (const e of this.g.drain()) if (e.t === 'stage' && e.first) { this.log.stage.push({ n: e.to, active: this.active, total: this.total }); this.news(); } }
+  private shop(): void {
+    const g = this.g;
+    for (let i = 0; i < 400; i++) {
+      const c = g.cheapest(); if (!c || g.skillState(c) !== 'kaufbar') return;
+      const first = g.level(c.id) === 0; g.buySkill(c.id); this.log.buys++; this.lastBuy = this.active; if (first) this.news();
+    }
+  }
+  play(sec: number, dt = 2): void {
+    for (let t = 0; t < sec; t += dt) {
+      this.g.gain(this.g.activeUnits() * dt); this.g.tick(dt, 1); this.active += dt; this.total += dt; this.events();
+      if (this.g.s.stage < 1) this.lastBuy = this.active; // vorher gibt es noch keinen Skilltree
+      const gap = this.active - this.lastBuy, nw = this.active - this.lastNew;
+      if (gap > this.log.maxGap) { this.log.maxGap = gap; this.log.maxGapAt = this.active; } if (nw > this.log.maxNew) { this.log.maxNew = nw; this.log.maxNewAt = this.active; }
+      this.shop();
+    }
+  }
+  away(sec: number): void { if (sec <= 0) return; this.g.offline(sec); this.total += sec; this.events(); this.shop(); }
+  /** ganze Tage eines Spielertyps */
+  days(p: Player, n: number, dt = 2): void {
+    for (let k = 0; k < n; k++) { let h = 0; for (const [at, min] of p.day) { this.away((at - h) * 3600); this.play(min * 60, dt); h = at + min / 60; } this.away((24 - h) * 3600); }
+  }
+}
+export function firstRun(minutes: number, dt = 2): Sim { const s = new Sim(); s.play(minutes * 60, dt); return s; }

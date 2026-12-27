@@ -14,6 +14,8 @@ export type GameEvent =
 export interface OfflineReport { sec: number; matter: D; mass: D; fromStage: number; toStage: number }
 
 /** Alle Spielregeln über dem Zustand. Kennt weder Uhr noch Grafik. */
+/** Vergoldetes zählt so oft */
+export const GOLD = 5;
 export class Game {
   rng: Rng;
   events: GameEvent[] = [];
@@ -34,18 +36,22 @@ export class Game {
   /** Masse je Einheit */
   unitMass(): D { return this.s.mass.add(1).pow(BAL.alpha).mul(pow10(this.kraftLg())).mul(BAL.base); }
   matterPerMass(): D { return pow10(this.matterLg()); }
-  /** erwartete aktive Einheiten/s – dieselbe Formel nutzt die Simulation */
-  baseUnits(): number {
-    const t = this.st;
-    return BAL.activeUnits * ((1 + 0.97 * (1 + t.serie)) / 1.97) * Math.pow(1 + t.reach, 0.45) * (1 + t.speed);
+  /**
+   * Erwartete Einheiten/s eines ordentlichen Spielers. Dieselbe Formel nutzt die Simulation;
+   * tests/field.test.ts misst sie gegen das echte Feld, auch mit gekauften Skills.
+   */
+  expected(): number {
+    const t = this.st, n = this.s.stage, F = BAL.field;
+    const serie = (1 + 0.97 * (1 + t.serie)) / 1.97, sweep = Math.pow(1 + t.reach, 0.45) * (1 + t.speed);
+    let u = sweep * (1 + F.kette * t.kette + F.puls * t.puls + F.fern * t.fern);
+    if (n >= 2) u += F.funkel * (1 + t.funkel) * (1 + t.funkelWert);
+    if (n >= 3) u += F.perle * (1 + F.perleSchatz * (1 + t.perlenWert));
+    if (n >= 5) u += F.bruch * Math.sqrt(sweep) * (1 + t.brocken);
+    return BAL.activeUnits * serie * u * (1 + t.echo) * (1 + (GOLD - 1) * t.gold);
   }
-  activeUnits(): number {
-    const t = this.st;
-    return this.baseUnits() * this.itemMult() * (1 + 2.5 * t.kette) * (1 + 0.012 * t.puls);
-  }
-  /** Faktor auf jedes eingesaugte Ding (Zufall über Echo und Gold im Mittel) */
-  itemMult(): number { const t = this.st; return (1 + t.aktiv) * (1 + t.echo) * (1 + 4 * t.gold); }
-  passiveUnits(): number { return this.baseUnits() * BAL.passive * this.afkMult(); }
+  activeUnits(): number { return this.expected() * (1 + this.st.aktiv); }
+  /** Ohne Finger und geschlossen: fest gekoppelt, damit aktiv immer etwa dreimal so schnell bleibt */
+  passiveUnits(): number { return this.expected() * BAL.passive * this.afkMult(); }
   matterPerSec(): D { return this.unitMass().mul(this.matterPerMass()).mul(this.passiveUnits() + this.swing * this.activeUnits()); }
 
   // ---- Fortschritt
@@ -93,8 +99,8 @@ export class Game {
   eat(units: number, sp: string, bonusUnits = 0): { matter: D; echo: boolean; gold: boolean } {
     const t = this.st, r = this.rng;
     const echo = t.echo > 0 && r.chance(t.echo), gold = sp === '' && t.gold > 0 && r.chance(t.gold);
-    let u = units * (sp === 'funkel' ? t.funkelWert : sp === 'bruch' ? t.brocken : 1) + bonusUnits * t.perlenWert;
-    u *= (1 + t.aktiv) * (echo ? 2 : 1) * (gold ? 5 : 1);
+    let u = units * (1 + (sp === 'funkel' ? t.funkelWert : sp === 'bruch' ? t.brocken : 0)) + bonusUnits * (1 + t.perlenWert);
+    u *= (1 + t.aktiv) * (echo ? 2 : 1) * (gold ? GOLD : 1);
     return { matter: this.gain(u).matter, echo, gold };
   }
 

@@ -66,6 +66,8 @@ export class App {
   /** offenes Menü auffrischen */
   panelUpdate: (() => void) | null = null; private panelT = 0;
   vibePub(ms: number): void { this.vibe(ms); }
+  /** Nach Käufen antwortet der Kern, sobald man ihn wieder sieht */
+  coreAnswer(): void { this.view.goldFx(this.field); this.sound.rank(); this.vibe(20); }
   private rescue = false;
   /** Rettung bleibt offen, bis ein Stand geladen oder bewusst neu begonnen wurde */
   rescueAgain(): void { if (this.rescue) setTimeout(() => { if (this.rescue && !current()) void copies(this, true); }, 60); }
@@ -122,7 +124,7 @@ export class App {
     addEventListener('blur', () => { keys.clear(); this.ptr = null; this.stick(); });
     document.addEventListener('visibilitychange', () => {
       if (!this.game) return;
-      if (document.hidden) { void this.save(); this.sound.pause(); this.ptr = null; this.stick(); }
+      if (document.hidden) { this.game.s.seen = this.now(); void this.save(); this.sound.pause(); this.ptr = null; this.stick(); }
       else { this.sound.resume(); this.comeBack(); }
     });
     addEventListener('pagehide', () => { if (this.game) void this.save(); });

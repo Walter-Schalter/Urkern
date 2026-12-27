@@ -1,6 +1,6 @@
-import { add, h } from './dom';
+import { add, h, icon, iconPath } from './dom';
 
-export interface TreeNode { id: string; x: number; y: number; col: string; r: number; req: string[]; label: string; state: 'voll' | 'kaufbar' | 'teuer' | 'gesperrt' | 'zu'; sub: string; frac: number }
+export interface TreeNode { id: string; x: number; y: number; col: string; r: number; req: string[]; label: string; state: 'voll' | 'kaufbar' | 'teuer' | 'gesperrt' | 'zu'; sub: string; frac: number; icon: string }
 const NS = 'http://www.w3.org/2000/svg';
 const el = (n: string, a: Record<string, string | number>): SVGElement => { const e = document.createElementNS(NS, n); for (const [k, v] of Object.entries(a)) e.setAttribute(k, String(v)); return e; };
 
@@ -8,21 +8,21 @@ const el = (n: string, a: Record<string, string | number>): SVGElement => { cons
 export class TreeMap {
   readonly root = h('div.karte.fang');
   private svg = el('svg', { class: 'netz' }) as SVGSVGElement; private g = el('g', {}); private lines = el('g', {}); private dots = el('g', {});
-  private els = new Map<string, { g: SVGElement; ring: SVGElement; body: SVGElement; txt: SVGElement; sub: SVGElement }>();
+  private els = new Map<string, { g: SVGElement; ring: SVGElement; welle: SVGElement; txt: SVGElement; sub: SVGElement }>();
   private wires: { a: string; b: string; e: SVGElement }[] = [];
-  private tx = 0; private ty = 0; private k = 1; private ptrs = new Map<number, { x: number; y: number }>(); private moved = 0; private pinch = 0;
+  private tx = 0; private ty = 0; private k = 1; private ptrs = new Map<number, { x: number; y: number; sx: number; sy: number }>(); private moved = 0; private pinch = 0;
   constructor(private pick: (id: string) => void, private min = 0.35, private deco?: (g: SVGElement) => void) {
-    this.svg.append(this.g); this.g.append(this.lines, this.dots); this.root.append(this.svg); this.deco?.(this.lines);
+    this.svg.append(this.g); this.g.append(this.lines, this.dots); this.root.append(this.svg, h('button.mittig', { 'aria-label': 'Baum zentrieren', onpointerdown: (e: Event) => e.stopPropagation(), onclick: () => this.fit() }, icon('mitte'))); this.deco?.(this.lines);
     const r = this.root;
-    r.addEventListener('pointerdown', (e) => { this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (this.ptrs.size === 1) this.moved = 0; this.pinch = 0; });
+    r.addEventListener('pointerdown', (e) => { this.ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY }); if (this.ptrs.size === 1) this.moved = 0; this.pinch = 0; });
     r.addEventListener('pointermove', (e) => {
-      const p = this.ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; this.moved += Math.abs(dx) + Math.abs(dy);
+      const p = this.ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; this.moved = Math.max(this.moved, Math.hypot(p.x - p.sx, p.y - p.sy), this.ptrs.size > 1 ? 99 : 0);
       if (this.ptrs.size === 1) { this.tx += dx; this.ty += dy; }
-      else { const [a, b] = [...this.ptrs.values()] as [{ x: number; y: number }, { x: number; y: number }]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (this.pinch) this.zoom(d / this.pinch, (a.x + b.x) / 2, (a.y + b.y) / 2); this.pinch = d; this.tx += dx / 2; this.ty += dy / 2; }
+      else { const [a, b] = [...this.ptrs.values()]; if (!a || !b) return; const d = Math.hypot(a.x - b.x, a.y - b.y); if (this.pinch) this.zoom(d / this.pinch, (a.x + b.x) / 2, (a.y + b.y) / 2); this.pinch = d; this.tx += dx / 2; this.ty += dy / 2; }
       this.apply();
     });
     const up = (e: PointerEvent): void => {
-      const tap = this.ptrs.size === 1 && this.moved < 12 && e.type === 'pointerup'; this.ptrs.delete(e.pointerId); this.pinch = 0;
+      const tap = this.ptrs.size === 1 && this.moved < 14 && e.type === 'pointerup'; this.ptrs.delete(e.pointerId); this.pinch = 0;
       if (tap) this.tapAt(e.clientX, e.clientY);
     };
     r.addEventListener('pointerup', up); r.addEventListener('pointercancel', up); r.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') this.ptrs.delete(e.pointerId); });
@@ -35,7 +35,21 @@ export class TreeMap {
     if (best) this.pick(best);
   }
   private zoom(f: number, cx: number, cy: number): void { const b = this.root.getBoundingClientRect(), k = Math.max(this.min, Math.min(1.8, this.k * f)), q = k / this.k; this.tx = cx - b.left - (cx - b.left - this.tx) * q; this.ty = cy - b.top - (cy - b.top - this.ty) * q; this.k = k; }
-  private apply(): void { this.g.setAttribute('transform', `translate(${this.tx.toFixed(1)} ${this.ty.toFixed(1)}) scale(${this.k.toFixed(3)})`); }
+  /** alles Sichtbare ins Bild holen */
+  fit(): void {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const n of this.nodes.values()) if (n.state !== 'zu' && n.state !== 'gesperrt') { x0 = Math.min(x0, n.x); x1 = Math.max(x1, n.x); y0 = Math.min(y0, n.y); y1 = Math.max(y1, n.y); }
+    if (x0 > x1) return; const b = this.root.getBoundingClientRect(), k = Math.max(0.64, Math.min(1, b.width / (x1 - x0 + 130), b.height / (y1 - y0 + 130))); this.center((x0 + x1) / 2, (y0 + y1) / 2, k);
+  }
+  /** Kauf: Licht läuft die Verbindung entlang und der Knoten schlägt eine Welle */
+  bought(id: string): void {
+    const e = this.els.get(id); if (!e) return; e.welle.setAttribute('class', 'welle'); void (e.g as SVGGraphicsElement).getBoundingClientRect(); e.welle.setAttribute('class', 'welle an');
+    for (const w of this.wires) if (w.b === id && this.nodes.get(w.a)?.state !== 'zu') { const c = w.e.cloneNode() as SVGElement; c.setAttribute('class', 'fluss'); this.lines.append(c); setTimeout(() => c.remove(), 440); }
+  }
+  private apply(): void {
+    // Die Karte lässt sich nie ganz aus dem Bild schieben
+    const b = this.root.getBoundingClientRect(); this.tx = Math.max(60 - 600 * this.k, Math.min(b.width - 60 + 600 * this.k, this.tx)); this.ty = Math.max(60 - 600 * this.k, Math.min(b.height - 60 + 600 * this.k, this.ty));
+    this.g.setAttribute('transform', `translate(${this.tx.toFixed(1)} ${this.ty.toFixed(1)}) scale(${this.k.toFixed(3)})`);
+  }
   center(x: number, y: number, k = this.k): void { const b = this.root.getBoundingClientRect(); this.k = k; this.tx = b.width / 2 - x * k; this.ty = b.height / 2 - y * k; this.apply(); }
   private nodes = new Map<string, TreeNode>();
   sel = '';
@@ -44,12 +58,13 @@ export class TreeMap {
       let e = this.els.get(n.id);
       if (!e) {
         const g = el('g', { transform: `translate(${n.x.toFixed(1)} ${n.y.toFixed(1)})` }), body = el('circle', { r: n.r, class: 'k' }), ring = el('circle', { r: n.r + 5, class: 'ring', transform: 'rotate(-90)', pathLength: 100 });
-        const t = el('text', { y: n.r + 22, class: 't' }), sub = el('text', { y: 5, class: 's' }); add(g, [ring, body, sub, t]); this.dots.append(g);
+        const t = el('text', { y: n.r + 24, class: 't' }), q = n.r * 0.74, sub = el('text', { x: q, y: q + 4.5, class: 's' }), z = n.r / 15;
+        const sym = el('path', { d: iconPath(n.icon), class: 'sym', transform: `scale(${z.toFixed(2)}) translate(-12 -12)` }), welle = el('circle', { r: n.r, class: 'welle' }); add(g, [welle, ring, body, sym, el('circle', { cx: q, cy: q, r: 11.5, class: 'marke' }), sub, t]); this.dots.append(g);
         for (const r of n.req) { const w = el('line', {}); this.lines.append(w); this.wires.push({ a: r, b: n.id, e: w }); }
-        e = { g, ring, body, txt: t, sub }; this.els.set(n.id, e);
+        e = { g, ring, welle, txt: t, sub }; this.els.set(n.id, e);
       }
       const old = this.nodes.get(n.id);
-      if (!old || old.state !== n.state || this.selOld !== this.sel) { e.g.setAttribute('class', 'kn ' + n.state + (n.id === this.sel ? ' sel' : '')); (e.g as unknown as HTMLElement).style.setProperty('--c', n.col); }
+      if (!old || old.state !== n.state || !old.sub !== !n.sub || this.selOld !== this.sel) { e.g.setAttribute('class', 'kn ' + n.state + (n.id === this.sel ? ' sel' : '') + (n.sub ? '' : ' ohne')); (e.g as unknown as HTMLElement).style.setProperty('--c', n.col); }
       if (!old || old.label !== n.label) e.txt.textContent = n.label; if (!old || old.sub !== n.sub) e.sub.textContent = n.sub;
       const f = Math.round(n.frac * 100); if (!old || Math.round(old.frac * 100) !== f) e.ring.setAttribute('stroke-dasharray', `${f} 100`);
       this.nodes.set(n.id, n);

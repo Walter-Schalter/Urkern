@@ -12,23 +12,29 @@ export function fxText(k: FxKey, v: number, lvl: number, endless: boolean): stri
   if (MUL.has(k)) { const l = lvl * Math.log10(v) + (endless && (k === 'kraft' || k === 'materie') ? Math.floor(lvl / JUMP) * JUMP_LG : 0); return `${FX_NAME[k]} ×${l > 6 ? fmt(Decimal.pow(10, l)) : num(10 ** l)}`; }
   if (k === 'plaetze') return `${FX_NAME[k]} +${v * lvl}`;
   if (k === 'puls') return lvl ? `Sogpuls alle ${26 - 3 * lvl} s` : 'kein Sogpuls';
-  return `${FX_NAME[k]} ${pct(v * lvl)}`;
+  return k === 'spar' ? `${pct(v * lvl)} ${FX_NAME[k]}` : `${FX_NAME[k]} ${pct(v * lvl)}`;
 }
 const visible = (k: Skill, app: App): boolean => k.br < 4 || app.game.s.stage >= 3 || app.game.level(k.id) > 0;
 
+/** Symbol nach der wichtigsten Wirkung */
+const ICON: Partial<Record<FxKey, string>> = { funkelWert: 'funkel', perlenWert: 'perle', groesse: 'glueck', mutation: 'glueck', welt: 'welt', plaetze: 'welt' };
+export const fxIcon = (fx: Partial<Record<FxKey, number>>): string => { const k = Object.keys(fx)[0] as FxKey; return ICON[k] ?? k; };
+
 export function openSkills(app: App): void {
-  const g = app.game; let sel: Skill | null = null;
-  const sh = sheet(app.ui, 'skills', 'Skilltree', { full: true, onClose: () => { app.panelUpdate = null; } });
+  const g = app.game; let sel: Skill | null = null, n0 = g.s.stats.skills;
+  const sh = sheet(app.ui, 'skills', 'Skilltree', { full: true, onClose: () => { app.panelUpdate = null; if (g.s.stats.skills > n0) app.coreAnswer(); } });
   sh.body.classList.add('baum');
   const cash = h('b.geld'); sh.root.querySelector('header')!.insertBefore(cash, sh.root.querySelector('.x'));
-  const map = new TreeMap((id) => { sel = SKILL[id]!; map.sel = id; app.sound.tap(); upd(); });
-  const name = h('b'), info = h('span'), eff = h('div.wirkung'), buy = h('button.knopf.stark'), all = h('button.knopf', { onclick: () => { const n = g.buyAll(); if (n) { app.sound.buy(n > 4); app.vibePub(20); upd(); } } }, 'Alles kaufen');
+  const map = new TreeMap((id) => { sel = SKILL[id]!; map.sel = id; app.sound.tap(); upd(); }, 0.35, (l) => {
+    BRANCHES.forEach((b, i) => { if (i > 3) return; const a = (i * 60 - 150) * Math.PI / 180, t = document.createElementNS('http://www.w3.org/2000/svg', 'text'); t.setAttribute('class', 'zweig'); t.setAttribute('fill', b.col); t.setAttribute('x', String(Math.cos(a) * 610)); t.setAttribute('y', String(Math.sin(a) * 610)); t.textContent = b.name; l.append(t); });
+  });
+  const name = h('b'), info = h('span'), eff = h('div.wirkung'), buy = h('button.knopf.stark'), all = h('button.knopf', { onclick: () => { const before = { ...g.s.skills }, n = g.buyAll(); if (n) { for (const k of SKILLS) if (g.level(k.id) > (before[k.id] ?? 0)) map.bought(k.id); app.sound.buy(n > 4); app.vibePub(20); upd(); } } }, 'Alles kaufen');
   const card = h('div.auswahl', null, h('div.kopfz', null, name, info), eff, h('div.reihe', null, all, buy));
-  buy.onclick = () => { if (!sel) return; if (g.buySkill(sel.id)) { app.sound.buy((g.level(sel.id) % JUMP === 0 && sel.max === 0) || !!sel.weg); app.vibePub(18); if (g.skillState(sel) === 'voll') sel = g.cheapest() ?? sel; buy.animate([{ transform: 'scale(1.06)' }, { transform: 'none' }], 160); upd(); } };
+  buy.onclick = () => { if (!sel) return; if (g.buySkill(sel.id)) { map.bought(sel.id); app.sound.buy((g.level(sel.id) % JUMP === 0 && sel.max === 0) || !!sel.weg); app.vibePub(18); if (g.skillState(sel) === 'voll') sel = g.cheapest() ?? sel; buy.animate([{ transform: 'scale(1.06)' }, { transform: 'none' }], 160); upd(); } };
   sh.body.append(map.root, card);
   const nodes = (): TreeNode[] => SKILLS.filter((k) => visible(k, app)).map((k) => {
     const st = g.skillState(k), l = g.level(k.id);
-    return { id: k.id, x: k.x, y: k.y, col: k.id === 'ur' ? '#ffffff' : BRANCHES[k.br]!.col, r: k.id === 'ur' ? 34 : k.weg ? 32 : k.max === 0 ? 28 : 24, req: k.req, label: st === 'zu' ? '' : k.name, sub: st === 'zu' ? '' : st === 'voll' ? '✓' : l ? String(l) : st === 'stufe' ? '…' : '',
+    return { id: k.id, x: k.x, y: k.y, col: k.id === 'ur' ? '#ffffff' : BRANCHES[k.br]!.col, r: k.id === 'ur' ? 34 : k.weg ? 32 : k.max === 0 ? 28 : 24, req: k.req, icon: fxIcon(k.fx), label: st === 'zu' ? '' : k.name, sub: st === 'zu' ? '' : st === 'voll' ? '✓' : l ? String(l) : st === 'stufe' ? '…' : '',
       state: st === 'stufe' || st === 'weg' ? 'gesperrt' : st, frac: k.max ? l / k.max : Math.min(1, (l % JUMP) / JUMP + (l ? 0.001 : 0)) };
   });
   const upd = (): void => {
@@ -41,5 +47,5 @@ export function openSkills(app: App): void {
     cls(all, 'weg', g.s.run.n < 2 && g.s.stats.skills < 25); all.disabled = !SKILLS.some((x) => !(x.weg && !g.level(x.id)) && g.skillState(x) === 'kaufbar');
   };
   app.panelUpdate = upd; upd();
-  requestAnimationFrame(() => { const c = sel!; map.center(c.x * 0.6, c.y * 0.6, 0.74); });
+  requestAnimationFrame(() => map.fit());
 }

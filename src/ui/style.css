@@ -9,7 +9,7 @@ button:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
 .ico { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; display: block; }
 
 .kopf { position: absolute; top: calc(10px + var(--st)); left: 14px; right: 14px; display: grid; justify-items: center; text-align: center; text-shadow: 0 1px 10px #000a; }
-.kopf::before { content: ''; position: absolute; inset: -40px -40px -26px; background: radial-gradient(60% 70% at 50% 35%, #0009, transparent); z-index: -1; }
+.kopf::before { content: ''; position: absolute; inset: -40px -40px -34px; background: linear-gradient(#000c, #0009 62%, transparent); z-index: -1; }
 .materie { font-size: 34px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .rate { color: var(--leise); font-size: 13px; font-variant-numeric: tabular-nums; min-height: 18px; }
 .ziel { margin-top: 8px; width: min(270px, 74vw); }
@@ -25,14 +25,14 @@ button:focus-visible { outline: 2px solid var(--a); outline-offset: 2px; }
 .serie span { font-size: 12px; opacity: .85; }
 .plus { position: absolute; left: 0; top: 0; font-weight: 800; font-size: 17px; color: var(--a); text-shadow: 0 1px 6px #000c; opacity: 0; will-change: transform, opacity; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.fuss { position: absolute; bottom: calc(14px + var(--sb)); left: 0; right: 0; display: flex; justify-content: center; gap: 12px; }
+.fuss { position: absolute; bottom: calc(30px + var(--sb)); left: 0; right: 0; display: flex; justify-content: center; gap: 18px; }
 .rund { position: relative; width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: var(--glas); border: 1.5px solid var(--rand); transition: transform .12s, border-color .3s; }
 .rund:active { transform: scale(.9); }
-.rund small { position: absolute; bottom: -1px; font-size: 11px; transform: translateY(100%); display: none; }
+.rund small { position: absolute; bottom: -4px; font-size: 12px; font-weight: 800; transform: translateY(100%); text-shadow: 0 1px 5px #000, 0 0 10px #000; }
 .rund.neu { border-color: var(--a); box-shadow: 0 0 0 3px color-mix(in srgb, var(--a) 22%, transparent), 0 0 22px color-mix(in srgb, var(--a) 45%, transparent); }
 .rund .zahl { position: absolute; top: -3px; right: -5px; min-width: 23px; height: 23px; padding: 0 6px; border-radius: 12px; background: var(--a); color: #06101a; font-size: 13px; font-weight: 800; display: grid; place-items: center; }
 
-.tipp { position: absolute; left: 50%; bottom: calc(92px + var(--sb)); transform: translate(-50%, 12px); width: min(330px, 86vw); padding: 12px 18px; border-radius: 20px; background: var(--glas); border: 1.5px solid var(--rand); text-align: center; opacity: 0; transition: opacity .5s, transform .5s; text-wrap: balance; }
+.tipp { position: absolute; left: 50%; bottom: calc(106px + var(--sb)); transform: translate(-50%, 12px); width: min(330px, 86vw); padding: 12px 18px; border-radius: 20px; background: var(--glas); border: 1.5px solid var(--rand); text-align: center; opacity: 0; transition: opacity .5s, transform .5s; text-wrap: balance; }
 .tipp.an { opacity: 1; transform: translate(-50%, 0); }
 .tipp b { display: block; color: var(--a); font-size: 17px; }
 .aufstieg { position: absolute; inset: 0; display: grid; align-content: start; padding-top: calc(23vh + var(--st)); justify-items: center; text-align: center; opacity: 0; }
@@ -94,14 +94,22 @@ textarea { width: 100%; height: 92px; border-radius: 14px; background: #0006; co
 .netz line { stroke: #ffffff26; stroke-width: 2.5; } .netz line.an { stroke: var(--c); stroke-opacity: .75; stroke-width: 3.5; } .netz line.zu { stroke: #ffffff12; stroke-dasharray: 3 7; }
 .kn .k { fill: color-mix(in srgb, var(--c) 16%, #0a1122); stroke: color-mix(in srgb, var(--c) 55%, #0a1122); stroke-width: 2.5; }
 .kn .ring { fill: none; stroke: var(--c); stroke-width: 4; }
-.kn .t { fill: #f4f7ffcc; font: 700 13px system-ui, Roboto, sans-serif; text-anchor: middle; paint-order: stroke; stroke: #060a16; stroke-width: 4px; }
-.kn .s { fill: #fff; font: 800 16px system-ui, Roboto, sans-serif; text-anchor: middle; }
-.kn.kaufbar .k { fill: var(--c); stroke: #fff; animation: kauf 1.8s ease-in-out infinite; } .kn.kaufbar .s { fill: #06101a; } .kn.kaufbar .t { fill: #fff; }
+.kn .t { fill: #f4f7ffe0; font: 700 13px system-ui, Roboto, sans-serif; text-anchor: middle; paint-order: stroke; stroke: #060a16; stroke-width: 4px; }
+.kn .s { fill: #fff; font: 800 13px system-ui, Roboto, sans-serif; text-anchor: middle; }
+.kn.kaufbar .k { fill: var(--c); stroke: #fff; animation: kauf 1.8s ease-in-out infinite; } .kn.kaufbar .sym { stroke: #06101a; } .kn.kaufbar .t { fill: #fff; }
 @keyframes kauf { 50% { fill-opacity: .72; } }
-.kn.voll .k { fill: color-mix(in srgb, var(--c) 55%, #0a1122); } .kn.gesperrt { opacity: .5; } .kn.zu .k { fill: #ffffff0a; stroke: #ffffff1c; }
+.kn.voll .k { fill: color-mix(in srgb, var(--c) 55%, #0a1122); } .kn.gesperrt .sym { opacity: .55; } .kn.zu .k { fill: #ffffff0a; stroke: #ffffff1c; }
 .kn.zu .ring { display: none; } .kn.sel .k { stroke: #fff; stroke-width: 4; }
 .auswahl { background: #ffffff0e; border: 1.5px solid #ffffff17; border-radius: 22px; padding: 13px 15px; display: grid; gap: 9px; }
 .kopfz { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; } .kopfz b { font-size: 18px; } .kopfz span { color: var(--leise); font-size: 13px; }
 .wirkung { font-size: 14px; min-height: 62px; } .wirkung p { margin: 0 0 3px; color: var(--leise); } .wirkung b { color: var(--a); }
 .geld { margin-left: auto; font-variant-numeric: tabular-nums; } .weg { display: none; }
-.rat { position: absolute; left: 50%; bottom: calc(84px + var(--sb)); transform: translateX(-50%); font-size: 13px; color: var(--leise); white-space: nowrap; text-shadow: 0 1px 6px #000c; }
+button.rat { position: absolute; left: 50%; bottom: calc(106px + var(--sb)); transform: translateX(-50%); font-size: 14px; white-space: nowrap; padding: 10px 17px; border-radius: 20px; background: var(--glas); border: 1.5px solid #ffffff1a; opacity: 0; visibility: hidden; transition: opacity .3s; }
+button.rat.an { opacity: 1; visibility: visible; } button.rat.gut { color: var(--a); border-color: var(--rand); }
+.kn .sym { fill: none; stroke: #fff; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.kn .marke { fill: #060a16; stroke: var(--c); stroke-width: 1.5; } .kn.ohne .marke { display: none; } .kn.zu .sym { display: none; }
+.kn .welle { fill: none; stroke: var(--c); stroke-width: 5; opacity: 0; pointer-events: none; } .kn .welle.an { animation: welle .6s ease-out; }
+@keyframes welle { 0% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(2.6); stroke-width: 1; } }
+.netz line.fluss { stroke: #fff; stroke-width: 6; stroke-dasharray: 16 200; animation: fluss .45s ease-out; } @keyframes fluss { from { stroke-dashoffset: 16; } to { stroke-dashoffset: -130; } }
+.netz .zweig { font: 900 25px system-ui, Roboto, sans-serif; text-anchor: middle; opacity: .8; }
+.mittig { position: absolute; right: 14px; bottom: 8px; width: 48px; height: 48px; border-radius: 50%; background: #1a2036; border: 1.5px solid #ffffff33; display: grid; place-items: center; }
