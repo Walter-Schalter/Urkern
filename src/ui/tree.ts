@@ -49,6 +49,7 @@ export class TreeMap {
   private apply(): void {
     // Die Karte lässt sich nie ganz aus dem Bild schieben
     const b = this.root.getBoundingClientRect(); const m = this.rand * this.k; this.tx = Math.max(60 - m, Math.min(b.width - 60 + m, this.tx)); this.ty = Math.max(60 - m, Math.min(b.height - 60 + m, this.ty));
+    this.root.classList.toggle('fern', this.k < 0.42);
     this.g.setAttribute('transform', `translate(${this.tx.toFixed(1)} ${this.ty.toFixed(1)}) scale(${this.k.toFixed(3)})`);
   }
   center(x: number, y: number, k = this.k): void { const b = this.root.getBoundingClientRect(); this.k = k; this.tx = b.width / 2 - x * k; this.ty = b.height / 2 - y * k; this.apply(); }

@@ -66,10 +66,13 @@ export class Hud {
   tip(a: string, b: string): void { this.queue.push({ a, b }); }
   finger(on: boolean): void { cls(this.fing, 'an', on); }
   stick(on: boolean, x = 0, y = 0, dx = 0, dy = 0): void { cls(this.stickBox, 'an', on); if (on) { this.stickBox.style.transform = `translate(${x}px,${y}px)`; this.knob.style.transform = `translate(${dx}px,${dy}px)`; } }
-  gain(x: number, y: number, t: string, big: number): void {
+  private bis: number[] = [];
+  /** Höchstens zwei Zahlen zugleich, Wichtiges geht immer. false = nicht gezeigt, der Aufrufer sammelt weiter. */
+  gain(x: number, y: number, t: string, big: number): boolean {
+    const jetzt = performance.now(); this.bis = this.bis.filter((q) => q > jetzt); if (big < 1 && this.bis.length >= 2) return false; this.bis.push(jetzt + 650);
     const e = this.plus[this.pi]!; this.pi = (this.pi + 1) % this.plus.length; txt(e, t); e.style.fontSize = 15 + big * 5 + 'px';
     const j = (this.pi % 2 ? 1 : -1) * (16 + Math.random() * 26); // abwechselnd links und rechts, damit Zahlen sich nicht decken
-    e.animate([{ transform: `translate(${x}px,${y}px) translate(-50%,-50%) scale(.5)`, opacity: 0 }, { transform: `translate(${x + j}px,${y - 34}px) translate(-50%,-50%) scale(1.12)`, opacity: 1, offset: 0.25 }, { transform: `translate(${x + j * 1.4}px,${y - 84}px) translate(-50%,-50%) scale(1)`, opacity: 0 }], { duration: 900 + big * 200, easing: 'ease-out' });
+    e.animate([{ transform: `translate(${x}px,${y}px) translate(-50%,-50%) scale(.5)`, opacity: 0 }, { transform: `translate(${x + j}px,${y - 34}px) translate(-50%,-50%) scale(1.12)`, opacity: 1, offset: 0.25 }, { transform: `translate(${x + j * 1.4}px,${y - 84}px) translate(-50%,-50%) scale(1)`, opacity: 0 }], { duration: 900 + big * 200, easing: 'ease-out' }); return true;
   }
   /** kurzes Lob über dem Kern */
   note(t: string): void { this.gain(innerWidth / 2, innerHeight * 0.34, t, 1.6); }

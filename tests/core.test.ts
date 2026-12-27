@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { d, fmt, fmtTime } from '../src/core/num';
 import { Game } from '../src/core/game';
+import { advice } from '../src/core/goal';
 import { deserialize, elapsed, fromText, SaveError, serialize, toText } from '../src/core/save';
 import { newState } from '../src/core/state';
 import { stage, stageAt, STAGES } from '../src/core/data/stages';
@@ -37,6 +38,7 @@ describe('Spielstand', () => {
     expect([v4.sterne, v4.urknalle, v4.dauer, v4.run.p, v4.auto.urknall]).toEqual([{}, 0, 0, 0, 0]); const v5 = deserialize(readFileSync('tests/fixtures/v5.txt', 'utf8')); expect([v5.sterne, v5.urkraft.toNumber(), v5.dauer, v5.urknalle, v5.auto.urknall, v5.wege, v5.rekord, v5.run.p]).toEqual([{ a0: 3, b0: 1, b6: 1 }, 42, 1.25, 3, 2, ['w2'], 11.5, 1.4]);
     for (const f of files) { const s = deserialize(readFileSync('tests/fixtures/' + f, 'utf8')); expect(s.stats.eaten).toBe(321); expect(s.matter.toNumber()).toBe(4567.5); expect(s.stage).toBe(2); expect(s.skills).toEqual(f === 'v1.txt' ? {} : { ur: 1, s1: 3 }); expect(s.stau.toNumber()).toBe(f === 'v1.txt' ? 0 : 1234); }
   });
+  it('hebt späte alte Stände auf die neuen Schwellen, die Stufe bleibt', () => { const s = deserialize(readFileSync('tests/fixtures/spaet/v4-stern.txt', 'utf8')); expect(s.stage).toBe(9); expect(s.bestStage).toBe(9); const g = new Game(s); expect(g.progress()).toBeGreaterThanOrEqual(0); expect(g.progress()).toBeLessThan(0.01); expect(advice(g).panel).toBe('urknall'); const vor = g.urFaktor(); expect(vor).toBeGreaterThan(3); g.urknall(); expect(g.s.bestStage).toBe(9); expect(g.kraftLg()).toBeGreaterThan(0.4); });
   it('verkraftet falsche Uhren', () => { expect(elapsed(5000, 1000)).toBe(0); expect(elapsed(NaN, 1)).toBe(0); expect(elapsed(0, 10_000)).toBe(10); });
 });
 describe('AFK', () => {

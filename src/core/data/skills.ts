@@ -98,12 +98,12 @@ const B: Row[][] = [
   ],
 ];
 const WEGE: Skill[] = [
-  { id: 'w1', name: 'Weg des Jägers', text: 'Für fleißige Finger: Einsaugen bringt viel mehr. Pro Run geht nur ein Weg.', br: 1, x: 0, y: 0, req: ['e4'], fx: { aktiv: 0.29, kraft: 1.21 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
+  { id: 'w1', name: 'Weg des Jägers', text: 'Für fleißige Finger: Einsaugen bringt viel mehr.', br: 1, x: 0, y: 0, req: ['e4'], fx: { aktiv: 0.29, kraft: 1.21 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
   { id: 'w1a', name: 'Raubtier', text: 'Tempo und Serie des Jägers.', br: 1, x: 0, y: 0, req: ['w1'], fx: { serie: 0.12, speed: 0.03, kraft: 1.014 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
   { id: 'w1b', name: 'Jagdfieber', text: 'Die Jagd wird immer besser.', br: 1, x: 0, y: 0, req: ['w1a'], fx: { kraft: 1.041 }, lg: 6.8, g: 0.03, max: 0, stage: 6 },
-  { id: 'w2', name: 'Weg des Träumers', text: 'Für ruhige Tage: mehr Ertrag, auch wenn das Spiel zu ist. Pro Run geht nur ein Weg.', br: 3, x: 0, y: 0, req: ['r2'], fx: { afk: 0.22, kraft: 1.165 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
+  { id: 'w2', name: 'Weg des Träumers', text: 'Für ruhige Tage: mehr Ertrag, auch wenn das Spiel zu ist.', br: 3, x: 0, y: 0, req: ['r2'], fx: { afk: 0.22, kraft: 1.165 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
   { id: 'w2a', name: 'Klarer Traum', text: 'Träume werden greifbar.', br: 3, x: 0, y: 0, req: ['w2'], fx: { kraft: 1.048 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
-  { id: 'w3', name: 'Weg des Sammlers', text: 'Für Neugierige: mehr Nebel, mehr Glück, stärkere Welten. Pro Run geht nur ein Weg.', br: 5, x: 0, y: 0, req: ['g4'], fx: { nebel: 1.3, glueck: 1.3, welt: 1.3 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
+  { id: 'w3', name: 'Weg des Sammlers', text: 'Für Neugierige: mehr Nebel, mehr Glück, stärkere Welten.', br: 5, x: 0, y: 0, req: ['g4'], fx: { nebel: 1.3, glueck: 1.3, welt: 1.3 }, lg: 5.69, g: 0.0, max: 1, stage: 4, weg: 'weg' },
   { id: 'w3a', name: 'Spürnase', text: 'Du weißt, wo es sich lohnt.', br: 5, x: 0, y: 0, req: ['w3'], fx: { glueck: 1.05, welt: 1.05 }, lg: 6.34, g: 0.78, max: 8, stage: 5 },
   { id: 'w3b', name: 'Schatzkammer', text: 'Jeder Fund macht dich stärker.', br: 5, x: 0, y: 0, req: ['w3a'], fx: { kraft: 1.041 }, lg: 6.8, g: 0.03, max: 0, stage: 6 },
   { id: 'w2b', name: 'Traumreich', text: 'Der Traum wird immer tiefer.', br: 3, x: 0, y: 0, req: ['w2a'], fx: { kraft: 1.041 }, lg: 6.8, g: 0.03, max: 0, stage: 6 },
@@ -118,3 +118,6 @@ function build(): Skill[] {
 }
 export const SKILLS: Skill[] = build();
 export const SKILL: Record<string, Skill> = Object.fromEntries(SKILLS.map((s) => [s.id, s]));
+/** Zu welchem Weg ein Knoten gehört: der Weg selbst und alles, was nur über ihn erreichbar ist */
+export const WEG_VON: Record<string, string> = {};
+for (let i = 0; i < 3; i++) for (const k of SKILLS) { const w = k.weg ? k.id : k.req.length && k.req.every((r) => WEG_VON[r]) ? WEG_VON[k.req[0]!] : undefined; if (w) WEG_VON[k.id] = w; }

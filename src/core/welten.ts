@@ -28,7 +28,7 @@ export const wunschname = (x: { w: string; g: number; m: number[] }): string => 
 export const grundPlaetze = (stufe: number): number => (stufe < 3 ? 0 : 3 + Math.floor((Math.min(stufe, 19) - 3) / 2));
 /** Wahrscheinlichkeiten nach Glück, zum Nachlesen und zum Ziehen */
 export const chanceSelten = (gl: number, da: (r: number) => boolean = () => true): number[] => { const e = [0, 0.45, 0.8, 1, 1.15, 1.25]; const w = e.map((x, r) => (da(r) ? SELTEN[r]!.w * Math.pow(gl, x) : 0)), s = w.reduce((a, b) => a + b, 0) || 1; return w.map((x) => x / s); };
-export const chanceGroesse = (gl: number, keinTiny = false): number[] => { const e = [-0.4, 0, 0.5, 0.8, 1, 1.1]; const w = GROESSEN.map((x, i) => (keinTiny && i === 0 ? 0 : x.w * Math.pow(gl, e[i]!))), s = w.reduce((a, b) => a + b, 0); return w.map((x) => x / s); };
+export const chanceGroesse = (gl: number, keinTiny = false, zweiWurf = false): number[] => { const e = [-0.4, 0, 0.5, 0.8, 1, 1.1]; const w = GROESSEN.map((x, i) => (keinTiny && i === 0 ? 0 : x.w * Math.pow(gl, e[i]!))), s = w.reduce((a, b) => a + b, 0), p = w.map((x) => x / s); if (!zweiWurf) return p; let u = 0; return p.map((x) => { const v = u; u += x; return u * u - v * v; }); };
 export const MUT_GRUND = 0.07;
 export const chanceMutation = (gl: number): number => Math.min(0.6, MUT_GRUND * gl);
 const MUT_W = MUTATIONEN.filter((m) => !m.geheim).reduce((a, m) => a + m.w, 0);
@@ -45,7 +45,7 @@ export function ziehe(s: State, z: Rng, gl: Glueck): { w: string; g: number; m: 
   for (let k = 2; k <= 5; k++) s.pech[k] = r >= k ? 0 : (s.pech[k] ?? 0) + 1;
   const pool = da.filter((w) => w.r === r); let w = z.pick(pool).id; for (let k = gl.neugier ? 3 : 1; k > 0 && s.album[w] && z.chance(gl.neugier ? 0.8 : 0.45); k--) w = z.pick(pool).id;
   const gh = offen.flatMap((f) => f.welten.filter((x) => x[3] === GEHEIM).map(([id]) => `${f.id}.${id}`)); if (gh.length && z.chance(GEHEIM_CHANCE * gl.glueck * (gl.fluestern ? 2.5 : 1))) w = z.pick(gh);
-  const wurf = (): number => zieh(z, chanceGroesse(gl.groesse, gl.keinTiny)), g = gl.zweiWurf ? Math.max(wurf(), wurf()) : wurf(), m: number[] = [], pm = chanceMutation(gl.mutation);
+  const g = zieh(z, chanceGroesse(gl.groesse, gl.keinTiny, gl.zweiWurf)), m: number[] = [], pm = chanceMutation(gl.mutation);
   if (z.chance(pm) || (s.pech[6] ?? 0) + 1 > GEDULD / pm) { m.push(MUTATIONEN.filter((x) => !x.geheim)[zieh(z, MUTATIONEN.filter((x) => !x.geheim).map((x) => x.w / MUT_W))]!.id); s.pech[6] = 0; if (gl.doppel && z.chance(gl.doppel)) { const n = zieh(z, MUTATIONEN.filter((x) => !x.geheim).map((x) => x.w / MUT_W)), id = MUTATIONEN.filter((x) => !x.geheim)[n]!.id; if (id !== m[0]) m.push(id); } } else s.pech[6] = (s.pech[6] ?? 0) + 1;
   return { w, g, m };
 }

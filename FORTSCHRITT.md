@@ -20,22 +20,22 @@
 | | Fast nur AFK | 1 Stunde pro Tag | Sehr intensiv |
 |---|---|---|---|
 | Gesteinsplanet (Tag) | 2,5 | 0,5 | 0,04 |
-| Riesenplanet | 4 | 1,5 | 0,4 |
-| Stern | 9 | 4,5 | 1,3 |
-| Sonnensystem | 22 | 14 | 4 |
-| Sternhaufen | 39 | 24 | 7 |
-| Nebel | 69 | 41 | 13 |
-| Galaxie | später | 73 | 24 |
-| Galaxienhaufen | später | später | 34 |
-| Multigalaxie | später | später | 58 |
-| Erster Urknall nach aktivem Spiel | 27 min | 1 h | 1 h 17 min |
-| Urknalle in 90 Tagen | 241 | 456 | 2015 |
-| Aktive Zeit je Run (Mitte) | 4 min | 10 min | 21 min |
-| Längste aktive Kaufpause | 2 min | 4 min | 4 min |
-| Längste aktive Zeit ohne Neues | 6 min | 29 min | 56 min |
-| Längste Zeit ohne wirklich Neues | 0,5 Tage | 0,7 Tage | 0,4 Tage |
+| Riesenplanet | 4,5 | 2 | 0,3 |
+| Stern | 9,5 | 5 | 1,2 |
+| Sonnensystem | 23,5 | 14 | 4,2 |
+| Sternhaufen | 40 | 23 | 7 |
+| Nebel | 69,5 | 40 | 13 |
+| Galaxie | später | 72 | 23,5 |
+| Galaxienhaufen | später | später | 35 |
+| Multigalaxie | später | später | 61 |
+| Erster Urknall nach aktivem Spiel | 35 min | 1 h | 1 h 10 min |
+| Urknalle in 90 Tagen | 238 | 457 | 1561 |
+| Aktive Zeit je Run (Mitte) | 4 min | 10 min | 29 min |
+| Längste aktive Kaufpause | 2 min | 3 min | 3 min |
+| Längste aktive Zeit ohne Neues | 6 min | 31 min | 48 min |
+| Längste Zeit ohne wirklich Neues | 0,8 Tage | 0,7 Tage | 0,4 Tage |
 
-„Wirklich Neues“ zählt neue Stufen, neue Sterne, neue Welten und jeden Urknall. Ohne die Urknalle wären die Lücken in späten Wochen größer, Ereignisse, Bewohner, Geheimnisse und Erfolge aus Phase 5 sollen sie füllen. Die Spieler der Simulation zünden bei ×2,5 oder wenn vier Minuten lang nichts zu kaufen war.
+„Wirklich Neues“ zählt neue Stufen, neue Sterne, neue Welten und jeden Urknall. Ohne die Urknalle wären die Lücken in späten Wochen größer, Ereignisse, Bewohner, Geheimnisse und Erfolge aus Phase 5 sollen sie füllen. Die Spieler der Simulation zünden genau dann, wenn das Spiel selbst dazu rät (`Game.urRat`), eigene Regeln haben sie nicht mehr. Die Kaufpausen zählen auch Käufe der eingeschalteten Automatik. Ohne jede Automatik gemessen (25 Tage mit 1 Stunde, 10 Tage intensiv): längste Pause gut 3 Minuten.
 
 Geändert an einem Test: Der Vergleich der Wege über ganze Tage rechnet jetzt ohne Urknall und ohne zufällige Funde, weil deren Schwankung größer war als der Unterschied der Wege. Die Bedingung selbst (Jäger vorn bei langem Spielen, Träumer vorn bei AFK) ist gleich geblieben.
 
@@ -78,7 +78,7 @@ Drei Tage ohne Urknall:
 Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,8- bis 1,25-fach, mit den Testaufbauten auf den Stufen 2, 5, 7, 8 und 9 gemessen 0,81- bis 1,22-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist, und eine eben erst betretene Stufe zieht nicht durch Abwesenheit vorbei. Beide Wege im Skilltree lohnen sich, geprüft über ganze Tage: der Jäger bei langem Spielen am Stück, der Träumer, wenn das Spiel meist zu ist (auch bei 1 Stunde pro Tag).
 
 ## Offen
-1. Prüftor Phase 4 (frischer Unteragent), danach Phase 5. Dafür vorgemerkt: geheime Mutationen, `GEHEIM-NICHT-LESEN.md`, weitere Sterne für Ereignisse und Bewohner
+1. Prüftor Phase 4: Runde 1 nicht bestanden, alle gemeldeten Fehler behoben (Rat zum Urknall, Reife des ersten Urknalls, Gedächtnis und Wege, alte Stände ab Stufe 8, doppelte Nebel, Doppeltipp, Prallfeder, Sterne der Ruhe, kleine Handys, Chancenliste, Schalter nach dem Kauf, fehlende Tests), Runde 2 wurde nicht mehr gemacht. **Leon hat das Projekt am 27.12.2026 beendet**, es ist keine weitere Arbeit geplant. Falls es doch weitergeht: erst Runde 2, dann Phase 5. Dafür vorgemerkt: geheime Mutationen, `GEHEIM-NICHT-LESEN.md`, weitere Sterne für Ereignisse und Bewohner
 2. Phasen 5 bis 7 laut `BAUPLAN.md`
 
 Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Fehlern.
@@ -92,6 +92,11 @@ Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Feh
 - Das Feld gegen die Formel (`Game.expected()`) prüfen Tests: Wer am Feld etwas ändert, misst mit `src/sim/fieldbot.ts` nach.
 
 ## Kleinigkeiten (gesammelt, nicht dringend)
+- Aus der Prüfung von Phase 4: „Wechselspiel“ bringt mit drei Wegen nichts mehr, „Ansteckung“ erreicht nur einfache Mutationen, laufendes „Morgenlicht“ wird nicht angezeigt, „Nachklang“ vergisst den Höchststand beim Neuladen
+- Urknall-Dialog: nur die 24 stärksten Welten wählbar, von einem Stapel nur ein Stück
+- „Ein neuer Himmel“ entfällt, wenn man im ersten Urknall-Film neu lädt
+- Mit „Blitze aus“ wird das Bild beim Knall trotzdem in einem Schritt halb hell
+- Sternbilder könnten eine feine Figur und je Regelstern ein eigenes Symbol bekommen (Phase 7)
 - Sammlung zeigt nach dem Blick in eine Welt wieder nur die ersten 120
 - „Wirklich verkaufen“ bleibt scharf, wenn man danach den Liebling an- und ausschaltet
 - Krachen mit sehr wenig Stärke ist kaum zu sehen

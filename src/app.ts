@@ -16,7 +16,6 @@ import { kachel, openFund } from './ui/fund';
 import { openWelten } from './ui/welten';
 import { openSterne } from './ui/sterne';
 import { knallFilm, openUrknall } from './ui/urknall';
-import { BAL } from './core/balance';
 import { MUT, NEBEL, SELTEN } from './core/data/welt';
 import { WELT } from './core/data/welten';
 import { bildWuchs, ablegen, type Fund, staerke, wunschname } from './core/welten';
@@ -47,7 +46,7 @@ export class App {
       { id: 'skills', icon: 'skill', label: 'Skilltree', open: () => openSkills(this), show: () => this.game.s.stage >= 1, glow: () => { const c = this.game.cheapest(); return !!c && this.game.skillState(c) === 'kaufbar'; } },
       { id: 'welten', icon: 'welt', label: 'Welten', open: () => openWelten(this, this.game.nebelZahl > 0 ? 'nebel' : 'umlauf'), show: () => this.game.s.bestStage >= 3, glow: () => this.game.nebelZahl > 0 || this.besserDa(), count: () => this.game.nebelZahl },
       { id: 'sterne', icon: 'stern2', label: 'Sterne', open: () => openSterne(this), show: () => this.game.s.urknalle > 0, glow: () => { const k = this.game.naechsterStern(); return !!k && this.game.sternState(k) === 'kaufbar'; } },
-      { id: 'urknall', icon: 'knall', label: 'Urknall', open: () => openUrknall(this), show: () => this.game.s.bestStage >= 7, glow: () => this.game.urBereit() && this.game.urFaktor() >= BAL.urknall.rat },
+      { id: 'urknall', icon: 'knall', label: 'Urknall', open: () => openUrknall(this), show: () => this.game.s.bestStage >= 7, glow: () => this.game.urRat() },
     ], () => { this.sound.tap(); });
     this.bind(canvas);
     addEventListener('resize', () => this.view.resize());
@@ -123,7 +122,7 @@ export class App {
   private auftakt(): void { if (this.game.hat('d2')) this.field.heat = Math.max(this.field.heat, 24); }
   /** Urknall zünden. Der neue Stand gilt sofort und wird gespeichert, der Film zeigt nur, was geschehen ist. */
   knall(mit?: number[], allein = false): void {
-    const g = this.game, alt = g.s.stage, r = g.urknall(mit); if (!r) return; g.drain(); this.keime = 0; this.warte = -1; void this.save();
+    const g = this.game, alt = g.s.stage, r = g.urknall(mit); if (!r) return; g.drain(); this.keime = 0; this.field.items = this.field.items.filter((i) => i.sp !== 'nebel' && i.sp !== 'welt'); /* schon geborgen */ this.warte = -1; void this.save();
     knallFilm(this, alt, { gewinn: fmt(r.gewinn), faktor: r.faktor }, g.s.set.short || allein, () => {
       const s = this.game.s, f = this.field; f.items.length = 0; f.serieN = 0; f.heat = 0; f.heatMax = 0; f.charge = 0; f.r = 0.9; this.view.neuAnfang(s.stage, 1.7); this.hud.theme(s.stage); this.sound.setStage(s.stage); f.populate(g.fieldParams()); this.auftakt(); this.umlaufNeu(); this.view.celebrate(f, 0.6);
       if (s.urknalle === 1) { this.hud.tip('Ein neuer Himmel', 'Unter „Sterne“ gibst du Urkraft für Fähigkeiten aus, die für immer bleiben.'); }
@@ -229,11 +228,11 @@ export class App {
         const [sx, sy] = this.view.screen(e.it.x, e.it.y);
         this.sound.absorb(f.serieN, f.heat, e.it.k, sx / innerWidth * 1.4 - 0.7, e.it.sp === 'funkel');
         if (got.gold) { this.view.goldFx(f); this.sound.absorb(f.serieN, f.heat, 1, 0, true); this.hud.gain(sx, sy - 60, '+' + fmt(got.matter), 1.2); }
-        else if (big >= 2) { this.hud.gain(sx, sy - 46, '+' + fmt(got.matter), Math.min(2, big - 2)); this.vibe(big >= 3 ? 26 : 16); }
-        else { this.sum = this.sum.add(got.matter); if (++this.smallV % 4 === 0) this.vibe(11); if (performance.now() - this.sumT > 650) { this.sumT = performance.now(); this.hud.gain(sx, sy - 40, '+' + fmt(this.sum), 0); this.sum = D0; } }
+        else if (big >= 2) { if (!this.hud.gain(sx, sy - 46, '+' + fmt(got.matter), Math.min(2, big - 2))) this.sum = this.sum.add(got.matter); this.vibe(big >= 3 ? 26 : 16); }
+        else { this.sum = this.sum.add(got.matter); if (++this.smallV % 4 === 0) this.vibe(11); if (performance.now() - this.sumT > 650) { this.sumT = performance.now(); if (this.hud.gain(sx, sy - 40, '+' + fmt(this.sum), 0)) this.sum = D0; } }
       } else if (e.t === 'perle') { if (e.n <= 0) { this.sound.buy(true); this.vibe([15, 25, 15, 25, 30]); this.hud.note('Ganze Schnur!'); } }
-      else if (e.t === 'bounce') { this.sound.bounce(e.force); this.vibe(12); if (e.units) { const [x, y] = this.view.screen(e.it.x, e.it.y); this.hud.gain(x, y - 30, '+' + fmt(g.eat(e.units, '').matter), 0.6); } }
-      else if (e.t === 'crack') { this.sound.bounce(3, true); this.vibe(18); }
+      else if (e.t === 'bounce') { this.sound.bounce(e.force); this.vibe(12); if (e.units) { const [x, y] = this.view.screen(e.it.x, e.it.y); const m = g.eat(e.units, '').matter; if (!this.hud.gain(x, y - 30, '+' + fmt(m), 0.6)) this.sum = this.sum.add(m); } }
+      else if (e.t === 'crack') { this.sound.bounce(3, true); this.vibe(18); if (e.units) { const [x, y] = this.view.screen(e.it.x, e.it.y); const m = g.eat(e.units, '').matter; if (!this.hud.gain(x, y - 30, '+' + fmt(m), 0.6)) this.sum = this.sum.add(m); } }
       else if (e.t === 'break') { this.sound.shatter(); this.vibe([20, 30, 30]); }
       else if (e.t === 'dash') this.sound.dash();
       else if (e.t === 'flut') { this.sound.flut(); this.vibe(14); }
@@ -243,15 +242,16 @@ export class App {
     this.react(g.drain());
   }
   private react(ev: GameEvent[]): void {
-    let to = -1, neu = false;
+    let to = -1, neu = false, zuend = false;
     for (const e of ev) {
       if (e.t === 'stage') { to = e.to; neu ||= e.first; }
       else if (e.t === 'fund') this.zeigFund(e.f, e.f.neuW ? 'Neue Welt' : 'Aus einem Nebel');
-      else if (e.t === 'zuendung') { if (!current()) this.knall(undefined, true); return; }
+      else if (e.t === 'zuendung') zuend = true;
       else if (e.t === 'rank') { this.view.celebrate(this.field, 0.25); this.sound.rank(); this.vibe(25); }
       else if (e.t === 'nebel') { if (this.field.items.filter((i) => i.sp === 'nebel').length < 4) { this.game.treibt(e.art); this.field.spawnSpecial('nebel').hits = e.art; } else this.game.s.nebel[e.art]!++; }
       else if (e.t === 'keim') { if (this.field.items.some((i) => i.sp === 'welt')) this.game.s.nebel[1]!++; else { this.game.treibt(3); this.field.spawnSpecial('welt'); } }
     }
+    if (zuend) { if (!current()) this.knall(undefined, true); return; }
     // Bekannte Stufen rasen vorbei, aber jede erst, wenn der letzte Zoom fertig ist
     if (to >= 0) { if (!neu && this.view.zooming) this.warte = to; else this.ascend(to, false, !neu); }
   }

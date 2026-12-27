@@ -62,8 +62,8 @@ export function openWelten(app: App, r: Reiter = letzter): void {
   const chancen = (): Node => {
     const da = (r: number): boolean => OFFENE.some((w) => w.selten === r && w.fam.ab <= g.s.bestStage), gl = NEBEL.map((_, i) => g.glueck(i)), reihe = (name: string, col: string, z: number[]): Node => h('div.zeilec', null, h('span', { style: `color:${col}` }, name), ...z.map((x) => h('span', null, x ? proz(x) : '–')));
     const kopf = (t: string): Node => h('div.zeilec.k', null, h('b', null, t), ...NEBEL.map((x) => h('span', null, x.name)));
-    return h('details.karteb', null, h('summary', null, 'Chancen nachlesen'), kopf('Seltenheit'), ...SELTEN.slice(0, 6).map((x, r) => reihe(x.name, x.col, gl.map((q) => chanceSelten(q.glueck, da)[r]!))), kopf('Größe'), ...GROESSEN.map((x, i) => reihe(x.name, '#e8ecff', gl.map((q) => chanceGroesse(q.groesse)[i]!))),
-      kopf('Mutation'), ...MUTATIONEN.filter((m) => !m.geheim).map((m) => reihe(m.name, m.col, gl.map((q) => chanceMutation(q.mutation) * anteilMutation(m.id)))), h('p.leise', null, 'Lange Pechsträhnen gibt es nicht: Bleibt Gutes zu lange aus, kommt es von selbst. Manches steht hier nicht.'));
+    return h('details.karteb', null, h('summary', null, 'Chancen nachlesen'), kopf('Seltenheit'), ...SELTEN.slice(0, 6).map((x, r) => reihe(x.name, x.col, gl.map((q) => chanceSelten(q.glueck, da)[r]!))), kopf('Größe'), ...GROESSEN.map((x, i) => reihe(x.name, '#e8ecff', gl.map((q) => chanceGroesse(q.groesse, q.keinTiny, q.zweiWurf)[i]!))),
+      kopf('Mutation'), ...MUTATIONEN.filter((m) => !m.geheim).map((m) => reihe(m.name, m.col, gl.map((q) => chanceMutation(q.mutation) * anteilMutation(m.id)))), h('p.leise', null, (g.hat('e2') ? `Mutierte Welten tragen in ${proz(g.hat('e2') * 0.12)} der Fälle zwei Mutationen. ` : '') + 'Lange Pechsträhnen gibt es nicht: Bleibt Gutes zu lange aus, kommt es von selbst. Manches steht hier nicht.'));
   };
 
   const album = (): Node[] => {

@@ -14,13 +14,13 @@ const ZEICHEN = ['stern', 'zahnrad', 'kette', 'serie', 'welt', 'nebel', 'afk', '
 const staub = (g: SVGElement): void => { for (let i = 0; i < 170; i++) { const c = document.createElementNS('http://www.w3.org/2000/svg', 'circle'), z = (k: number): number => (Math.sin(i * 127.1 * k + k * 31.7) * 43758.5453) % 1; c.setAttribute('cx', (z(1) * 1150).toFixed(0)); c.setAttribute('cy', (z(2) * 1150).toFixed(0)); c.setAttribute('r', (1 + Math.abs(z(3)) * 2.4).toFixed(1)); c.setAttribute('fill', i % 5 ? '#ffffff' : BILDER[i % 9]!.col); c.setAttribute('opacity', (0.12 + Math.abs(z(4)) * 0.4).toFixed(2)); g.append(c); } };
 /** Der Sternenhimmel: bleibt für immer, gekauft mit Urkraft */
 export function openSterne(app: App): void {
-  const g = app.game; let sel: Stern | null = null, gekauft = 0;
+  const g = app.game; let sel: Stern | null = null, gekauft = 0, sperre = 0;
   const sh = sheet(app.ui, 'sterne', 'Sternenhimmel', { full: true, onClose: () => { app.panelUpdate = null; if (gekauft) { app.coreAnswer(); void app.save(); } } }); sh.body.classList.add('baum', 'himmel');
   const cash = h('b.geld'); sh.root.querySelector('header')!.insertBefore(cash, sh.root.querySelector('.x'));
   const map = new TreeMap((id) => { sel = STERN[id]!; map.sel = id; app.sound.tap(); upd(true); }, 0.2, staub, 1150);
   const name = h('b'), info = h('span'), eff = h('div.wirkung'), buy = h('button.knopf.stark'), extra = h('div'), card = h('div.auswahl', null, h('div.kopfz', null, name, info), eff, extra, h('div.reihe', null, buy));
   const nah = (k: Stern): void => map.zeige(k.x, k.y);
-  buy.onclick = () => { if (!sel || !g.kaufStern(sel.id)) return; gekauft++; map.bought(sel.id); app.sound.stern(sel.regel); app.vibePub(sel.regel ? 45 : 20); app.umlaufNeu(); if (g.sternState(sel) === 'voll') { const n = g.naechsterStern(); if (n && !autoFelder(app, sel.id).length) { sel = n; nah(n); } } upd(true); };
+  buy.onclick = () => { if (!sel || performance.now() < sperre || !g.kaufStern(sel.id)) return; gekauft++; map.bought(sel.id); app.sound.stern(sel.regel); app.vibePub(sel.regel ? 45 : 20); app.umlaufNeu(); if (g.sternState(sel) === 'voll') { const n = g.naechsterStern(); if (n && !autoFelder(app, sel.id).length) { sel = n; nah(n); sperre = performance.now() + 450; /* ein Doppeltipp kauft nicht gleich den nächsten */ } } upd(true); };
   const zweige = h('div.zweige.viele', null, h('button.mittig', { 'aria-label': 'Ganzen Himmel zeigen', onclick: () => { app.sound.tap(); map.fit(STERNE.map((k) => k.id), 0.2); } }, icon('mitte')), ...BILDER.map((b, i) => { const e = h('button', { onclick: () => { app.sound.tap(); const l = STERNE.filter((k) => k.bild === i); map.fit(l.map((k) => k.id), 0.5); const n = l.filter((k) => ['kaufbar', 'teuer'].includes(g.sternState(k))).sort((x, y) => g.sternPreis(x).cmp(g.sternPreis(y)))[0]; if (n) { sel = n; upd(true); } } }, b.name); css(e, '--c', b.col); return e; }));
   sh.body.append(zweige, map.root, card);
   const nodes = (): TreeNode[] => STERNE.map((k) => {

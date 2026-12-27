@@ -30,7 +30,7 @@ export type FieldEvent =
   | { t: 'catch'; it: Item }
   | { t: 'absorb'; it: Item; units: number; schatz: number; serie: number; by: number }
   | { t: 'bounce'; it: Item; nx: number; ny: number; force: number; units?: number }
-  | { t: 'crack'; it: Item; nx: number; ny: number }
+  | { t: 'crack'; it: Item; nx: number; ny: number; units?: number }
   | { t: 'break'; it: Item }
   | { t: 'perle'; it: Item; n: number }
   | { t: 'puls' }
@@ -394,13 +394,13 @@ export class Field {
             i.vx += nx * rel * push; i.vy += ny * rel * push;
             i.vr += (nx * this.vy - ny * this.vx) * 0.1;
             if (rel > 0.6) {
-              i.wob = Math.min(1, 0.3 + rel * 0.1);
+              i.wob = Math.min(1, 0.3 + rel * 0.1); const lohn = p.feder && i.age - i.prall > 1.2 ? (i.prall = i.age, 5 * UNIT_NORM * this.serieBonus(p)) : 0;
               if (p.crack && rel > 1.6) {
                 i.hits++;
                 const need = i.k === 4 ? 4 : 2;
-                if (i.hits >= need) { this.shatter(i, kept); continue; }
-                this.events.push({ t: 'crack', it: i, nx, ny });
-              } else this.events.push({ t: 'bounce', it: i, nx, ny, force: rel, units: p.feder && i.age - i.prall > 1.2 ? (i.prall = i.age, 5 * UNIT_NORM * this.serieBonus(p)) : 0 });
+                if (i.hits >= need) { if (lohn) this.events.push({ t: 'crack', it: i, nx, ny, units: lohn }); this.shatter(i, kept); continue; }
+                this.events.push({ t: 'crack', it: i, nx, ny, units: lohn });
+              } else this.events.push({ t: 'bounce', it: i, nx, ny, force: rel, units: lohn });
             }
           }
         }

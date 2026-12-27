@@ -12,7 +12,7 @@ import { ablegen } from '../src/core/welten';
 import { gewinnLg } from '../src/core/urknall';
 import { measure } from '../src/sim/fieldbot';
 
-const spiel = (sterne: Record<string, number> = {}, lgM = 10): Game => { const s = newState(0, 3); s.bestStage = 7; s.stage = 7; s.mass = d(10).pow(lgM); s.matter = d(5e8); s.sterne = { ...sterne }; s.skills = { ur: 1, s1: 9, w1: 1 }; for (let i = 0; i < 6; i++) ablegen(s, { w: WELTEN[i < 4 ? i : i * 20]!.id, g: 1 + (i % 4), m: i === 5 ? [4] : [] }); return new Game(s); };
+const spiel = (sterne: Record<string, number> = {}, lgM = 10): Game => { const s = newState(0, 3); s.bestStage = 7; s.stage = 7; s.tActive = 5000; s.mass = d(10).pow(lgM); s.matter = d(5e8); s.sterne = { ...sterne }; s.skills = { ur: 1, s1: 9, w1: 1 }; for (let i = 0; i < 6; i++) ablegen(s, { w: WELTEN[i < 4 ? i : i * 20]!.id, g: 1 + (i % 4), m: i === 5 ? [4] : [] }); return new Game(s); };
 const ALLE = Object.fromEntries(STERNE.map((k) => [k.id, k.max || 3]));
 describe('Sternenhimmel', () => {
   it('hat genug Sterne mit neuen Regeln, alle erreichbar und mit dem Daumen zu treffen', () => {
@@ -37,7 +37,44 @@ describe('Sternenhimmel', () => {
     for (const st of [2, 5, 8]) { const g = spiel(ALLE); g.s.stage = st; g.s.mass = d(10).pow(stage(st).lg + 0.4 * (stage(st + 1).lg - stage(st).lg)); g.s.skills = {}; g.refresh(); const r = (measure(g, 100, 1) + measure(g, 100, 2)) / 2 / g.activeUnits() * (1 + g.st.echo) ** 0; expect(r, 'Stufe ' + st).toBeGreaterThan(0.75); expect(r, 'Stufe ' + st).toBeLessThan(1.3); }
   }, 30000);
 });
+describe('Sterne, die erst im Ablauf wirken', () => {
+  const zug = (n: number, sterne: Record<string, number>, f: (g: Game) => number): [number, number] => { let a = 0, b = 0; for (let i = 0; i < n; i++) { const x = spiel(sterne), y = spiel(); x.rng.s = y.rng.s = 77 + i * 991; a += f(x); b += f(y); } return [a, b]; };
+  it('Zeitraffer und Sphärenmusik', () => {
+    const k = (id: Record<string, number>, n: number, t: number): number => { const g = spiel(id); g.s.run.n = n; g.s.run.t = t; return g.kraftLg(); }; expect(k({ a8: 1 }, 2, 10) - k({}, 2, 10)).toBeCloseTo(Math.log10(2)); expect(k({ a8: 1 }, 2, 400)).toBeCloseTo(k({}, 2, 400)); expect(k({ a8: 1 }, 1, 10)).toBeCloseTo(k({}, 1, 10));
+    const m = (id: Record<string, number>): number => { const g = spiel(id); g.beste(); g.serie = 1; return g.matterLg(); }; expect(m({ d6: 1 })).toBeGreaterThan(m({}));
+  });
+  it('Wegweiser wählt nur eingeschaltet den alten Weg', () => { for (const an of [true, false]) { const g = spiel({ b5: 1 }); g.s.skills = { ur: 1, s1: 1, e1: 1, e2: 1, e4: 1 }; g.s.wege = ['w1']; g.s.auto.weg = an; g.tick(1, 1); expect(g.level('w1')).toBe(an ? 1 : 0); } });
+  it('Schmelzer stärkt den Liebling, ohne Liebling verkauft der Händler', () => {
+    for (const lieb of [true, false]) { const g = spiel({ b4: 1, b7: 1 }), s = g.s; for (let i = 0; i < 40; i++) ablegen(s, { w: WELTEN[0]!.id, g: 1, m: [] }); if (lieb) g.liebling(s.welten[1]!.i); s.auto.verkauf = s.auto.krach = true; for (let i = 0; i < 6; i++) g.tick(0.6, 1); expect(s.stats.gekracht > 0).toBe(lieb); expect(s.stats.verkauft > 0).toBe(!lieb); if (lieb) expect(s.welten.find((x) => x.f)!.k).toBeGreaterThan(0); }
+  });
+  it('Zwillingsnebel, Nachglühen und Ansteckung', () => {
+    const [a, b] = zug(1, { e7: 1 }, (g) => { g.s.nebel = [200, 0, 0]; let n = 0; while (g.oeffne()) n++; return n; }); expect(b).toBe(200); expect(a).toBeGreaterThan(210);
+    const [c, e] = zug(1, { e8: 1 }, (g) => { g.s.nebel = [0, 0, 0]; for (let i = 0; i < 200; i++) ablegen(g.s, { w: WELTEN[0]!.id, g: 1, m: [] }); const z = g.s.welten[1]!.i; g.krache(z, g.uebrig(1, z)); return g.nebelZahl; }); expect(e).toBe(0); expect(c).toBeGreaterThan(3);
+    const [f, h] = zug(1, { f8: 1 }, (g) => { const x = ablegen(g.s, { w: WELTEN[0]!.id, g: 1, m: [1] }), z = g.s.welten.find((q) => !q.m.length)!; void x; return g.krache(z.i, g.s.welten.filter((q) => q.m.length).map((q) => ({ x: q, n: 1 })))!.m.length; }); expect([f, h]).toEqual([1, 0]);
+  });
+  it('Leuchtfeuer, Keimruf und Traumfänger', () => {
+    const lauf = (g: Game): [number, number] => { let gut = 0, keim = 0; for (let i = 0; i < 6000; i++) { g.tick(5, 1); for (const e of g.drain()) if (e.t === 'nebel' && e.art > 0) gut++; else if (e.t === 'keim') keim++; } return [gut, keim]; }; const x = lauf(spiel({ f4: 1, f6: 1 })), y = lauf(spiel()); expect(x[0] / y[0]).toBeGreaterThan(1.4); expect(x[1] / y[1]).toBeCloseTo(2, 0);
+    const [a, b] = zug(20, { g4: 1 }, (g) => { g.s.nebel = [0, 0, 0]; g.offline(200000); return g.s.nebel[1]! + g.s.nebel[2]!; }); expect(a).toBeGreaterThan(b * 1.5);
+  });
+  it('Tiefschlaf, Morgenlicht, Schlafwandler und Grenzgänger', () => {
+    const weg = (st: Record<string, number>, sec: number): Game => { const g = spiel(st); g.offline(sec); return g; };
+    const v = weg({ g1: 1 }, 7200).s.runMatter.div(weg({}, 7200).s.runMatter).toNumber(); expect(v).toBeGreaterThan(1.8); expect(v).toBeLessThan(2.6);
+    expect(weg({ g2: 1 }, 7200).s.morgen).toBe(300); expect(weg({ g2: 1 }, 60).s.morgen).toBe(0); const m = weg({ g2: 1 }, 7200), u = m.activeUnits(); m.s.morgen = 0; expect(u / m.activeUnits()).toBeCloseTo(2);
+    expect(Object.keys(weg({ g3: 1 }, 36000).s.skills).length).toBeGreaterThan(Object.keys(weg({}, 36000).s.skills).length + 5);
+    const voll = (st: Record<string, number>): number => { const g = spiel(st, 12); g.s.dauer = 30; g.refresh(); g.s.stufeT = 0; g.offline(3e5); return g.progress(); }; expect(voll({ g5: 1 })).toBeGreaterThan(voll({}) + 0.01); expect(voll({ g5: 1 })).toBeLessThan(1);
+  });
+  it('Gedächtnis schenkt keinen Weg, bringt aber dessen Knoten zurück, sobald er gewählt ist', () => {
+    const g = spiel({ a9: 1, a10: 1 }, 14); g.s.skills = { ur: 1, s1: 9, e1: 3, e2: 3, e4: 3, w1: 1, w1a: 4, w1b: 30 }; g.s.kennt = ['w2a', 'w2b']; g.urknall(); for (const id of ['w1', 'w1a', 'w1b', 'w2a', 'w2b']) expect(g.level(id), id).toBe(0); expect(g.level('s1')).toBe(5);
+    g.s.stage = 6; g.s.matter = d(1e9); expect(g.buySkill('w1')).toBe(1); expect([g.level('w1a'), g.level('w1b'), g.level('w2a')]).toEqual([5, 5, 0]);
+  });
+  it('Prallfeder zahlt auf jeder Stufe', () => { for (const st of [2, 5, 8]) { const lohn = (sterne: Record<string, number>): number => { const g = spiel(sterne); g.s.stage = st; g.s.mass = d(10).pow(stage(st).lg + 0.4 * (stage(st + 1).lg - stage(st).lg)); g.s.skills = {}; g.refresh(); return measure(g, 80, 1) + measure(g, 80, 2) + measure(g, 80, 3); }; expect(lohn({ c6: 1 }) / lohn({}), 'Stufe ' + st).toBeGreaterThan(1.05); } }, 30000);
+  it('Schalter sind nach dem Kauf aus', () => { const g = spiel(); g.s.urkraft = d(1e30); g.s.auto.kauf = true; g.s.sterne = { a0: 1, b0: 1 }; g.kaufStern('b1'); expect(g.s.auto.kauf).toBe(false); });
+});
 describe('Urknall', () => {
+  it('der erste braucht gespielte Zeit, danach nie wieder', () => { const g = spiel({}, 16); g.s.tActive = 1800; expect(g.urBereit()).toBe(false); expect(advice(g).panel).not.toBe('urknall'); g.s.tActive = 4300; expect(g.urBereit()).toBe(true); g.s.tActive = 100; g.s.urknalle = 1; expect(g.urBereit()).toBe(true); });
+  it('wird früher empfohlen, wenn der nächste Kauf weit weg ist', () => { let m = 2; const g = (x: number): Game => spiel({}, x); while (g(m).urFaktor() < 1.5) m += 0.05; const a = g(m); a.s.matter = d(0); a.s.skills = Object.fromEntries(SKILLS.map((k) => [k.id, k.max || 900])); a.refresh(); expect(a.urFaktor()).toBeLessThan(2.5); expect(a.bisKauf()).toBeGreaterThan(240); expect(a.urRat()).toBe(true); const b = g(m); b.s.skills = {}; b.refresh(); expect(b.urRat()).toBe(false); });
+  it('wird in langen Runs leichter empfohlen', () => { const g = spiel({}, 14); g.s.run.active = 600; expect(g.urZiel()).toBeCloseTo(2.5); g.s.run.active = 3000; expect(g.urZiel()).toBeCloseTo(1.9); g.s.run.active = 9000; expect(g.urZiel()).toBeCloseTo(1.3); });
+  it('schreibt Treibendes nur einmal gut', () => { const g = spiel({}, 14); g.s.nebel = [0, 0, 0]; g.treibt(2); g.treibt(2); g.urknall(); expect(g.s.nebel[2]).toBe(2); g.gefangen(2); expect(g.s.nebel[2]).toBe(2); });
   it('gibt erst ab dem Gesteinsplaneten und ab dem nötigen Faktor etwas, mehr Masse gibt immer mehr', () => {
     const g = spiel({}, 1); expect(g.urBereit()).toBe(false); expect(g.urknall()).toBeNull(); const h = spiel({}, 14); h.s.bestStage = 6; expect(h.urBereit()).toBe(false);
     for (const p of [0, 0.5, 5, 100]) { let v = -1; for (let m = 0; m < 400; m += 5) { const x = gewinnLg(m, p); expect(x).toBeGreaterThanOrEqual(v); expect(x).toBeLessThan(0.7); v = x; } }

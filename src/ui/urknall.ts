@@ -29,8 +29,8 @@ export function openUrknall(app: App): void {
   const faktor = h('b'), unter = h('span'), kraft = h('b'), bar = h('div.balken', null, h('i')), warum = h('p.leise'), los = h('button.knopf.stark.gross2'), platz = h('span'), git = h('div.gitter');
   const zeig = (): void => {
     const f = g.urFaktor(), ok = g.urBereit(); txt(faktor, mal(f)); txt(unter, 'stärker, für immer'); txt(kraft, '+' + fmt(ok || f > 1.02 ? g.urGewinn() : 0) + ' Urkraft'); css(bar, '--p', Math.min(1, (f - 1) / (BAL.urknall.rat - 1)).toFixed(3));
-    txt(warum, !ok ? `Ab ${mal(BAL.urknall.moeglich)} kannst du zünden. Wachse noch ein Stück, dann lohnt es sich.` : f < BAL.urknall.rat ? 'Möglich. Mit etwas mehr Masse bringt er noch mehr.' : 'Ein guter Zeitpunkt. Der nächste Run rast an den alten Stufen vorbei.');
-    los.disabled = !ok; txt(los, ok ? 'Urknall zünden' : 'Noch nicht bereit'); cls(los, 'bereit', ok && f >= BAL.urknall.rat);
+    txt(warum, !g.urReif() ? 'Dein Kern sammelt noch Kraft für seinen ersten Urknall. Wachse einfach weiter.' : !ok ? `Ab ${mal(BAL.urknall.moeglich)} kannst du zünden. Wachse noch ein Stück, dann lohnt es sich.` : !g.urRat() ? 'Möglich. Mit etwas mehr Masse bringt er noch mehr.' : f < BAL.urknall.rat ? 'Guter Zeitpunkt: Dieser Run wird langsamer, danach geht es wieder schneller.' : 'Ein guter Zeitpunkt. Der nächste Run rast an den alten Stufen vorbei.');
+    los.disabled = !ok; txt(los, ok ? 'Urknall zünden' : 'Noch nicht bereit'); cls(los, 'bereit', g.urRat());
   };
   const welten = (): void => {
     const p = g.mitPlaetze(), l = [...s.welten].sort((a, b) => Number(wahl.has(b.i)) - Number(wahl.has(a.i)) || Number(b.f) - Number(a.f) || staerke(b) - staerke(a)).slice(0, 24); txt(platz, `${wahl.size} von ${p} Plätzen`);
@@ -60,7 +60,7 @@ export function knallFilm(app: App, alt: number, r: { gewinn: string; faktor: nu
   app.film = (dt) => {
     if (bereit) t += dt; const z = Math.min(1, t / T0), s = t > T0 ? Math.min(1, (t - T0) / (0.14 * q)) : 0; let kn = t >= T1 ? t - T1 : -1; if (kurz && kn > 0) kn *= 1.45;
     if (z < 1 && (brumm += dt * (2 + 9 * z)) > 1) { brumm = 0; app.vibePub(8 + 22 * z); }
-    if (kn >= 0 && !geknallt) { geknallt = true; k.knall(v.teile); app.sound.knall(); app.vibePub(400); if (set.flash) app.hud.blitz(0.9); setTimeout(() => text.classList.add('an'), kurz ? 350 : 900); }
+    if (kn >= 0 && !geknallt) { geknallt = true; k.knall(v.teile); app.sound.knall(); app.vibePub(400); if (set.flash) app.hud.blitz(0.9); setTimeout(() => text.classList.add('an'), kurz ? 450 : 1300); if (!kurz) setTimeout(() => text.classList.add('klein'), 3300); }
     k.update(dt, z * z * (0.4 + 0.6 * z), s, kn, 1.3, v.px, v.shakeOn, set.flash); if (t > T2) sh.close();
   };
 }

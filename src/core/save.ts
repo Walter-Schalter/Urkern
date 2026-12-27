@@ -1,4 +1,5 @@
-import { Decimal, d } from './num';
+import { Decimal, d, pow10 } from './num';
+import { stage } from './data/stages';
 import { newState, SAVE_VERSION, State } from './state';
 import { hash } from './rng';
 import { GEHEIM } from './data/welt';
@@ -43,9 +44,11 @@ export function deserialize(text: string): State {
   if (v > SAVE_VERSION) throw new SaveError('Der Spielstand stammt aus einer neueren Spielversion.');
   while (v < SAVE_VERSION) { MIGRATIONS[v]?.(o); v++; o.v = v; }
   const st = fill(o, newState(Number(o.created) || 0, Number(o.rng) || 1) as unknown as Json) as unknown as State;
-  validate(st); ersetze(st);
+  validate(st); ersetze(st); passe(st);
   return st;
 }
+/** Liegen die Schwellen nach einem Update höher, behält man seine Stufe: Die Masse wächst bis zu ihrem Anfang mit. */
+function passe(s: State): void { if (s.stage < 1) return; const min = pow10(stage(s.stage).lg + 0.001); if (s.mass.lt(min)) { s.mass = min; if (s.bestMass.lt(min)) s.bestMass = min; } }
 /** Welten, die es nach einem Update nicht mehr gibt, werden zu einer anderen derselben Familie. Nichts geht verloren. */
 function ersetze(s: State): void {
   const neu = (w: string): string => { const fam = w.split('.')[0], offen = WELTEN.filter((x) => x.selten !== GEHEIM), l = offen.filter((x) => x.fam.id === fam), p = l.length ? l : offen; return p[hash(w) % p.length]!.id; };

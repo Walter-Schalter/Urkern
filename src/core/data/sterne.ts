@@ -39,9 +39,9 @@ const B: Z[][] = [
     ['b0', 'Unruh', 'Das Uhrwerk beginnt zu ticken.', 0, 0, 'a0', { materie: 1.2 }, 0.8, 0.5, 6],
     ['b1', 'Kluge Hände', 'Der Skilltree kauft sich auf Wunsch von allein.', -1, 1, 'b0', N, 1.1, 0, 1, 1],
     ['b2', 'Nebelöffner', 'Nebel öffnen sich auf Wunsch von allein. Bei Seltenem wird angehalten.', 1, 1, 'b0', N, 1.9, 0, 1, 1],
-    ['b3', 'Ordnungssinn', 'Die besten Welten setzen sich von allein ein.', 1.6, 2, 'b2', N, 2.3, 0, 1, 1],
-    ['b4', 'Händler', 'Überzählige einfache Welten verkaufen sich von allein.', 1.9, 3.1, 'b3', N, 3.4, 0, 1, 1],
-    ['b5', 'Wegweiser', 'Dein Weg wird in jedem Run wieder von allein gewählt.', -1.7, 2, 'b1', N, 2.8, 0, 1, 1],
+    ['b3', 'Ordnungssinn', 'Die besten Welten setzen sich auf Wunsch von allein ein.', 1.6, 2, 'b2', N, 2.3, 0, 1, 1],
+    ['b4', 'Händler', 'Überzählige einfache Welten verkaufen sich auf Wunsch von allein.', 1.9, 3.1, 'b3', N, 3.4, 0, 1, 1],
+    ['b5', 'Wegweiser', 'Dein Weg wird auf Wunsch in jedem Run wieder von allein gewählt.', -1.7, 2, 'b1', N, 2.8, 0, 1, 1],
     ['b6', 'Zündschnur', 'Der Urknall kann auf Wunsch von allein kommen, ab dem Faktor, den du wählst.', -1.4, 3.2, 'b5', N, 5.2, 0, 1, 1],
     ['b7', 'Schmelzer', 'Überzählige Welten krachen auf Wunsch in deinen stärksten Liebling, statt verkauft zu werden.', 1.2, 4.2, 'b4', N, 7.2, 0, 1, 1],
     ['b8', 'Feinmechanik', 'Jedes Rad greift ins nächste.', 0, 2.4, 'b1 b2', { kraft: 1.1 }, 3, 0.62, 10],
@@ -98,11 +98,11 @@ const B: Z[][] = [
   [ // Schläfer
     ['g0', 'Kissen', 'Weich gebettet, gut verdient.', 0, 0, 'c0', { afk: 0.05 }, 0.9, 0.6, 6],
     ['g1', 'Tiefschlaf', 'Die ersten zwei Stunden jeder Abwesenheit zählen doppelt.', -1.1, 1, 'g0', N, 1.5, 0, 1, 1],
-    ['g2', 'Morgenlicht', 'Nach der Rückkehr saugst du 5 Minuten lang doppelt so viel ein.', 1.1, 1, 'g0', N, 2.6, 0, 1, 1],
+    ['g2', 'Morgenlicht', 'Warst du länger als 20 Minuten weg, saugst du danach 5 Minuten lang doppelt so viel ein.', 1.1, 1, 'g0', N, 2.6, 0, 1, 1],
     ['g3', 'Schlafwandler', 'Auch bei geschlossenem Spiel kauft der Skilltree weiter.', -1.7, 2.1, 'g1', N, 3.5, 0, 1, 1],
     ['g4', 'Traumfänger', 'In Ruhe sammeln sich bessere Nebel.', 1.7, 2.1, 'g2', N, 4.9, 0, 1, 1],
     ['g5', 'Grenzgänger', 'Abwesenheit füllt den Balken einer neuen Stufe ganz.', 0, 2, 'g1 g2', N, 6.2, 0, 1, 1],
-    ['g6', 'Traumurknall', 'Die Zündschnur brennt auch, wenn das Spiel zu ist.', -1.1, 3.2, 'g3', N, 9.2, 0, 1, 1],
+    ['g6', 'Traumurknall', 'Ist die Zündschnur an, brennt sie auch, wenn das Spiel zu ist.', -1.1, 3.2, 'g3', N, 9.2, 0, 1, 1],
     ['g7', 'Sternenschlaf', 'Ruhe ist auch Wachstum.', 1.1, 3.2, 'g4', { kraft: 1.08, afk: 0.02 }, 5.2, 0.7, 10],
   ],
   [ // Phönix
@@ -136,3 +136,5 @@ export const STERN: Record<string, Stern> = Object.fromEntries(STERNE.map((s) =>
 const FOLGE = new Map([...STERNE].sort((a, b) => a.lg - b.lg).map((k, i) => [k.id, i]));
 /** log10 des Preises. Frühe Sterne sind schnell da, die letzten brauchen Monate. */
 export const sternLg = (k: Stern, rang: number): number => { const i = FOLGE.get(k.id)!, l = Math.max(0.3 + 0.12 * i, 230 * Math.pow(i / STERNE.length, 2.4)); return l + rang * (k.max ? k.g * (1 + l * 0.15) : k.g); };
+/** Sterne mit einem Schalter: was sie von allein tun, tun sie erst nach dem Einschalten */
+export const AUTO: Record<string, 'kauf' | 'weg' | 'nebel' | 'beste' | 'verkauf' | 'krach'> = { b1: 'kauf', b5: 'weg', b2: 'nebel', b3: 'beste', b4: 'verkauf', b7: 'krach' };

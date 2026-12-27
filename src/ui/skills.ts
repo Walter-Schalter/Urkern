@@ -46,7 +46,7 @@ export function openSkills(app: App): void {
     if (!sel) sel = g.cheapest() ?? SKILL.ur!; const k = sel, l = g.level(k.id), st = g.skillState(k); map.sel = k.id;
     txt(name, k.name); txt(info, k.max ? `Rang ${l} von ${k.max}` : `Rang ${l}`);
     const e = Object.entries(k.fx) as [FxKey, number][]; const next = k.max && l >= k.max ? null : l + 1;
-    eff.replaceChildren(h('p', null, k.text), ...e.map(([a, v]) => h('div', null, h('span', null, l ? fxText(a, v, l, k.max === 0) : 'neu'), next ? ' → ' : '', next ? h('b', null, fxText(a, v, next, k.max === 0)) : null)), sure === k.id ? h('b', null, 'Der andere Weg ruht dann, bis ein neuer Run beginnt.') : k.max === 0 && (l + 1) % JUMP === 0 ? h('div', { style: 'color:var(--a)' }, 'Nächster Rang: großer Sprung') : '');
+    eff.replaceChildren(h('p', null, k.text + (k.weg ? (g.wege() === 1 ? ' Pro Run geht nur ein Weg.' : ` Du gehst ${g.wege() === 2 ? 'zwei' : 'drei'} Wege zugleich.`) : '')), ...e.map(([a, v]) => h('div', null, h('span', null, l ? fxText(a, v, l, k.max === 0) : 'neu'), next ? ' → ' : '', next ? h('b', null, fxText(a, v, next, k.max === 0)) : null)), sure === k.id ? h('b', null, g.wege() === 1 ? 'Die anderen Wege ruhen dann, bis ein neuer Run beginnt.' : 'Noch einmal tippen, um diesen Weg zu gehen.') : k.max === 0 && (l + 1) % JUMP === 0 ? h('div', { style: 'color:var(--a)' }, 'Nächster Rang: großer Sprung') : '');
     buy.disabled = st !== 'kaufbar'; txt(buy, st === 'voll' ? 'Fertig' : st === 'stufe' ? `Ab ${stage(k.stage).name}` : st === 'weg' ? 'Anderer Weg gewählt' : k.weg && sure === k.id ? 'Diesen Weg gehen' : fmt(g.skillCost(k)));
     cls(all, 'weg', g.s.run.n < 2); all.disabled = !SKILLS.some((x) => !(x.weg && !g.level(x.id)) && g.skillState(x) === 'kaufbar');
   };

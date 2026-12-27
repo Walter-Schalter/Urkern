@@ -23,7 +23,7 @@ tools/         Bot, Screenshots, Icon-Erzeugung
 
 - Grundwert eines eingesaugten Dings: `v(M) = (1+M)^α`. Masse/s = `v · Kraft`, Materie/s = `v · Kraft · Materiekraft · (1 + Weltensumme)`.
 - Normaler Baum: Kosten geometrisch, zusammen ergeben sie `Kraft ~ Materie^β`. Mit `A = 1-α-β` gilt: Fortschritt `x = M^A` wächst **linear mit der Zeit** und proportional zur dauerhaften Kraft. Es gibt also nirgends eine Wand, nur ein Abflachen, das der nächste Urknall auflöst.
-- Urknall: Verglichen wird die Masse des Runs mit der Masse, die für die bisherige Stärke normal wäre (`src/core/urknall.ts`). Je weiter man darüber liegt, desto höher der dauerhafte Faktor, höchstens etwa ×4 je Urknall. Die Länge eines Runs eicht sich selbst nach. Möglich ab ×1,3, empfohlen ab ×2,5. So ist jeder Urknall spürbar, beliebig oft, und Spammen lohnt nicht.
+- Urknall: Verglichen wird die Masse des Runs mit der Masse, die für die bisherige Stärke normal wäre (`src/core/urknall.ts`). Je weiter man darüber liegt, desto höher der dauerhafte Faktor, höchstens etwa ×4 je Urknall. Die Länge eines Runs eicht sich selbst nach. Möglich ab ×1,3, empfohlen ab ×2,5 oder früher, wenn seit dem letzten Kauf und bis zum nächsten zusammen über vier Minuten vergehen, oder wenn ein Run schon lange läuft: nach 40 aktiven Minuten sinkt die Schwelle binnen 20 Minuten auf ×1,3 (`Game.urRat`, derselbe Rat steuert Hinweis, Dialog und Simulation). Der allererste braucht 70 Minuten gespielte Zeit, Ruhe zählt zu 1/144 mit. So ist jeder Urknall spürbar, beliebig oft, und Spammen lohnt nicht.
 - Stufenschwellen liegen auf `x` und werden aus der Simulation gesetzt (Zielzeiten des Bauplans).
 - AFK bringt ein Drittel der aktiven Rate, ohne Obergrenze. Ohne Käufe wächst man dabei langsamer als aktiv, dadurch entsteht der Abstand zwischen den Spielertypen.
 - Welten bringen einen Anteil der eigenen Kraft als Materie/s und veralten dadurch nie.
@@ -108,7 +108,7 @@ Phasen 1–7 wie im Bauplan Abschnitt 10, Prüftor Abschnitt 11 nach jeder Phase
 **Tempo**
 - Urknall gibt zweierlei: Urkraft zum Ausgeben und zusätzlich einen dauerhaften Faktor auf alles („Tempo ×2,1“), der aus der je verdienten Urkraft folgt und durch Ausgeben nicht sinkt.
 - 5-Minuten-Regel: harte Prüfung in der Simulation. Im Run gesichert durch viele versetzte Knoten mit Rängen, bei langen Runs durch die Urknall-Empfehlung.
-- Simulation: `src/sim` nutzt ausschließlich Aktionen aus `src/core` (Käufe, Welten, Urknall, Sterne, Ereignisse). Drei Spielertypen, 90+ Tage. Prüft: erster Urknall 60–90 min, Sonnensystem 10–16 / 4–5 Tage, längste Pause ohne Kauf (5 min aktiv), Takte klein / 1–3 min / 15–30 min / täglich Neues. Ausgabe als Tabelle in `FORTSCHRITT.md`.
+- Simulation: `src/sim` nutzt ausschließlich Aktionen aus `src/core` (Käufe, Welten, Urknall, Sterne, Ereignisse). Drei Spielertypen, 90+ Tage. Prüft: erster Urknall 60–90 min, Sonnensystem 10–16 / 4–5 Tage, längste Pause ohne Kauf (5 min aktiv), täglich Neues. Die Takte 1–3 min und 15–30 min kommen mit den Ereignissen und Erfolgen in Phase 5 als Prüfung dazu. Ausgabe als Tabelle in `FORTSCHRITT.md`.
 - Taktquellen: klein = Einsaugen, Serie, Splitter; mittel = Skill, Nebel, Welt, Erfolg; groß = Stufe oder Rang, Ereignis, Stern, seltener Fund; täglich = Sternknoten, Familie, Bewohnerstufe, Stufe, Geheimnis.
 - Offenes Spiel ohne Finger und geschlossenes Spiel haben dieselbe Rate (ein Drittel). Der Kern treibt dabei sichtbar von selbst und saugt Kleines ein.
 - AFK-Stufenaufstiege werden nach der Rückkehr-Zusammenfassung als Zoom nacherlebt.

@@ -17,7 +17,7 @@ function lauf(nr: number): { text: string; bad: string[] } {
   if (luecke > (nr ? 1.2 : 2) * TAG) bad.push(`${p.name}: ${tage(luecke)} Tage ohne wirklich Neues`);
   const ziel = [[14, 25], [10, 16], [4, 5.5]][nr]!, sonne = am(10) / TAG; if (TAGE > ziel[1]! && !(sonne >= ziel[0]! && sonne <= ziel[1]!)) bad.push(`${p.name}: Sonnensystem an Tag ${sonne.toFixed(1)}, Ziel ${ziel.join(' bis ')}`);
   if (nr && U[0] && !(U[0].active >= 3500 && U[0].active <= 5400)) bad.push(`${p.name}: erster Urknall nach ${fmtTime(U[0].active)}, Ziel 60 bis 90 Minuten`);
-  if ((U[2]?.stufe ?? 0) >= 10 || am(15) < 30 * TAG) bad.push(`${p.name}: Fernziele kommen zu früh`);
+  if ((U[2]?.stufe ?? 0) >= 10 || am(15) < 55 * TAG) bad.push(`${p.name}: Fernziele kommen zu früh`);
   return { text, bad };
 }
 if (wer !== undefined) process.send!(lauf(Number(wer)));

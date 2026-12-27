@@ -4,9 +4,9 @@ import { Rng } from './rng';
 import { State } from './state';
 import { STAGES, stage, stageAt, stageProgress, Rule } from './data/stages';
 import { baseParams, FieldParams } from './field';
-import { SKILL, Skill, SKILLS } from './data/skills';
+import { SKILL, Skill, SKILLS, WEG_VON } from './data/skills';
 import { computeStats, Stats } from './stats';
-import { STERN, Stern, STERNE, sternLg } from './data/sterne';
+import { AUTO, STERN, Stern, STERNE, sternLg } from './data/sterne';
 import { eiche, ganz, gewinnLg, urkraftFuer } from './urknall';
 import { NEBEL } from './data/welt';
 import { WELT } from './data/welten';
@@ -24,6 +24,8 @@ export interface OfflineReport { sec: number; matter: D; mass: D; fromStage: num
 
 /** Vergoldetes zählt so oft */
 export const GOLD = 5;
+/** Anteil der Prallfeder, gemessen am echten Feld */
+const FEDER = 1.15;
 /** So viele Sekunden muss man eine noch nie erlebte Stufe mindestens spielen. Überschuss staut sich und geht nicht verloren. */
 export const reifSec = (n: number): number => Math.min(420, 150 + 30 * n);
 /** So weit darf der Balken schon beim Betreten springen */
@@ -49,7 +51,7 @@ export class Game {
     const l = this.hat(k.id); if (k.max > 0 && l >= k.max) return 'voll'; if (k.req.length && !k.req.some((r) => this.hat(r) > 0)) return 'zu';
     return this.s.urkraft.gte(this.sternPreis(k)) ? 'kaufbar' : 'teuer';
   }
-  kaufStern(id: string): boolean { const k = STERN[id]; if (!k || this.sternState(k) !== 'kaufbar') return false; this.s.urkraft = this.s.urkraft.sub(this.sternPreis(k)).max(0); this.s.sterne[id] = this.hat(id) + 1; this.fuelle(); this.refresh(); return true; }
+  kaufStern(id: string): boolean { const k = STERN[id]; if (!k || this.sternState(k) !== 'kaufbar') return false; this.s.urkraft = this.s.urkraft.sub(this.sternPreis(k)).max(0); this.s.sterne[id] = this.hat(id) + 1; const a = AUTO[id]; if (a && this.hat(id) === 1) this.s.auto[a] = false; /* erst der Spieler schaltet ein */ this.refresh(); this.fuelle(); this.refresh(); return true; }
   /** nächster lohnender Stern: günstigster offener, neue Regeln vor reinen Zahlen */
   naechsterStern(): Stern | null { let b: Stern | null = null, bl = Infinity; for (const k of STERNE) { const z = this.sternState(k); if (z !== 'kaufbar' && z !== 'teuer') continue; const c = sternLg(k, this.hat(k.id)) - (k.regel ? 0.5 : 0); if (c < bl) { bl = c; b = k; } } return b; }
 
@@ -66,7 +68,17 @@ export class Game {
   }
   /** So viel stärker wird man für immer */
   urFaktor(): number { return 10 ** this.urLg(); }
-  urBereit(): boolean { return this.s.bestStage >= 7 && this.urFaktor() >= BAL.urknall.moeglich; }
+  /** Der allererste Urknall braucht etwas gespielte Zeit, damit niemand die frühen Stufen überspringt. Ruhe zählt ein wenig mit. */
+  urReif(): boolean { const s = this.s; return s.urknalle > 0 || s.tActive + Math.max(0, s.tTotal - s.tActive) * BAL.urknall.reif1Ruhe >= BAL.urknall.reif1; }
+  urBereit(): boolean { return this.s.bestStage >= 7 && this.urReif() && this.urFaktor() >= BAL.urknall.moeglich; }
+  /** Sekunden bis zum nächsten Kauf beim jetzigen Tempo, aktiv gespielt */
+  bisKauf(): number { const c = this.cheapest(); if (!c) return 1e9; const need = this.skillCost(c).sub(this.s.matter); if (need.lte(0)) return 0; const rate = this.unitMass().mul(this.matterPerMass()).mul(this.passiveUnits() + this.activeUnits()); return rate.gt(0) ? 10 ** Math.min(9, lg(need.div(rate))) : 1e9; }
+  /** aktive Sekunden seit dem letzten Kauf */
+  kaufT = 0;
+  /** Ab welchem Faktor sich der Urknall lohnt. Nach 40 aktiven Minuten im Run sinkt er binnen 20 Minuten bis zum Mindestwert. */
+  urZiel(): number { const u = BAL.urknall, k = Math.max(0, Math.min(1, (this.s.run.active - u.lang) / 1200)); return u.rat - (u.rat - u.moeglich) * k; }
+  /** Das Spiel rät zum Urknall: wenn er viel bringt, oder schon früher, wenn der nächste Kauf weit weg ist */
+  urRat(): boolean { return this.urBereit() && (this.urFaktor() >= this.urZiel() || this.kaufT + this.bisKauf() > BAL.urknall.warte); }
   /** so viele Welten dürfen mitkommen */
   mitPlaetze(): number { return BAL.urknall.plaetze + this.hat('e1'); }
   /** Vorschlag: Lieblinge zuerst, dann die stärksten */
@@ -75,7 +87,7 @@ export class Game {
   urknall(mit = this.mitVorschlag()): { gewinn: D; faktor: number } | null {
     if (!this.urBereit()) return null; const s = this.s, gewinn = this.urGewinn(), faktor = this.urFaktor();
     s.eich = eiche(s, lg(s.mass.add(s.stau).add(1))); s.rekord = Math.max(s.rekord, lg(s.mass.add(s.stau).add(1))); s.wege = this.gewaehlt(); s.kennt = [...new Set([...s.kennt, ...Object.keys(s.skills)])];
-    s.urkraft = s.urkraft.add(gewinn); s.dauer += Math.log10(faktor); s.urknalle++;
+    s.urkraft = s.urkraft.add(gewinn); s.dauer += Math.log10(faktor); s.urknalle++; this.kaufT = 0;
     this.bergen();
     // Mitgenommene Welten einzeln aus ihren Stapeln lösen, der Rest bleibt zurück
     const da = mit.slice(0, this.mitPlaetze()).map((i) => einzeln(s, i)).filter((x): x is Welt => !!x); s.welten = da; s.umlauf = [];
@@ -84,20 +96,22 @@ export class Game {
     s.stage = st; s.mass = st ? pow10(stage(st).lg + 0.001) : D0; s.stau = D0; s.runMatter = D0; s.skills = {}; this.idleDebt = 0;
     const g = this.hat('a2'); s.matter = g ? pow10(1.2 + 1.3 * g) : D0;
     if (this.hat('a1')) s.skills.ur = 1;
-    if (this.hat('a9')) for (const id of s.kennt) { const k = SKILL[id]; if (k && !k.weg) s.skills[id] = Math.min(k.max || 99, this.hat('a10') ? 5 : 1); }
+    if (this.hat('a9')) for (const id of s.kennt) if (SKILL[id] && !WEG_VON[id]) this.erinnere(id);
     if (this.hat('f7')) s.nebel[2]!++;
     s.run = { n: s.run.n + 1, t: 0, active: 0, p: 0, e: 0 }; this.fuelle(); this.refresh(); s.run.p = this.st.dauerLg + this.albumLg; return { gewinn, faktor };
   }
+  private erinnere(id: string): void { const k = SKILL[id]!; this.s.skills[id] = Math.max(this.level(id), Math.min(k.max || 99, this.hat('a10') ? 5 : 1)); }
   private autoT = 0;
   /** Was von allein läuft, etwa zweimal je Sekunde */
   private automatik(dt: number, weg = false): void {
     if ((this.autoT += dt) < 0.5) return; this.autoT = 0; const s = this.s, a = s.auto;
     if (a.weg && this.hat('b5')) for (const id of s.wege) { const k = SKILL[id]; if (k && !this.level(id) && this.skillState(k) === 'kaufbar') this.buySkill(id); }
-    if (a.kauf && this.hat('b1') && (!weg || this.hat('g3'))) this.buyAll();
+    if (weg ? this.hat('g3') : a.kauf && this.hat('b1')) this.buyAll();
     if (weg) return;
     if (a.nebel && this.hat('b2') && !this.hold && this.nebelZahl > 0) { const f = this.oeffne(); if (f) this.emit({ t: 'fund', f }); }
     if (a.beste && this.hat('b3') && this.stand !== this.besteS) { if (this.besser()) this.beste(); this.besteS = this.stand; }
-    if (a.krach && this.hat('b7')) { const z = [...s.welten].filter((x) => x.f).sort((x, y) => staerke(y) - staerke(x))[0], u = z ? this.uebrig(1, z.i) : []; if (z && u.reduce((n, x) => n + x.n, 0) >= 12) this.krache(z.i, u); }
+    const z = a.krach && this.hat('b7') ? [...s.welten].filter((x) => x.f).sort((x, y) => staerke(y) - staerke(x))[0] : undefined;
+    if (z) { const u = this.uebrig(1, z.i); if (u.reduce((n, x) => n + x.n, 0) >= 12) this.krache(z.i, u); }
     else if (a.verkauf && this.hat('b4')) { const u = this.uebrig(1); if (u.reduce((n, x) => n + x.n, 0) >= 12) this.verkaufe(u); }
     if (!this.hold && this.zuender()) this.emit({ t: 'zuendung' });
   }
@@ -122,7 +136,7 @@ export class Game {
   nebelRate(swing: number): number { return this.s.bestStage < 3 ? 0 : (swing * BAL.nebelAktiv + BAL.nebelRuhe) * this.st.nebel; }
   /** Etwas treibt sichtbar durchs Feld (Art 0–2 Nebel, 3 Weltkeim). Bis zum Einfangen ist es nur vorgemerkt. */
   treibt(art: number): void { this.s.treib[art]!++; }
-  gefangen(art: number): void { if (this.s.treib[art]! > 0) this.s.treib[art]!--; if (art < 3) this.s.nebel[art]!++; }
+  gefangen(art: number): void { if (!(this.s.treib[art]! > 0)) return; /* schon geborgen */ this.s.treib[art]!--; if (art < 3) this.s.nebel[art]!++; }
   /** Was beim Aufstieg, Beenden oder Neuladen noch trieb, kommt von selbst in die Sammlung */
   bergen(): number { const t = this.s.treib, n = t.reduce((a, b) => a + b, 0); for (let i = 0; i < 3; i++) this.s.nebel[i]! += t[i]!; this.s.nebel[1]! += t[3]!; this.s.treib = [0, 0, 0, 0]; return n; }
   get nebelZahl(): number { return this.s.nebel.reduce((a, b) => a + b, 0); }
@@ -200,7 +214,7 @@ export class Game {
     if (n >= 9) u += F.eruption * sweep; else if (hat('c11')) u += F.eruption * 0.5 * sweep;
     if (stage(n).rules.includes('ring')) u += F.ring * Math.sqrt(sweep); else if (hat('c8')) u += F.ring * 0.4 * Math.sqrt(sweep);
     // Regeln vom Sternenhimmel, gemessen am echten Feld
-    u *= (hat('c5') ? 1.21 : 1) * (hat('d4') ? 1.16 : 1) * (1 + 0.075 * (this.hat('c1') + this.hat('c7')));
+    u *= (hat('c5') ? 1.21 : 1) * (hat('d4') ? 1.16 : 1) * (hat('c6') ? FEDER : 1) * (1 + 0.075 * (this.hat('c1') + this.hat('c7')));
     return BAL.activeUnits * serie * u * (1 + t.echo);
   }
   activeUnits(): number { return this.expected() * (1 + this.st.aktiv) * this.morgen(); }
@@ -285,7 +299,9 @@ export class Game {
   buySkill(id: string, n = 1): number {
     const k = SKILL[id]; if (!k) return 0; let got = 0;
     while (got < n && this.skillState(k) === 'kaufbar') { this.s.matter = this.s.matter.sub(this.skillCost(k)).max(0); this.s.skills[id] = this.level(id) + 1; got++; }
-    if (got) { this.s.stats.skills += got; this.refresh(true); }
+    // Gedächtnis: Mit dem Weg kommen auch seine bekannten Knoten zurück
+    if (got && k.weg && this.hat('a9')) for (const x of this.s.kennt) if (x !== id && WEG_VON[x] === id) this.erinnere(x);
+    if (got) { this.kaufT = 0; this.s.stats.skills += got; this.refresh(true); }
     return got;
   }
   /** Alles Bezahlbare kaufen, Günstiges zuerst. Wege wählt man selbst. */
@@ -297,7 +313,7 @@ export class Game {
       if (!best) break;
       this.s.matter = this.s.matter.sub(this.skillCost(best)).max(0); this.s.skills[best.id] = this.level(best.id) + 1; n++;
     }
-    if (n) { this.s.stats.skills += n; this.refresh(true); }
+    if (n) { this.kaufT = 0; this.s.stats.skills += n; this.refresh(true); }
     return n;
   }
   /** nächster bezahlbarer oder günstigster Knoten */
@@ -324,9 +340,9 @@ export class Game {
     const p = ganzVoll ? 1 : s.stufeT / reifSec(s.bestStage) + VORSPRUNG;
     return at(s.bestStage, wait ? Math.min(p, 0.99) : p >= 1 ? 1.001 : p);
   }
-  addMass(m: D): void {
+  addMass(m: D, voll = false): void {
     const s = this.s;
-    let max = this.grenze(this.hold); if (this.hold && s.stage < s.bestStage) max = Decimal.min(max, pow10(stage(s.stage + 1).lg - 0.004));
+    let max = this.grenze(this.hold || voll, voll); if (this.hold && s.stage < s.bestStage) max = Decimal.min(max, pow10(stage(s.stage + 1).lg - 0.004));
     const take = Decimal.min(m, max.sub(s.mass).max(0)); if (take.lt(m)) s.stau = s.stau.add(m.sub(take)); m = take;
     const r0 = this.rank(), st0 = s.stage;
     s.mass = s.mass.add(m);
@@ -345,7 +361,7 @@ export class Game {
     const s = this.s;
     this.swing = swing; if (swing > 0.3) s.morgen = Math.max(0, s.morgen - dt); this.automatik(dt);
     s.tTotal += dt; s.run.t += dt;
-    if (swing > 0.3) { s.tActive += dt; s.run.active += dt; }
+    if (swing > 0.3) { s.tActive += dt; s.run.active += dt; this.kaufT += dt; }
     s.run.e += dt * (swing > 0.3 ? 1 : 1 / 3);
     const pas = this.passiveUnits() * dt; this.idleDebt = Math.min(this.idleDebt, this.passiveUnits() * 60);
     const pay = Math.min(pas, this.idleDebt); this.idleDebt -= pay; if (pas > pay) this.gain(pas - pay);
@@ -367,7 +383,7 @@ export class Game {
     for (let i = 0; i < n; i++) { 
       // Materie voll, Masse nur bis kurz vor eine noch nie erlebte Stufe: Der Aufstieg wartet auf den Spieler
       this.swing = this.serie = 0; const tief = this.hat('g1') ? Math.max(0, Math.min(sec / n, 7200 - t)) : 0; const mass = this.unitMass().mul(this.passiveUnits() * (sec / n + tief)); t += sec / n; s.run.t += sec / n; s.run.e += sec / n / 3; if (this.hat('g3')) { this.autoT = 1; this.automatik(0, true); } this.addMatter(mass.mul(this.matterPerMass()));
-      const take = Decimal.min(mass, max.sub(s.mass).max(0)); this.addMass(take); s.stau = s.stau.add(mass.sub(take));
+      const take = Decimal.min(mass, max.sub(s.mass).max(0)); this.addMass(take, !!this.hat('g5')); s.stau = s.stau.add(mass.sub(take));
       if (this.hat('g6') && s.run.t > 300 && this.zuender()) { this.urknall(); rep.urknalle++; max = this.grenze(true, !!this.hat('g5')); }
     }
     const nb = s.nebelT + sec * this.nebelRate(0); rep.nebel = Math.floor(nb); s.nebelT = nb - rep.nebel; for (let i = 0; i < rep.nebel; i++) s.nebel[nebelArt(this.rng, (this.hat('g4') ? 3 : 1) * (this.hat('f4') ? 2 : 1))]!++;
