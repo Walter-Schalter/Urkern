@@ -131,6 +131,7 @@ export class App {
 
   /** Rückkehr aus dem Hintergrund */
   private comeBack(): void {
+    if (this.rescue) { this.last = performance.now(); return; } // Platzhalter, noch kein echter Stand
     const s = this.game.s, away = elapsed(s.seen, this.now()); s.seen = this.now(); this.last = performance.now();
     if (away < 5) return;
     const from = s.stage, rep = this.game.offline(away); this.game.drain();

@@ -33,7 +33,7 @@ const PAT: Record<Pat, string> = {
 const toons = new Map<Pat, THREE.ShaderMaterial>();
 /** ein Material je Muster für immer: kein Nachübersetzen beim Stufenwechsel */
 export function toonMaterial(pat: Pat): THREE.ShaderMaterial { let m = toons.get(pat); if (!m) toons.set(pat, m = makeToon(pat)); return m; }
-export const allToon = (): THREE.ShaderMaterial[] => (Object.keys(PAT) as Pat[]).map(toonMaterial);
+export const ALL_PATS = Object.keys(PAT) as Pat[];
 function makeToon(pat: Pat): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: U,

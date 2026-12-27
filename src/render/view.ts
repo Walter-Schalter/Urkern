@@ -4,8 +4,9 @@ import { Field, FieldEvent, FieldParams } from '../core/field';
 import { Backdrop, Stars } from './backdrop';
 import { CoreView, PX } from './core';
 import { Particles, Rings, Vortex } from './fx';
+import { itemGeo } from './geo';
 import { ItemsView } from './items';
-import { col, Glows, U } from './mat';
+import { ALL_PATS, col, Glows, ToonMesh, U } from './mat';
 
 export type Quality = 'niedrig' | 'mittel' | 'hoch' | 'akku';
 const Q: Record<Quality, { dpr: number; sky: number; every: number; parts: number }> = {
@@ -43,6 +44,9 @@ export class View {
     this.renderer.info.autoReset = false;
     this.scene.add(this.back.mesh, this.stars, this.vortex, this.coreGlow, this.items, this.rings, this.parts);
     this.coreGlow.renderOrder = -12;
+    // Alle Muster einmal beim Start übersetzen, nie mitten im Spiel
+    const warm = new THREE.Scene(); const g = itemGeo('metal'); for (const p of ALL_PATS) { const m = new ToonMesh(g, p, 1); m.count = 1; warm.add(m); }
+    this.renderer.compile(warm, this.cam); for (const m of warm.children) (m as ToonMesh).free();
   }
   setQuality(q: Quality): void { this.quality = q; this.resize(); }
   resize(): void {
