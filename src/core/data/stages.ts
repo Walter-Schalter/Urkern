@@ -1,11 +1,15 @@
 import { Rng, hash } from '../rng';
 
 export type Geo = 'ball' | 'blob' | 'shard' | 'crystal' | 'ring' | 'atom' | 'molekel' | 'flake' | 'pebble' | 'rock' | 'metal'
-  | 'moon' | 'planet' | 'ringed' | 'star' | 'system' | 'cluster' | 'cloud' | 'spiral' | 'web' | 'bubble';
+  | 'moon' | 'planet' | 'ringed' | 'star' | 'system' | 'cluster' | 'cloud' | 'spiral' | 'web' | 'bubble'
+  | 'krater' | 'eis' | 'tropfen' | 'erz' | 'insel' | 'schale' | 'huelle';
 /** Oberflächenmuster der Dinge */
-export type Pat = 'glatt' | 'wirbel' | 'band' | 'fleck' | 'riss' | 'krater' | 'facette' | 'land' | 'plasma' | 'punkte';
+export type Pat = 'glatt' | 'wirbel' | 'band' | 'fleck' | 'riss' | 'krater' | 'facette' | 'land' | 'plasma' | 'punkte'
+  | 'mond' | 'eis' | 'wasser' | 'metall' | 'insel' | 'schale' | 'gelaende';
 
-export interface KindDef { name: string; geo: Geo; pat: Pat; a: string; b: string; glow: number }
+export interface KindDef { name: string; geo: Geo; pat: Pat; a: string; b: string; glow: number;
+  /** Zweite Sorte derselben Größe, damit nicht alles gleich aussieht */
+  auch?: KindDef }
 
 export type Rule = 'sog' | 'serie' | 'funkel' | 'welten' | 'schub' | 'bruch' | 'flut' | 'luft' | 'ereignis' | 'leben' | 'ring' | 'eruption' | 'helfer'
   | 'kette' | 'geburt' | 'strom' | 'linse' | 'portal';
@@ -22,6 +26,8 @@ export interface StageDef {
   core: string; coreA: string; coreB: string; coreC: string;
   kinds: [KindDef, KindDef, KindDef];
   giant: KindDef;
+  /** Krümel; ohne Angabe die Riesen der vorigen Stufe */
+  krumen?: KindDef;
   rules: Rule[];
   neu: string; neuText: string;
   /** Grundton der Musik in Halbtönen relativ zu A2, Skala */
@@ -83,8 +89,13 @@ export const STAGES: StageDef[] = [
   {
     id: 7, name: 'Gesteinsplanet', art: 'ein', lg: 6.52, sky: ['#03101f', '#0b3f5e', '#2fc79a', '#c6fff0'], style: 7,
     core: 'planet', coreA: '#3fd07a', coreB: '#1f6fe0', coreC: '#fff3d0',
-    kinds: [k('Mond', 'moon', 'krater', '#dfe4f5', '#7a82ac', 0.35), k('Wasserkugel', 'ball', 'wirbel', '#7fe9ff', '#1b5fd0', 0.6), k('Moosmond', 'moon', 'land', '#8be36a', '#2a6a5a', 0.4)],
-    giant: k('Zwergplanet', 'planet', 'land', '#2f7d74', '#10304a', 0.2),
+    kinds: [
+      { ...k('Mond', 'krater', 'mond', '#ffd9bd', '#8a6fa8', 0.05), auch: k('Eisbrocken', 'eis', 'eis', '#e6fdff', '#4aa8f0', 0.25) },
+      { ...k('Wassertropfen', 'tropfen', 'wasser', '#8ff4ff', '#1556d8', 0.2), auch: k('Erzbrocken', 'erz', 'metall', '#ffd9a8', '#7a4a3c', 0.05) },
+      { ...k('Schwebeinsel', 'insel', 'insel', '#8fe85a', '#8a5a48', 0.05), auch: k('Zerbrochener Mond', 'schale', 'schale', '#e6b094', '#73486e', 0.05) },
+    ],
+    giant: { ...k('Zwergplanet', 'krater', 'mond', '#c98f74', '#4d2f52', 0), auch: k('Wüstenplanet', 'huelle', 'gelaende', '#e8b06a', '#27507a', 0) },
+    krumen: { ...k('Mondsplitter', 'rock', 'krater', '#ffc9a0', '#7a5a92', 0.1), auch: k('Eissplitter', 'shard', 'eis', '#e6fdff', '#4aa8f0', 0.5) },
     rules: ['luft'], neu: 'Lufthülle', neuText: 'Doppelt tippen: Was du im Schub fängst, verglüht zur Sternschnuppe und zählt mehr.', key: 5, scale: 0,
   },
   {

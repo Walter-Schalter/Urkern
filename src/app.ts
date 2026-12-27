@@ -70,6 +70,8 @@ export class App {
   /** Nach Käufen antwortet der Kern, sobald man ihn wieder sieht */
   coreAnswer(): void { this.view.goldFx(this.field); this.sound.rank(); this.vibe(20); }
   private rescue = false;
+  /** Kurzes Anhalten, wenn etwas Großes einschlägt */
+  private stop = 0;
   /** Rettung bleibt offen, bis ein Stand geladen oder bewusst neu begonnen wurde */
   rescueAgain(): void { if (this.rescue) setTimeout(() => { if (this.rescue && !current()) void copies(this, true); }, 60); }
   freshStart(): void { this.rescue = false; this.begin(newState(this.now(), (Math.random() * 2 ** 31) | 0)); this.canSave = true; void this.save(); }
@@ -81,7 +83,7 @@ export class App {
     const away = elapsed(s.seen, this.now()); s.seen = this.now();
     const rep = this.game.offline(away); this.game.drain();
     this.view.resize(); this.field.halfW = this.view.halfW; this.field.halfH = this.view.halfH;
-    this.showStage(s.stage); this.field.r = 0.5; this.field.populate(this.game.fieldParams());
+    this.showStage(s.stage); this.field.r = 0.9; this.field.populate(this.game.fieldParams());
     if (away > 60) this.welcome(rep);
     this.idleT = s.stats.eaten < 5 ? 9 : 0;
     if (!this.running) { this.running = true; this.hud.title(!current()); this.started = current() !== null; this.last = performance.now(); requestAnimationFrame(this.frame); }
@@ -176,6 +178,7 @@ export class App {
       if (e.t === 'absorb') {
         const st = g.s.stats; st.eaten++; st.bestSerie = Math.max(st.bestSerie, f.serieN); if (e.it.sp === 'funkel') st.funkel++;
         const got = g.eat(e.units, e.it.sp || (e.it.data === 9 ? 'bruch' : ''), e.schatz, f.swing < 0.3), big = e.it.k + (e.it.sp ? 2 : 0);
+        if (big >= 3 && e.by === 0) this.stop = 0.07; else if (big >= 2 && e.by === 0) this.stop = Math.max(this.stop, 0.035);
         const [sx, sy] = this.view.screen(e.it.x, e.it.y);
         this.sound.absorb(f.serieN, f.heat, e.it.k, sx / innerWidth * 1.4 - 0.7, e.it.sp === 'funkel');
         if (got.gold) { this.view.goldFx(f); this.sound.absorb(f.serieN, f.heat, 1, 0, true); this.hud.gain(sx, sy - 60, '+' + fmt(got.matter), 1.2); }
@@ -227,7 +230,7 @@ export class App {
     if (g.progress() > 0.6) this.view.prepare(g.s.stage + 1);
     this.view.covered = open;
     const p = g.fieldParams(); this.slow = Math.max(0, this.slow - dt);
-    const ts = this.slow > 0 ? 0.3 : 1;
+    const ts = this.stop > 0 ? 0.12 : this.slow > 0 ? 0.3 : 1; this.stop = Math.max(0, this.stop - dt);
     const inp = open ? { on: false, dx: 0, dy: 0 } : this.input;
     g.hold = open;
     let left = dt * ts; while (left > 1e-5) { const s = Math.min(left, 1 / 40); this.handle(f.step(s, inp, p).slice()); left -= s; }

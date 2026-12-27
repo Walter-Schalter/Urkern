@@ -66,18 +66,20 @@ export const baseParams = (): FieldParams => ({
 export interface FieldInput { on: boolean; dx: number; dy: number }
 
 const SPAWN_W = [0.46, 0.3, 0.14, 0.065, 0.035];
-const KLASS_R: [number, number][] = [[0.13, 0.19], [0.2, 0.31], [0.36, 0.5], [0.6, 0.82], [1.35, 2.3]];
+const KLASS_R: [number, number][] = [[0.1, 0.17], [0.22, 0.36], [0.44, 0.62], [0.78, 1.12], [1.9, 3.1]];
 const KLASS_U = [1, 2, 4.6, 11, 30];
 /** gemessen mit dem Feld-Bot (tests/field.test.ts): ein ordentlicher Spieler erreicht etwa 2/3 Einheit/s */
-export const UNIT_NORM = 0.0275;
+export const UNIT_NORM = 0.0259;
 
-export const coreRadius = (growth: number): number => 0.5 + 0.55 * Math.pow(Math.min(1, Math.max(0, growth)), 0.8);
-export const canEat = (coreR: number, itemR: number): boolean => itemR <= coreR * 0.92;
+/** Der Kern ist der Star: 25 bis 30 % der Bildbreite (10 Einheiten) */
+export const coreRadius = (growth: number): number => 1.25 + 0.27 * Math.pow(Math.min(1, Math.max(0, growth)), 0.8);
+/** Was er schlucken kann, wächst viel schneller als er selbst: erst Mittleres, am Stufenende auch Großes */
+export const canEat = (coreR: number, itemR: number): boolean => itemR <= Math.max(0.36, 0.63 + (coreR - 1.25) * 2);
 
 export class Field {
   items: Item[] = [];
   x = 0; y = 0; vx = 0; vy = 0;
-  r = 0.5;
+  r = 1.25;
   halfW = 5; halfH = 10.8;
   /** Serie: Wärme, klingt weich ab */
   heat = 0; sinceEat = 9; serieN = 0;
@@ -144,13 +146,13 @@ export class Field {
       const x = this.x + this.rng.range(-1, 1) * (this.halfW + 2), y = this.y + this.rng.range(-1, 1) * (this.halfH + 2);
       const k = this.rollKlass();
       const d = Math.hypot(x - this.x, y - this.y);
-      if (d < (k === 4 ? 5 : 1.6)) continue;
+      if (d < (k === 4 ? 5.6 : 2.4)) continue;
       if (k === 4 && this.giantNear(x, y)) continue;
       this.make(k, x, y);
     }
   }
   private giantNear(x: number, y: number): boolean {
-    return this.items.some((i) => i.k === 4 && Math.hypot(i.x - x, i.y - y) < 5.5);
+    return this.items.some((i) => i.k === 4 && Math.hypot(i.x - x, i.y - y) < 7.5);
   }
   private target(p: FieldParams): number {
     const area = (2 * this.halfW + 4.8) * (2 * this.halfH + 4.8);
@@ -316,15 +318,15 @@ export class Field {
       i.age += dt; i.rot += i.vr * dt; i.wob *= Math.exp(-dt * 3.2);
       if (i.caught > 0) {
         // Spirale: Abstand fällt beschleunigt, Winkel dreht schneller je näher
-        i.caught += dt / (0.26 + 0.09 * i.d0 + 0.05 * i.k);
+        i.caught += dt / (0.34 + 0.09 * i.d0 + 0.06 * i.k);
         const c = Math.min(1, i.caught);
         const wind = c < 0.16 ? -0.35 * Math.sin((c / 0.16) * Math.PI) * 0.12 : 0; // kurzes Zurückweichen
         i.dist = i.d0 * (1 - c * c * (1.6 - 0.6 * c)) - i.d0 * wind;
-        i.ang += i.spin * dt * (1.2 + 5.5 * c * c);
+        i.ang += i.spin * dt * (1.6 + 5.4 * c * c);
         const ox = i.x, oy = i.y;
         i.x = this.x + Math.cos(i.ang) * i.dist; i.y = this.y + Math.sin(i.ang) * i.dist;
         i.vx = (i.x - ox) / dt; i.vy = (i.y - oy) / dt;
-        if (c >= 1 || i.dist < this.r * 0.55) { this.eat(i, p, 0); continue; }
+        if (c >= 1 || i.dist < this.r * 0.9) { this.eat(i, p, 0); continue; }
         kept.push(i); continue;
       }
       const dx = i.x - this.x, dy = i.y - this.y, d = Math.hypot(dx, dy) || 1e-3;
@@ -438,12 +440,12 @@ export class Field {
 
   private shatter(i: Item, kept: Item[]): void {
     this.events.push({ t: 'break', it: i });
-    const n = i.k === 4 ? 9 : 4;
+    const n = i.k === 4 ? 7 : 4;
     const before = this.items.length;
     for (let q = 0; q < n; q++) {
       const a = (q / n) * 6.28 + this.rng.next();
       const it = this.make(q % 3 === 0 ? 2 : 1, i.x + Math.cos(a) * i.r * 0.6, i.y + Math.sin(a) * i.r * 0.6);
-      it.r = Math.min(it.r, this.r * 0.8); it.vx = Math.cos(a) * 3.2; it.vy = Math.sin(a) * 3.2; it.units *= 1.4; it.data = 9;
+      it.r = Math.min(it.r, this.r * 0.8); it.vx = Math.cos(a) * 3.2; it.vy = Math.sin(a) * 3.2; it.units *= 0.95; it.data = 9;
       kept.push(it);
     }
     this.items.length = before; // make() hat an die alte Liste angehängt

@@ -17,20 +17,32 @@ const SURF: Record<Body, string> = {
   glut: `vec3 v=vor(p*2.+.2*f3(p*3.)); float cr=smoothstep(.13,.0,v.y); base=mix(cA*.6,cA*1.15,f3(p*4.)); float pu=.75+.25*sin(uT*2.2+v.z*20.); em=mix(cB,cC,cr*cr)*cr*1.6*pu;`,
 };
 
+/** Einschläge: glühender Fleck, der auskühlt, und eine Welle, die um den Kern läuft */
+export const HITS = `uniform vec4 uHit[5]; uniform vec4 uHitC[5];
+  vec3 hits(vec3 wn){ vec3 o=vec3(0.); for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>1.5) continue; float k=uHitC[i].w; float g=acos(clamp(dot(wn,uHit[i].xyz),-1.,1.)); vec3 c=uHitC[i].rgb;
+    float f=exp(-a*11.); o+=(mix(vec3(1.,.42,.1),c,.35)*exp(-a*3.2)*(.15+.85*k)+vec3(1.,.95,.85)*f*(.3+1.3*k))*exp(-g*g*(6.5/k)); o+=mix(c,vec3(1.),.3)*smoothstep(.16*k,.0,abs(g-a*2.7))*exp(-a*3.)*.8*k; } return o; }`;
+export const DENT = `uniform vec4 uHit[5]; uniform vec4 uHitC[5]; uniform float uT;
+  float dent(vec3 wn){ float o=0.; for(int i=0;i<5;i++){ float a=uT-uHit[i].w; if(a<0.||a>1.) continue; float g=acos(clamp(dot(wn,uHit[i].xyz),-1.,1.)); o-=uHitC[i].w*.17*exp(-g*g*6.)*exp(-a*5.5)*cos(a*24.); } return o; }`;
+
 /** Hochwertige Oberfläche für den Kern */
 export function bodyMaterial(kind: Body, a: string, b: string, c: string, atm = 0.6): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     uniforms: { ...U, cA: { value: col(a) }, cB: { value: col(b) }, cC: { value: col(c) }, atm: { value: atm }, hit: { value: 0 } },
-    vertexShader: `varying vec3 vP,vN,vW; void main(){ vP=position; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform float uT,atm,hit; uniform vec3 cA,cB,cC,uRim,uDeep; varying vec3 vP,vN,vW; ${NOISE}
+    vertexShader: `varying vec3 vP,vN,vW,vC; ${DENT} void main(){ vP=position; vC=modelMatrix[3].xyz; vec4 w=modelMatrix*vec4(position,1.); w.xyz+=normalize(w.xyz-vC+1e-5)*dent(normalize(w.xyz-vC+1e-5))*length(modelMatrix[0].xyz); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
+    fragmentShader: `uniform float uT,atm,hit; uniform vec3 cA,cB,cC,uRim,uDeep; varying vec3 vP,vN,vW,vC; ${NOISE} ${HITS}
       void main(){ vec3 p=vP,n=normalize(vN),base=cA,em=vec3(0.); float spec=.25,night=0.,selfl=0.;
       ${SURF[kind]}
       vec3 L=normalize(vec3(-.5,.62,.6)),V=normalize(cameraPosition-vW); float d=dot(n,L);
-      float band=smoothstep(-.3,.25,d)*.6+smoothstep(.35,.62,d)*.4; float fr=pow(1.-max(dot(n,V),0.),2.2);
+      float band=smoothstep(-.3,.25,d)*.6+smoothstep(.35,.62,d)*.4; float fr=pow(1.-clamp(dot(n,V),0.,1.),2.2);
       vec3 c=mix(base*.3+uDeep*.6,base*1.08,mix(band,1.,selfl)); c+=smoothstep(.93,.98,dot(reflect(-L,n),V))*spec; c+=em; c+=cC*night*(1.-band)*.8;
-      c+=mix(cC,uRim,.4)*fr*atm*(1.+selfl*.5); c+=hit*(.08+.35*fr); gl_FragColor=vec4(c,1.); }`,
+      c+=mix(cC,uRim,.4)*fr*atm*(1.+selfl*.5); c+=hits(normalize(vW-vC)); gl_FragColor=vec4(c,1.); }`,
   });
 }
+
+const TER = `#define SEA .485
+  #define SUN normalize(vec3(-.5,.62,.6))
+  float ter(vec3 p){ float b=f3(p*1.35+2.); float r=1.-abs(2.*n3(p*3.1+5.)-1.); return b+.15*(r*r-.35)*smoothstep(.46,.58,b); }
+  float cld(vec3 p){ vec3 q=p*vec3(1.7,3.,1.7)+1.1*vec3(n3(p*2.1+uT*.02),n3(p*2.4+9.),n3(p*1.9+4.)); return smoothstep(.5,.72,f3(q+vec3(uT*.02,3.,0.))); }`;
 
 const ringMat = (a: string, b: string): THREE.ShaderMaterial => new THREE.ShaderMaterial({
   transparent: true, side: THREE.DoubleSide, depthWrite: false, uniforms: { ...U, a: { value: col(a) }, b: { value: col(b) } },
@@ -138,8 +150,52 @@ export class CoreView extends THREE.Group {
     this.orbiters(9, (i) => ({ r: 1.34 + (i % 3) * 0.1, tilt: 1.3, turn: -0.3, sp: 0.5 + (i % 4) * 0.06, size: 0.035 + 0.02 * (i % 3), a: '#ffffff', b: B }), null);
   }
   b_planet(A: string, B: string, C: string): void {
-    this.body(ico(18), 'planet', A, B, C, 1.0, 0.14);
-    this.orbiters(1, () => ({ r: 1.5, tilt: 1.2, turn: 0.4, sp: 0.7, size: 0.17, a: '#f2f2ff', b: '#8a90b8' }), null);
+    const u = { ...U, cA: { value: col(A) }, cB: { value: col(B) }, cC: { value: col(C) } };
+    const body = new THREE.Group(); this.shape.add(body);
+    const land = new THREE.Mesh(new THREE.SphereGeometry(0.97, 144, 96), new THREE.ShaderMaterial({
+      uniforms: u,
+      vertexShader: `varying vec3 vP,vN,vW,vC,vL; varying mat3 vMat; ${DENT} ${NOISE} ${TER} void main(){ vec3 q=normalize(position); vP=q; vC=modelMatrix[3].xyz; float e=max(0.,ter(q)-SEA);
+        vec4 w=modelMatrix*vec4(position*(1.+e*.55),1.); vec3 o=normalize(w.xyz-vC); w.xyz+=o*dent(o)*length(modelMatrix[0].xyz); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); vMat=mat3(normalize(modelMatrix[0].xyz),normalize(modelMatrix[1].xyz),normalize(modelMatrix[2].xyz)); vL=normalize(transpose(vMat)*SUN); gl_Position=projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: `uniform float uT; uniform vec3 cA,cB,cC,uRim,uDeep; varying vec3 vP,vN,vW,vC,vL; varying mat3 vMat; ${NOISE} ${TER} ${HITS}
+        // Höhe für das Relief: Berge, Hügel, Wellen
+        float hoch(vec3 q){ float h=ter(q); float l=smoothstep(SEA-.003,SEA+.004,h); return mix(.0035*n3(q*15.+uT*.3),(h-SEA)*1.15+.035*n3(q*17.)+.013*n3(q*38.),l); }
+        void main(){ vec3 p=normalize(vP),n0=normalize(vN),V=normalize(cameraPosition-vW);
+          float fine=f3(p*9.+3.)-.47, h=ter(p)+.05*fine, l=smoothstep(SEA-.003,SEA+.004,h), e=max(0.,h-SEA), lat=abs(p.y)+.16*(n3(p*4.)-.5);
+          // Meer: tief, Schelf, Brandung
+          vec3 sea=mix(cB*vec3(.12,.3,.5),cB*1.05,smoothstep(.3,.44,h)); sea=mix(sea,vec3(.12,.86,.86),smoothstep(.425,SEA,h)*.85);
+          float foam=smoothstep(.55,1.,sin((SEA-h)*230.-uT*1.6+n3(p*20.)*2.))*smoothstep(.028,.0,SEA-h)*(1.-l); sea+=foam*.55;
+          // Land: Strand, Wiese, Wald, Savanne, Fels, Schnee
+          float hum=n3(p*2.3+11.); vec3 gr=mix(cA*1.02,vec3(.95,.8,.36),smoothstep(.5,.72,hum)*smoothstep(.62,.3,lat)); gr=mix(gr,cA*vec3(.28,.55,.55),smoothstep(.5,.6,n3(p*7.+2.)+.3*fine)*smoothstep(.62,.45,hum));
+          vec3 la=mix(vec3(1.,.9,.64),gr,smoothstep(.004,.014,e)); la=mix(la,mix(vec3(.52,.4,.42),vec3(.78,.62,.52),.5+fine*2.),smoothstep(.095,.135,e+.12*fine)); la=mix(la,vec3(.97,.99,1.),smoothstep(.155,.18,e+.1*fine));
+          vec3 b=mix(sea,la,l); float ice=smoothstep(.8,.85,lat+.1*fine); b=mix(b,mix(vec3(.72,.9,1.),vec3(1.),smoothstep(-.2,.3,fine)),ice);
+          // Relief
+          vec3 t1=normalize(cross(p,vec3(.13,1.,.27))),t2=cross(p,t1); float H=hoch(p); vec3 g=(hoch(normalize(p+t1*.012))-H)*t1+(hoch(normalize(p+t2*.012))-H)*t2; vec3 n=normalize(n0-vMat*g*62.);
+          float d0=dot(n0,SUN),d=dot(n,SUN),nv=clamp(dot(n0,V),0.,1.); float day=smoothstep(-.22,.3,d0); float band=smoothstep(-.2,.55,d)*.7+smoothstep(.35,.8,d)*.3;
+          float sh=cld(normalize(p+vL*.045)); band*=1.-.55*sh;
+          vec3 c=b*(uRim*.2+.2)+uDeep*.25; c+=b*band*day*vec3(1.2,1.16,1.08); c+=b*vec3(.9,.32,.08)*exp(-d0*d0*30.)*.55;
+          vec3 HV=normalize(SUN+V); float gli=pow(max(dot(n,HV),0.),110.)*1.3+pow(max(dot(n0,HV),0.),9.)*.22; c+=vec3(1.,.95,.85)*gli*(1.-l)*(1.-ice)*(1.-sh)*day;
+          // Nachtseite: leuchtende Wälder
+          float lum=smoothstep(.7,.82,n3(p*19.))*smoothstep(.5,.6,n3(p*5.+2.))*l*(1.-ice)*step(e,.1); c+=mix(uRim,cA,.4)*lum*(1.-day)*1.5;
+          // Luft wird zum Rand hin dichter
+          float fr=pow(1.-nv,2.1); c=mix(c,mix(uRim*vec3(.55,.85,1.25),vec3(.75,.95,1.1),day*.5)*(.2+.75*day),clamp(fr*.95,0.,.9));
+          c+=hits(normalize(vW-vC)); gl_FragColor=vec4(c,1.); }`,
+    }));
+    const wolken = new THREE.Mesh(new THREE.SphereGeometry(1.035, 72, 48), new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, uniforms: u,
+      vertexShader: `varying vec3 vP,vN,vW,vC; ${DENT} void main(){ vP=normalize(position); vC=modelMatrix[3].xyz; vec4 w=modelMatrix*vec4(position,1.); vec3 o=normalize(w.xyz-vC); w.xyz+=o*dent(o)*length(modelMatrix[0].xyz); vW=w.xyz; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*w; }`,
+      fragmentShader: `uniform float uT; uniform vec3 uRim,uDeep; varying vec3 vP,vN,vW,vC; ${NOISE} ${TER} void main(){ vec3 p=normalize(vP),n=normalize(vN),V=normalize(cameraPosition-vW); float a=cld(p); float t=cld(normalize(p+SUN*.03)); float d=dot(n,SUN)+(a-t)*.6; float day=smoothstep(-.25,.35,d);
+        vec3 c=mix(uRim*.28+uDeep*.6,vec3(1.02,1.,.98),day); c+=vec3(.9,.4,.2)*exp(-d*d*26.)*.35; gl_FragColor=vec4(c,a*.93*smoothstep(.0,.35,dot(n,V))); }`,
+    }));
+    wolken.renderOrder = 1; body.add(land, wolken); body.rotation.z = 0.36;
+    // Lufthülle: weicher Schein, auf der Sonnenseite heller
+    const luft = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.ShaderMaterial({ ...additive, uniforms: u,
+      vertexShader: `varying vec2 v; void main(){ v=position.xy; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+      fragmentShader: `uniform vec3 uRim; varying vec2 v; void main(){ float d=length(v); float g=exp(-max(d-.98,0.)*7.5)*smoothstep(1.8,1.2,d); float s=smoothstep(-1.1,1.,dot(v/d,normalize(vec2(-.5,.7)))); gl_FragColor=vec4(mix(vec3(.12,.45,1.),uRim,.45)*g*(.16+.62*s),1.); }` }));
+    luft.position.z = -0.3; luft.renderOrder = -4; this.add(luft);
+    this.ups.push((_t, dt, e) => { land.rotation.y += dt * (0.13 + e * 0.35); wolken.rotation.y += dt * (0.17 + e * 0.42); });
+    // Zwei Monde mit richtiger Oberfläche
+    const m = new ToonMesh(itemGeo('krater'), 'mond', 2); m.count = 2; this.shape.add(m); const o = new THREE.Object3D(), tilt = [new THREE.Quaternion().setFromEuler(new THREE.Euler(1.18, 0, 0.42, 'ZXY')), new THREE.Quaternion().setFromEuler(new THREE.Euler(1.32, 0, -0.5, 'ZXY'))];
+    this.ups.push((t) => { for (let i = 0; i < 2; i++) { const a = t * (i ? -0.95 : 0.6) + i * 2.4, r = i ? 1.36 : 1.62; o.position.set(Math.cos(a) * r, Math.sin(a) * r, 0).applyQuaternion(tilt[i]!); o.rotation.set(0.3, t * 0.4, 0); o.scale.setScalar(i ? 0.085 : 0.17); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.look(i, col(i ? '#ffd9b0' : '#f4ecff'), col(i ? '#8a5a4a' : '#7d76a8'), 0, 0.2 + i * 0.5, 1); } m.flush(); });
   }
   b_riese(A: string, B: string, C: string): void {
     this.body(ico(18), 'gas', A, B, C, 0.75, 0.2);

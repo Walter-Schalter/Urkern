@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { baseParams, botInput, canEat, Field, type FieldEvent, type FieldParams } from '../src/core/field';
+import { baseParams, botInput, canEat, coreRadius, Field, type FieldEvent, type FieldParams } from '../src/core/field';
 import { Game } from '../src/core/game';
 import { Rng } from '../src/core/rng';
 import { newState } from '../src/core/state';
@@ -30,7 +30,7 @@ describe('Spielfeld', () => {
   });
   it('lässt Größeres sanft abprallen und frisst es nie', () => {
     const r = play({ ...baseParams(), growth: 0 }, 60, true);
-    for (const e of r.ev) if (e.t === 'absorb') expect(e.it.sp !== '' || canEat(1.06, e.it.r)).toBe(true);
+    for (const e of r.ev) if (e.t === 'absorb') expect(e.it.sp !== '' || canEat(coreRadius(0) + 0.01, e.it.r)).toBe(true);
     const f = new Field(new Rng(2)), p = baseParams(); const big = f.make(4, 3, 0); big.vx = big.vy = 0;
     let hit = 0; for (let i = 0; i < 90; i++) for (const e of f.step(1 / 60, { on: true, dx: 1, dy: 0 }, p)) if (e.t === 'bounce') hit++;
     expect(hit).toBeGreaterThan(0); expect(Math.hypot(big.x - f.x, big.y - f.y)).toBeGreaterThan(big.r * 0.9);
