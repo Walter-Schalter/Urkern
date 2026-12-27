@@ -52,7 +52,7 @@ export class ItemsView extends THREE.Group {
     this.auch.clear();
     for (const [key, k, cap] of [...list]) if (k.auch) { this.auch.add(key); list.push([key + 'b', k.auch, cap, 0]); }
     for (const [key, k, cap, up] of list) {
-      const mesh = new ToonMesh(itemGeo(k.geo), k.pat, cap); mesh.visible = false; this.add(mesh);
+      const mesh = new ToonMesh(itemGeo(k.geo, key[0] === '0' || key[0] === '1'), k.pat, cap); mesh.visible = false; this.add(mesh);
       const v = [0, 0.045, -0.05];
       this.slots.set(key, { mesh, glow: k.glow, n: 0, a: v.map((h) => shift(k.a, h, up, up)), b: v.map((h) => shift(k.b, h * 1.4, up, up)) });
     }

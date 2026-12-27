@@ -153,7 +153,7 @@ export class View {
     const breathe = 1 + 0.02 * Math.sin(t * 1.8);
     const k = this.zoomT;
     const grow = k < 1 ? 0.27 + (1 - 0.27) * Math.min(1, k * 1.25) ** 1.5 : 1; // startet so groß, wie er eben noch war
-    const cr = f.r * (1 + this.pulse) * breathe;
+    const cr = f.r * (1 + this.pulse * 0.28) * breathe; // federt sichtbar, bleibt aber immer groß
     const place = (c: CoreView, s: number): void => { c.position.set(f.x + this.bx * f.r * 0.16, f.y + this.by * f.r * 0.16, 0); c.rotation.z = a; c.scale.set(s * st, s / Math.sqrt(st), s / Math.sqrt(st)); c.shape.rotation.z = -a + (c.shape.userData.z ?? 0); };
     place(this.core, cr * grow * (k < 1 ? Math.min(1, k * 2.2) : 1)); this.core.update(t, dt, energy);
     if (this.oldCore) { const q = Math.max(0, 1 - k * 1.8); if (q <= 0) { this.scene.remove(this.oldCore); this.oldCore.free(); this.oldCore = null; } else { place(this.oldCore, cr * grow * q); this.oldCore.hit = 1; this.oldCore.update(t, dt, 1); } }

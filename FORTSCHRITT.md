@@ -29,7 +29,7 @@ Drei Tage ohne Urknall:
 Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,8- bis 1,25-fach, mit den Testaufbauten auf den Stufen 2, 5, 7, 8 und 9 gemessen 0,81- bis 1,22-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist, und eine eben erst betretene Stufe zieht nicht durch Abwesenheit vorbei. Beide Wege im Skilltree lohnen sich, geprüft über ganze Tage: der Jäger bei langem Spielen am Stück, der Träumer, wenn das Spiel meist zu ist (auch bei 1 Stunde pro Tag).
 
 ## Offen
-1. Grafikrunde vor Phase 3 (Auftrag von Leon): zuerst nur der Gesteinsplanet, Vorher/Nachher, ein frischer Prüfer nennt die drei schwächsten Stellen, dann `STIL.md` und Übertragung auf die anderen Stufen
+1. Grafikrunde vor Phase 3 (Auftrag von Leon). Fertig für den Gesteinsplaneten: großer Kern (25 bis 30 % der Breite), Unschärfe vorne, Dunst hinten, Bloom auf Mittel und Hoch, Lichtspuren, Verformung, Einschläge (`screenshots/gesteinsplanet-vorher.png` und `-nachher.png`). Offen: drei schwächste Stellen vom frischen Prüfer verbessern, `STIL.md`, dann Übertragung auf die anderen Stufen
 2. Phase 3: zuerst System und 5 Beispielwelten allein, danach 4 bis 5 Unteragenten parallel (eigene Familien, eigene Dateien, nach `STIL.md`), dann zusammenfügen und zu Ähnliches aussortieren
 3. Phasen 4 bis 7 laut `BAUPLAN.md`
 

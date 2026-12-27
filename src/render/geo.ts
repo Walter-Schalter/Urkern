@@ -67,9 +67,9 @@ export function craters(seed: number, n: number, max: number): (v: THREE.Vector3
 }
 
 const cache = new Map<string, G>();
-/** Formen der Dinge im Feld, Radius etwa 1 */
-export function itemGeo(name: Geo): G {
-  const c = cache.get(name); if (c) return c;
+/** Formen der Dinge im Feld, Radius etwa 1. klein = wenige Dreiecke für alles, was nur ein paar Bildpunkte groß ist */
+export function itemGeo(name: Geo, klein = false): G {
+  const key = name + (klein ? '-' : ''), c = cache.get(key); if (c) return c; const fein = (n: number): number => (klein ? Math.max(3, Math.round(n * 0.36)) : n);
   const rg = new Rng(hash('geo' + name)); const nz = vnoise(rg.s);
   let g: G;
   switch (name) {
@@ -109,14 +109,14 @@ export function itemGeo(name: Geo): G {
       for (let i = 0; i < 6; i++) parts.push(new THREE.TorusGeometry(0.15 + 0.05 * (i % 3), 0.045, 6, 14, Math.PI).translate(0, 0.83, 0).rotateY(i * 0.5).rotateZ(i * 1.047 + (i % 2) * 0.3));
       g = merge(parts); break;
     }
-    case 'krater': { const c = craters(rg.s, 11, 0.62); g = lump(11, (v) => 0.97 + 0.05 * nz(v.x * 2, v.y * 2, v.z * 2) + c(v)); break; }
+    case 'krater': { const c = craters(rg.s, 11, 0.62); g = lump(fein(11), (v) => 0.97 + 0.05 * nz(v.x * 2, v.y * 2, v.z * 2) + c(v)); break; }
     case 'huelle': g = ico(12); break;
     case 'eis': {
       const parts: G[] = [lump(1, (v) => 0.72 + 0.16 * nz(v.x * 2, v.y * 2, v.z * 2), true).scale(0.72, 1.3, 0.62).rotateZ(0.35)];
       for (let i = 0; i < 4; i++) parts.push(gem(5, 0.62 + 0.25 * rg.next(), 0.2).translate(0, 0.42, 0).rotateZ(1.1 + i * 1.45).rotateX(rg.range(-0.6, 0.6)));
       g = merge(parts); break;
     }
-    case 'tropfen': g = merge([lump(8, (v) => 0.84 + 0.1 * nz(v.x * 1.3, v.y * 1.3, v.z * 1.3)), at(ico(3), 1.02, 0.42, 0.1, 0.17), at(ico(3), 0.86, 0.72, -0.1, 0.09), at(ico(3), -0.95, -0.5, 0.2, 0.12)]); break;
+    case 'tropfen': g = merge([lump(fein(6), (v) => 0.84 + 0.1 * nz(v.x * 1.3, v.y * 1.3, v.z * 1.3)), at(ico(3), 1.02, 0.42, 0.1, 0.17), at(ico(3), 0.86, 0.72, -0.1, 0.09), at(ico(3), -0.95, -0.5, 0.2, 0.12)]); break;
     case 'erz': {
       const parts: G[] = [lump(2, (v) => 0.78 + 0.26 * nz(v.x * 1.7, v.y * 1.7, v.z * 1.7), true).scale(1.15, 0.8, 0.9)];
       for (let i = 0; i < 5; i++) { const q = new THREE.BoxGeometry(0.34, 0.34, 0.34).rotateX(rg.range(0, 3)).rotateY(rg.range(0, 3)); const a = i * 1.257; parts.push(q.translate(Math.cos(a) * 0.72, Math.sin(a) * 0.5, rg.range(-0.35, 0.45))); }
@@ -125,7 +125,7 @@ export function itemGeo(name: Geo): G {
     case 'insel': {
       // flache, hügelige Oberseite, darunter ein zerklüfteter Zapfen
       const f = (v: THREE.Vector3): number => { const top = 0.2 + 0.09 * nz(v.x * 3, 1, v.z * 3); if (v.y > 0.02) return Math.min(1, top / Math.max(0.02, v.y)) * (0.98 + 0.05 * nz(v.x * 5, 2, v.z * 5)); const k = -v.y; return (1 - 0.32 * k * (1 - k) * 2) * (0.92 + 0.2 * nz(v.x * 4, v.y * 2, v.z * 4)) * (1 + 0.12 * k); };
-      const parts: G[] = [lump(11, f)];
+      const parts: G[] = [lump(fein(9), f)];
       for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.16 + 0.5 * Math.sqrt(i / 9), s = 0.7 + 0.6 * rg.next(); parts.push(new THREE.ConeGeometry(0.115 * s, 0.34 * s, 6).translate(Math.cos(a) * r, 0.24 + 0.17 * s, Math.sin(a) * r), new THREE.ConeGeometry(0.085 * s, 0.26 * s, 6).translate(Math.cos(a) * r, 0.24 + 0.32 * s, Math.sin(a) * r)); }
       for (let i = 0; i < 3; i++) parts.push(at(lump(1, (v) => 0.8 + 0.3 * nz(v.x * 2 + i, v.y * 2, v.z * 2), true), Math.cos(i * 2.2) * 0.85, -0.5 - 0.2 * i, Math.sin(i * 2.2) * 0.7, 0.11));
       g = merge(parts).rotateX(0.5); break;
@@ -133,7 +133,7 @@ export function itemGeo(name: Geo): G {
     case 'schale': {
       // halber Mond: Der ebene Bruch legt die Schichten bis zum glühenden Kern frei
       const cut = new V(0.35, 0.25, 0.9).normalize(), c = craters(rg.s, 7, 0.5);
-      const parts: G[] = [lump(15, (v) => { const q = v.dot(cut), e = 0.2 + 0.05 * nz(v.x * 6, v.y * 6, v.z * 6); const r = 1 + c(v) * 0.7; return q > 0.05 ? Math.min(r, e / q) : r; })];
+      const parts: G[] = [lump(fein(13), (v) => { const q = v.dot(cut), e = 0.2 + 0.05 * nz(v.x * 6, v.y * 6, v.z * 6); const r = 1 + c(v) * 0.7; return q > 0.05 ? Math.min(r, e / q) : r; })];
       for (let i = 0; i < 7; i++) { const a = i * 0.9 + 0.2, r = 0.55 + 0.5 * rg.next(); parts.push(at(lump(1, (v) => 0.75 + 0.4 * nz(v.x * 2 + i * 3, v.y * 2, v.z * 2), true), Math.cos(a) * r + cut.x * 0.7, Math.sin(a) * r + cut.y * 0.7, 0.75 + 0.2 * rg.next(), 0.07 + 0.09 * rg.next())); }
       g = merge(parts); break;
     }
@@ -152,5 +152,5 @@ export function itemGeo(name: Geo): G {
       parts.push(at(ico(1), 0, 0, 0, 0.22)); g = merge(parts); break;
     }
   }
-  const r = clean(g!); cache.set(name, r); return r;
+  const r = clean(g!); cache.set(key, r); return r;
 }
