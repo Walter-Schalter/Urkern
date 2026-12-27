@@ -12,6 +12,6 @@ export const suess: FamDef = {
     ['pfefferhaus', 'Naschhaus', 'Hier brennt immer Licht, und das Dach wird jede Nacht ein bisschen kürzer.', 3],
     ['kakaofall', 'Kakaofall', 'Drei Sorten Schokolade fallen seit tausend Jahren und keiner sagt Stopp.', 4],
     ['ringelreigen', 'Ringelreigen', 'Sechs Zuckerponys drehen ihre Runden, solange irgendwo noch jemand lacht.', 5],
-    ['zimtschnecke', 'Zimtschnecke', 'Sie trägt ihr Haus warm auf dem Rücken und hat heute Geburtstag. Jeden Tag.', GEHEIM, 'Beim Bäcker liegt sie still. Hier nicht.'],
+    ['milchstrasse', 'Milchstraße', 'Einmal umgerührt, schon dreht sich eine Galaxie. Drei Marshmallows baden darin.', GEHEIM, 'Der Himmel schmeckt süßer, als er von unten aussieht.'],
   ],
 };

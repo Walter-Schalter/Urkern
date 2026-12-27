@@ -44,10 +44,11 @@ export default familie({
     else if(v<8.5){ float y=p.y*5.5+.35*n3(p*4.); float k=fract(y); base=mix(uB,uA,.35+.65*n3(p*11.)); base=mix(base,uC,smoothstep(.62,.68,k)*smoothstep(.98,.92,k)); base=mix(base,uD,smoothstep(-.31,-.28,p.y-.16*n3(vec3(q.xz*6.,2.)))); gl=.2; }
     else if(v<9.5){ float l=n3(vec3(q.xz*5.,p.y*1.3+uT*.5)); base=mix(uB,uA,smoothstep(.3,.75,l)*.8); base=mix(base,mix(vec3(.95,.32,.5),vec3(1.,.62,.72),l),smoothstep(.0,.02,p.y)); base=mix(base,mix(vec3(1.,.8,.55),vec3(1.,.95,.84),l),smoothstep(.52,.54,p.y)); float w=n3(vec3(q.xz*9.,p.y*2.6+uT*1.1)); em=uC*smoothstep(.68,.86,w)*.34+uD*pow(1.-nv,3.)*.25; gl=1.; }
     else if(v<10.5){ float a=fract(atan(p.z,p.x)*1.27324); float k=smoothstep(.0,.03,a)*smoothstep(.5,.47,a); base=mix(uA,uB,k); gl=.6; }
-    else { float a=atan(p.y-.32,p.x+.12); base=mix(uB,uA,smoothstep(.2,.75,f3(p*5.))); base=mix(base,uB*.7,smoothstep(.3,.42,abs(p.z))*.0); gl=.45; em=uC*smoothstep(.75,1.,sin(a*3.-uT*.8+length(p.xy)*9.)*.5+.5)*.10; }`.replace('n0y()', 'n.y'),
+    else if(vC.r>.5){ float a=atan(p.z,p.x)*2.2282; float id=floor(a); vec2 g=vec2(fract(a)-.5,fract(p.y*2.6+.5*mod(id,2.))-.5); float t=atan(g.y,g.x),d=length(g)*(1.+.28*cos(t*5.-1.57)); float s=smoothstep(.27,.23,d); base=mix(uC,uD,smoothstep(-.75,.25,p.y)); base=mix(base,vec3(1.,.95,.7),s); em=base*(.06+.2*s); gl=.8; }
+    else { float R=length(p.xz),a=atan(p.z,p.x),s=.5+.5*cos(2.*a+6.*log(R+.12)),w=n3(vec3(p.xz*7.,uT*.2)); base=mix(uB,uA,smoothstep(.45,1.1,s*.8+w*.35)*.8); base=mix(base,uC,smoothstep(.45,.75,w)*.45*(1.-s)); float k=exp(-R*R*14.); base=mix(base,vec3(1.,.9,.6),k); vec3 z=vor(p*11.); float st=smoothstep(.14,.05,z.x)*step(.55,z.z); em=base*.12+vec3(1.,.8,.45)*k*.3+vec3(1.,.95,.8)*st*(.6+.4*sin(uT*2.+z.z*40.)); gl=.7; }`.replace('n0y()', 'n.y'),
   boden2: `int k=int(vS.y*10.+.5); glow=0.; if(k==0){ float w=n3(p*3.+v); base=mix(uC,uD,smoothstep(.45,.75,w)*.5+pow(1.-nv,2.)*.4); gl=1.; em=uC*.06; }
     else if(k==1){ float w=fract(p.y*5.+(p.x-p.z)*4.); base=mix(vC,vD,smoothstep(.0,.05,w)*smoothstep(.5,.45,w)); gl=1.; }
-    else { float w=n3(p*4.+vec3(0.,-uT*.12,0.)); base=mix(vC,vD,pow(1.-nv,1.3)); em=vC*(.14+.4*nv*nv*nv)*(.7+.6*w); gl=1.; if(v>10.5){ vec3 z=vor(p*4.5); float d=smoothstep(.3,.24,z.x)*step(.35,z.z); base=mix(base,vec3(1.,.93,.7),d); em=mix(em,vec3(1.,.75,.3)*(.25+.2*sin(uT*1.6+z.z*40.)),d); } }`,
+    else { float w=n3(p*4.+vec3(0.,-uT*.12,0.)); base=mix(vC,vD,pow(1.-nv,1.3)); em=vC*(.14+.4*nv*nv*nv)*(.7+.6*w); gl=1.; }`,
   welten: {
     kuechlein: {
       f: ['#fff4e0', '#3ac8e0', '#ff9ccc', '#fff0f8'], v: 2, bau: (b) => {
@@ -207,29 +208,27 @@ export default familie({
         b.ring({ c: '#ffd0f0', c2: '#ff7ac0', art: 'staub', r0: 1.4, r1: 1.75, neig: 0.12, alpha: 0.8 }); b.funken({ n: 44, c: '#fff0a0', c2: '#ff9ae0', art: 'kreis', size: 1.2, r: 1.45 });
       },
     },
-    zimtschnecke: {
-      f: ['#ffc070', '#c06a2a', '#fff2e0', '#ffd8b0'], v: 11, bau: (b) => {
-        b.neig = 0.05; b.kipp = 0.12; b.tempo = 0.16; const cx = -0.12, cy = 0.3, e = stell(b, -0.75, 0.86, v3(0.02, -0.02, -0.02));
-        // Haus: gerollter Teig, dazwischen glühender Zimtzucker
-        const rolle = Array.from({ length: 80 }, (_, i) => { const t = i / 79, a = -1.75 + t * 16.2, r = 0.04 + 0.74 * (1 - t) ** 0.92; return v3(cx + Math.cos(-a) * r, cy + Math.sin(-a) * r, 0); });
-        e.teil(wurst(rolle, (t) => (0.225 - 0.07 * t) * Math.min(1, t * 12 + 0.4), b.n(170, 60), b.n(18, 7)).scale(1, 1, 1.55), { s: 'boden' });
-        e.teil(F.zyl(0.76, 0.76, 0.4, b.n(40, 18)).translate(0, -0.2, 0).rotateX(1.5708).translate(cx, cy, 0), { s: 'licht', c: '#ff9a3a', c2: '#a83a10' });
-        // Zuckerguss läuft über das Haus
-        e.teil(haut(b.n(100, 34), b.n(20, 9), (u, w) => { const x = -0.98 + 1.94 * u, l = 0.95 + 0.3 * Math.sin(x * 8) + 0.12 * Math.sin(x * 17 + 2), th = (w - 0.5) * 2 * l, R = 1.0 + 0.07 * Math.sqrt(Math.max(0, 1 - ((w - 0.5) * 2) ** 4)) * Math.sqrt(Math.max(0, 1 - (2 * u - 1) ** 6)), A = x * 0.98; return v3(cx + Math.sin(A) * R * Math.cos(th * 0.62), cy + Math.cos(A) * R * Math.cos(th * 0.62) + 0.01, Math.sin(th * 0.95) * 0.44); }, false), { s: 'boden2' });
-        // Körper: durchscheinendes Karamell
-        const k = { s: 'boden2', glow: GELEE, c: '#f07a2a', c2: '#ffd070' } as const, platt = (g: G): G => { const p = g.attributes.position as THREE.BufferAttribute; for (let i = 0; i < p.count; i++) if (p.getY(i) < -0.98) p.setY(i, -0.98); return g; };
-        e.teil(platt(wurst([v3(-1.5, -0.94, 0), v3(-1.05, -0.84, 0), v3(-0.4, -0.72, 0), v3(0.3, -0.72, 0), v3(0.8, -0.6, 0), v3(1.05, -0.2, 0), v3(1.14, 0.18, 0), v3(1.17, 0.36, 0)], (t) => 0.03 + 0.31 * Math.min(1, t * 2.6) ** 0.8 * (t > 0.6 ? 1 - 0.28 * Math.min(1, (t - 0.6) * 4) : 1) * (t > 0.97 ? 0.5 : 1), b.n(48, 24), b.n(20, 10))), k);
-        const kf = weich([[0, 0, 0, 0.32], [0.16, -0.05, 0, 0.24]], 0.15); e.teil(F.knolle(b.n(14, 6), kf).translate(1.17, 0.34, 0), k);
-        for (const z of [-1, 1]) { e.teil(wurst([v3(1.13, 0.56, z * 0.12), v3(1.2, 0.82, z * 0.2), v3(1.32, 1.02, z * 0.27)], (t) => 0.05 - 0.015 * t, b.n(10, 5), b.n(9, 5)), { ...k, um: { art: 'wiege', t: 1.4, amp: 0.09, ph: z, piv: v3(1.13, 0.5, 0), ax: v3(0, 0, 1) } }); e.teil(F.kugel(0.1, b.n(5, 2)).translate(1.33, 1.06, z * 0.28), { s: 'licht', c: '#fffbe0', c2: '#ffc84a', um: { art: 'wiege', t: 1.4, amp: 0.09, ph: z, piv: v3(1.13, 0.5, 0), ax: v3(0, 0, 1) } });
-          e.teil(F.kugel(0.095, b.n(4, 2)).scale(0.7, 1.2, 1).translate(1.395, 0.42, z * 0.17), { s: 'glanz', c: '#4a1a20', c2: '#4a1a20' }).teil(F.kugel(0.034, 1).translate(1.455, 0.47, z * 0.19), { s: 'licht', c: '#ffffff', c2: '#ffffff' }).teil(F.kugel(0.075, b.n(2, 1)).scale(0.5, 0.7, 1).translate(1.38, 0.27, z * 0.25), { s: 'licht', c: '#ff8a9a', c2: '#ff5a7a' }); }
-        e.teil(F.rohr([v3(1.49, 0.29, -0.07), v3(1.52, 0.255, 0), v3(1.49, 0.29, 0.07)], 0.014, 8, 5), { s: 'matt', c: '#8a2a30' });
-        // Zuckerperlen auf dem Guss, leuchtende Schleimspur aus Regenbogenzucker
-        const C = ['#ff6ab0', '#6af0ff', '#fff27a', '#b88aff', '#8affa0']; for (let i = 0; i < b.n(54, 16); i++) { const A = b.z.range(-0.85, 0.85), th = b.z.range(-0.7, 0.7), R = 1.08; e.teil(F.kugel(0.03, 1).translate(cx + Math.sin(A) * R * Math.cos(th * 0.62), cy + 0.015 + Math.cos(A) * R * Math.cos(th * 0.62), Math.sin(th * 0.95) * 0.45), { s: i % 3 ? 'glanz' : 'licht', c: C[i % 5]!, c2: '#ffffff' }); }
-        // Kerzen auf dem Dach
-        for (let i = 0; i < 5; i++) { const A = (i - 2) * 0.36, o = (g: G): G => g.translate(0, 1.04, 0).rotateZ(-A).translate(cx, cy, i % 2 ? 0.13 : -0.1); e.teil(o(F.zyl(0.036, 0.036, 0.24, 8)), { s: 'boden2', glow: STANGE, c: C[i]!, c2: '#ffffff' }).teil(o(F.kugel(0.052, b.n(2, 1)).scale(1, 1.7, 1).translate(0, 0.33, 0)), { s: 'licht', c: '#fff6b0', c2: '#ff9a2a', um: { art: 'puls', t: 3, amp: 0.12, ph: i, piv: v3(cx + Math.sin(A) * 1.35, cy + Math.cos(A) * 1.35, 0) } }); }
-        for (let i = 0; i < 5; i++) e.teil(F.rohr(Array.from({ length: 24 }, (_, j) => { const a = 2.6 + j * 0.16, r = 1.22 + 0.075 * i; return v3(Math.cos(a) * r, -0.97 + 0.02 * Math.sin(j), Math.sin(a) * r); }), 0.034, b.n(40, 18), 5), { s: 'licht', c: C[i]!, c2: C[i]! });
-        b.mond(F.stern(5, 0.5, 0.35), { s: 'licht', c: '#fff6b0', c2: '#ffb84a' }, { r: 1.6, size: 0.13, t: 0.5, neig: 0.5 }); b.mond(F.stern(5, 0.5, 0.35), { s: 'licht', c: '#ffd0f0', c2: '#ff7ac0' }, { r: 1.55, size: 0.09, t: 0.5, ph: 2.6, neig: 0.5 });
-        b.funken({ n: 60, c: '#ffe08a', c2: '#ff9ae0', art: 'glueh', size: 1.7, r: 1.3 });
+    milchstrasse: {
+      f: ['#ffe6f6', '#4a18d0', '#ff4ab0', '#6ad8ff'], v: 11, bau: (b) => {
+        b.neig = 0.04; b.kipp = 0.66; b.tempo = 0.15; const n = b.n(64, 26), C = ['#ff6ab0', '#5ae0ff', '#ffd84a', '#a87aff', '#7af0a0'], Y = 0.24;
+        // Untertasse ist ein Keks, darauf die Tasse
+        b.teil(F.dreh([[0, -1.02], [0.8, -1.02], [1.22, -0.9], [1.27, -0.84], [1.2, -0.81], [0.75, -0.92], [0, -0.92]], n), { s: 'matt', c: '#ffc878', c2: '#c8702a' }); for (let i = 0; i < b.n(22, 11); i++) { const a = (i / b.n(22, 11)) * 6.2832; b.teil(F.kugel(0.06, b.n(3, 1)).translate(Math.cos(a) * 1.24, -0.85, Math.sin(a) * 1.24), { s: 'glanz', c: C[i % 5]!, c2: '#ffffff' }); }
+        b.teil(F.dreh([[0.36, -0.94], [0.46, -0.93], [0.5, -0.86], [0.44, -0.82], [0.62, -0.72], [0.84, -0.45], [0.95, -0.1], [0.99, 0.28], [0.98, 0.33], [0.94, 0.34], [0.91, 0.3], [0.89, 0.15]], n), { s: 'boden', c: '#ffffff' });
+        b.teil(wurst([v3(0.88, 0.14, 0), v3(1.2, 0.26, 0), v3(1.46, 0.06, 0), v3(1.36, -0.32, 0), v3(1.02, -0.44, 0), v3(0.8, -0.44, 0)], () => 0.085, b.n(34, 16), b.n(14, 7)), { s: 'boden2', glow: STANGE, c: '#ff5a9a', c2: '#ffffff' });
+        // die Milch: eine umgerührte Galaxie
+        b.teil(haut(b.n(72, 30), b.n(20, 9), (u, w) => { const a = -u * 6.2832, r = 0.92 * w; return v3(Math.cos(a) * r, Y + 0.05 * Math.cos(2 * a + 6 * Math.log(r + 0.12)) * Math.min(1, r * 3) + 0.22 * Math.exp(-r * r * 18), Math.sin(a) * r); }), { s: 'boden', c: '#000000' });
+        // zwei Milcharme wirbeln aus der Tasse nach oben
+        for (const o of [0, 3.1416]) { const P = (t: number): V => { const a = o + t * 7.4, r = 0.12 + 0.3 * (1 - t) ** 0.7 + 0.16 * t; return v3(Math.cos(a) * r, Y + 0.02 + 1.05 * t, Math.sin(a) * r); }; b.teil(wurst(Array.from({ length: 26 }, (_, i) => P(i / 25)), (t) => 0.1 * Math.min(1, t * 8 + 0.3) * (1 - t) ** 0.6 + 0.012, b.n(80, 34), b.n(12, 6)), { s: 'boden2', glow: GELEE, c: o ? '#c88aff' : '#ff9ad8', c2: '#ffffff', um: { art: 'dreh', t: 0.35 } });
+          for (let i = 0; i < 9; i++) { const t = 0.16 + i * 0.1, p = P(t), k = i + (o ? 2 : 0); b.teil((k % 3 ? F.kugel(0.05 + 0.02 * (i % 2), b.n(4, 1)) : F.stern(5, 0.5, 0.4).scale(0.1, 0.1, 0.1)).translate(p.x * 1.3, p.y + 0.1, p.z * 1.3), { s: k % 3 ? 'glanz' : 'licht', c: C[k % 5]!, c2: k % 3 ? '#ffffff' : C[(k + 1) % 5]!, um: { art: 'dreh', t: 0.35 } }); } }
+        // drei badende Marshmallows, einer mit Kringel als Schwimmreifen
+        for (const [a, c, c2, k] of [[1.15, '#fff6fb', '#ffc0dc', 0], [2.35, '#dff6ff', '#8ac8ff', 1], [-0.35, '#fff4c8', '#ffc88a', 2]] as const) { const x = Math.cos(a) * 0.66, z = Math.sin(a) * 0.66, um = { art: 'schweb', t: 1.6, amp: 0.035, ph: k * 2 } as const, o = (g: G): G => g.rotateZ(k === 1 ? 0.16 : -0.1).rotateY(1.5708 - a).translate(x, Y - 0.02, z); b.teil(o(F.dreh([[0, -0.12], [0.16, -0.12], [0.2, -0.06], [0.2, 0.2], [0.16, 0.27], [0, 0.275]], b.n(26, 12))), { s: 'matt', c, c2, um });
+          for (const s of [-1, 1]) b.teil(o(F.kugel(0.028, b.n(3, 1)).scale(1, 1.4, 0.6).translate(s * 0.07, 0.14, 0.196)), { s: 'glanz', c: '#4a1a4a', um }).teil(o(F.kugel(0.03, b.n(2, 1)).scale(1, 0.6, 0.4).translate(s * 0.12, 0.09, 0.168)), { s: 'licht', c: '#ff7aa0', c2: '#ff5a8a', um }); b.teil(o(F.rohr([v3(-0.03, 0.095, 0.2), v3(0, 0.075, 0.203), v3(0.03, 0.095, 0.2)], 0.009, 6, 4)), { s: 'matt', c: '#4a1a4a', um });
+          if (k === 0) b.teil(o(F.reif(0.225, 0.07, b.n(30, 14)).translate(0, 0.01, 0)), { s: 'boden2', glow: STANGE, c: '#ff8a3a', c2: '#fff4d8', um }); }
+        // Löffel und geringelter Trinkhalm
+        b.teil(wurst([v3(-0.45, 0.02, -0.42), v3(-0.8, 0.5, -0.62), v3(-1.08, 0.95, -0.76), v3(-1.2, 1.12, -0.82)], (t) => 0.034 + 0.05 * Math.max(0, t - 0.72) * 3.5 * (t > 0.97 ? 0.4 : 1), b.n(24, 12), b.n(10, 6)), { s: 'metall', c: '#ffe08a', c2: '#e08a4a' });
+        b.teil(wurst([v3(0.5, 0.0, -0.45), v3(0.62, 0.62, -0.6), v3(0.72, 1.05, -0.7), v3(0.92, 1.2, -0.72), v3(1.14, 1.2, -0.7)], () => 0.06, b.n(36, 18), b.n(12, 7)), { s: 'boden2', glow: STANGE, c: '#5a8aff', c2: '#ffffff' });
+        b.mond(F.stern(5, 0.5, 0.35), { s: 'licht', c: '#ffe07a', c2: '#ff9a4a' }, { r: 1.55, size: 0.12, t: 0.45, neig: 0.35 }); b.mond(F.stern(5, 0.5, 0.35), { s: 'licht', c: '#ff9ad8', c2: '#ff5ab0' }, { r: 1.6, size: 0.09, t: 0.45, ph: 2.4, neig: 0.35 });
+        b.funken({ n: 80, c: '#fff0b0', c2: '#ffa0f0', art: 'steig', size: 1.7, r: 1.2 });
       },
     },
   },

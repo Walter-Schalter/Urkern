@@ -11,7 +11,7 @@ export const alchemie: FamDef = {
     ['troepfelwerk', 'Tröpfelwerk', 'Ein Tag Arbeit, sieben Windungen Kupfer, ein einziger goldener Tropfen.', 2],
     ['bannkreis', 'Bannkreis', 'Zwei Reife bewachen den roten Stein. Bitte nicht auf die Linien treten.', 3],
     ['ewigschlange', 'Ewigschlange', 'Zwischen Sonne und Mond jagt sie seit Anbeginn den eigenen Schwanz und gewinnt.', 4],
-    ['aschenphoenix', 'Aschenphönix', 'Aus der letzten Glut schlägt er die Flügel auf, als wäre es der erste Morgen.', 5],
+    ['sonnenwaage', 'Sonnenwaage', 'Links eine ganze Sonne, rechts eine Handvoll Sternenstaub. Es steht unentschieden.', 5],
     ['weltenkeim', 'Weltenkeim', 'Unter dem Sternenglas wohnt eine ganze Welt. In ihrem Häuschen brennt noch Licht.', GEHEIM, 'Jemand hat lange die Luft angehalten und dann ganz sacht den Deckel aufgesetzt.'],
   ],
 };
