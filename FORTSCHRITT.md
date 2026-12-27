@@ -31,7 +31,8 @@ Drei Tage ohne Urknall:
 Geprüft im Test: Die Formel der Simulation trifft das echte Spielfeld am Anfang, in der Mitte und am Ende einer Stufe, auch mit gekauften Skills (erlaubt 0,8- bis 1,25-fach, mit den Testaufbauten auf den Stufen 2, 5, 7, 8 und 9 gemessen 0,81- bis 1,22-fach). Aktiv ist nach dieser Formel je nach Skills 2,4- bis 3,6-mal so schnell wie AFK, ohne Skills genau 3-mal. Offen ohne Finger bringt gleich viel wie geschlossen, auch mit angestauter Masse (Abweichung unter 7 %). Neue Stufen warten, solange ein Menü offen ist, und eine eben erst betretene Stufe zieht nicht durch Abwesenheit vorbei. Beide Wege im Skilltree lohnen sich, geprüft über ganze Tage: der Jäger bei langem Spielen am Stück, der Träumer, wenn das Spiel meist zu ist (auch bei 1 Stunde pro Tag).
 
 ## Offen
-1. Phase 3, Teil 2: Fünf Unteragenten bauen parallel die übrigen Welten (22 Familien, je 10 Welten plus 1 geheime, eigene Dateien, Anleitung in `STIL.md`, Abschnitt „Welten“). Danach zusammenfügen, zu Ähnliches aussortieren, Tempo prüfen, Prüftor
+1. Phase 3, Teil 2: Unteragenten bauen die übrigen Welten in eigenen Worktrees. Eingefügt und in der Übersicht angesehen: Eis, Ozean, Lava, Urzeit, Wald, Pilze, Uhrwerk, Städte, Süßes, Alchemie (110 Welten). In Arbeit: Sturm, Wolken, Kristall, Wüste, Ruinen, Blüten, Garn, Spielzeug, Klang, Papier, Geister, Nacht. Einige Motive kamen in zwei Familien vor und werden ersetzt
+   Danach: Balance neu eichen (mit mehr Seltenheiten bringen Welten jetzt ×60 statt ×15, der erste Run ist dadurch zu schnell), Bot, Prüftor
 2. Phasen 4 bis 7 laut `BAUPLAN.md`
 
 Regel ab jetzt: höchstens 2 Prüfrunden pro Phase, weitere nur bei schweren Fehlern.
